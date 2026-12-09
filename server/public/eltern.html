@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinderbox – Eltern</title>
+<style>
+:root{--bg:#f4efe8;--card:#fff;--ink:#211a28;--mute:#6b6175;--line:#e2dbe7;--acc:#2e2477;--red:#c2366b;--ok:#2fb47c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--acc);color:#fff;padding:14px max(4vw,14px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:20px;flex:1}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px max(4vw,14px);background:#e9e3ee;position:sticky;top:0;z-index:2}
+nav button{flex:none;border:0;border-radius:999px;padding:9px 14px;background:#fff;font:inherit;font-weight:600;cursor:pointer;min-height:44px}
+nav button[aria-pressed=true]{background:var(--acc);color:#fff}
+main{max-width:860px;margin:0 auto;padding:14px max(4vw,14px) 60px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-weight:600;margin:12px 0 5px}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #cfc6d6;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:90px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fix{flex:none}
+button.b{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;background:var(--acc);color:#fff;cursor:pointer;min-height:44px}
+button.s{background:#e4dde9;color:var(--ink)}button.d{background:#fbe3ec;color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7c6cf0;outline-offset:1px}
+.item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.item img,.item .ph{width:56px;height:56px;border-radius:10px;object-fit:cover;flex:none;background:#e9e3ee;display:grid;place-items:center;font-size:26px}
+.item{flex-wrap:wrap}.item .t{flex:1 1 150px;overflow-wrap:anywhere}.item .t small{display:block;color:var(--mute)}
+.item button{border:0;background:#f0ebf3;border-radius:8px;min-width:40px;min-height:40px;cursor:pointer;font-size:16px}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#e9e3ee;margin-right:6px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:500;margin:0;cursor:pointer}
+.sw input{width:22px;height:22px;flex:none}
+.note{color:var(--mute);font-size:14px;margin:6px 0 0}
+.msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;display:none;z-index:9}
+.msg.on{display:block}
+#login{max-width:340px;margin:12vh auto;text-align:center}
+code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.grp{margin-top:14px;font-weight:700;color:var(--mute);font-size:14px}
+</style>
+</head>
+<body>
+<header><h1>🎧 Kinderbox – Elternbereich</h1><button class="b s" id="logout" hidden>Abmelden</button></header>
+<div id="login" class="card">
+  <h2>PIN eingeben</h2>
+  <p class="note">Dieselbe PIN wie am Schloss der Box. Am Anfang ist sie 0000 – bitte gleich ändern.</p>
+  <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="••••" style="text-align:center;font-size:24px;letter-spacing:8px">
+  <button class="b" id="loginBtn" style="width:100%;margin-top:10px">Anmelden</button>
+  <p class="note" id="loginMsg"></p>
+</div>
+<div id="app" hidden>
+<nav id="tabs">
+  <button data-t="lib" aria-pressed="true">Hörspiele</button><button data-t="set">Einstellungen</button><button data-t="fun">Funktionen</button><button data-t="fam">Familie &amp; Haus</button><button data-t="ki">KI</button><button data-t="sys">System</button>
+</nav>
+<main>
+<section id="t-lib" class="on">
+  <div class="card"><h2>Hörspiel hinzufügen</h2>
+    <label for="addUrl">Spotify- oder YouTube-Link (Folge, Album, Playlist oder Kanal)</label>
+    <div class="row"><input id="addUrl" placeholder="https://open.spotify.com/album/…"><button class="b fix" id="addBtn">Hinzufügen</button></div>
+    <p class="note">Bei einer YouTube-Playlist werden alle Folgen einzeln angelegt. Spotify braucht Premium und läuft über go-librespot.</p>
+    <label for="q">Auf YouTube suchen</label>
+    <div class="row"><input id="q" placeholder="z. B. Bibi und Tina Folge 1"><button class="b s fix" id="qBtn">Suchen</button></div>
+    <div id="results"></div>
+    <label for="upl">Eigene MP3-Datei hochladen</label>
+    <div class="row"><input id="uplT" placeholder="Titel"><input id="upl" type="file" accept="audio/*"></div>
+  </div>
+  <div class="card"><h2>Bibliothek</h2><div id="lib"></div>
+    <label for="night">Hörspiel für den Gute-Nacht-Knopf</label><select id="night"></select></div>
+  <div class="card"><h2>Vom iPhone teilen</h2><div id="share"></div></div>
+</section>
+
+<section id="t-set">
+  <div class="card"><h2>Lautstärke</h2>
+    <label for="vol">Aktuelle Lautstärke: <span id="volO"></span></label><input id="vol" type="range" min="0" max="10">
+    <label for="max">Höchstens: <span id="maxO"></span></label><input id="max" type="range" min="2" max="10">
+  </div>
+  <div class="card"><h2>Zeiten</h2>
+    <label for="sleep">Einschlaf-Timer</label><select id="sleep"><option value="0">Aus</option><option value="15">15 Minuten</option><option value="20">20 Minuten</option><option value="30">30 Minuten</option><option value="45">45 Minuten</option></select>
+    <label for="gameLim">Spielzeit pro Tag</label><select id="gameLim"><option value="0">Unbegrenzt</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">60 Minuten</option></select>
+    <label for="wake">Aufsteh-Ampel wird grün um</label><input id="wake" type="time">
+    <label for="alarm">Wecker (leer = aus)</label><input id="alarm" type="time">
+    <label for="dayMode">Hervorhebung nach Tageszeit</label><select id="dayMode"><option value="auto">Automatisch</option><option value="morgen">Immer Morgen</option><option value="tag">Immer Nachmittag</option><option value="abend">Immer Abend</option><option value="nacht">Immer Nacht</option></select>
+  </div>
+  <div class="card"><h2>Kind</h2>
+    <div class="row"><div><label for="kidName">Name</label><input id="kidName"></div><div class="fix" style="width:150px"><label for="kidPron">Pronomen</label><select id="kidPron"><option value="">egal</option><option value="er">er</option><option value="sie">sie</option></select></div></div>
+    <label for="cdName">Countdown bis …</label><div class="row"><input id="cdName" placeholder="Weihnachten"><input id="cdDate" type="date"></div>
+    <label for="lat">Standort für „Himmel heute“ (Breite, Länge)</label><div class="row"><input id="lat" inputmode="decimal"><input id="lon" inputmode="decimal"></div>
+  </div>
+  <div class="card"><h2>PIN ändern</h2><div class="row"><input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)"><button class="b fix" id="pinBtn">Ändern</button></div></div>
+  <button class="b" id="saveSet" style="width:100%">Einstellungen speichern</button>
+</section>
+
+<section id="t-fun">
+  <div class="card"><h2>Spiele dieser Woche</h2><label class="sw"><span>Jeden Montag automatisch neu mischen</span><input type="checkbox" id="weekAuto"></label><div id="week"></div><p class="note">Höchstens 6. Ausgeschaltete Spiele kommen nicht in die Auswahl.</p></div>
+  <div class="card"><h2>Was die Box zeigt</h2><div id="mods"><p class="note">Die Liste erscheint, sobald die Box einmal gestartet ist.</p></div>
+    <label class="sw"><span>Zweimal tippen zum Starten</span><input type="checkbox" id="tap2"></label></div>
+  <button class="b" id="saveFun" style="width:100%">Speichern</button>
+</section>
+
+<section id="t-fam">
+  <div class="card"><h2>Durchsage</h2><div class="row"><input id="ann" placeholder="Essen ist fertig!"><button class="b fix" id="annBtn">Senden</button></div>
+    <div class="row" style="margin-top:8px"><button class="b s" id="bellBtn">🔔 Klingel testen</button></div></div>
+  <div class="card"><h2>Familie liest vor</h2><div class="row"><input id="famN" placeholder="Oma"><input id="famF" type="file" accept="audio/*"></div><div id="famL"></div></div>
+  <div class="card"><h2>Seine Aufnahmen</h2><div id="recL"></div></div>
+  <div class="card"><h2>Kalender</h2><label for="cal">Eine Zeile pro Termin: Datum Emoji Text, z. B. <code>2026-12-24 🎄 Heiligabend</code></label><textarea id="cal"></textarea>
+    <label for="hunt">Schatzsuche – ein Hinweis pro Zeile</label><textarea id="hunt"></textarea>
+    <button class="b" id="saveFam" style="margin-top:10px">Speichern</button></div>
+</section>
+
+<section id="t-ki">
+  <div class="card"><h2>Geschichten</h2><p class="note" id="aiState"></p>
+    <label for="aiLen">Länge</label><select id="aiLen"><option value="kurz">Kurz</option><option value="mittel">Mittel</option><option value="lang">Lang</option></select>
+    <label for="aiTone">Stimmung</label><select id="aiTone"><option value="ruhig">Ruhig, zum Einschlafen</option><option value="lustig">Lustig</option><option value="spannend">Spannend, aber nie gruselig</option></select>
+    <label for="aiTabu">Themen, die nie vorkommen sollen</label><input id="aiTabu">
+    <button class="b" id="saveKi" style="margin-top:10px">Speichern</button></div>
+  <div class="card"><h2>Fragen an die Box</h2><div id="qlog"></div></div>
+</section>
+
+<section id="t-sys">
+  <div class="card"><h2>Status</h2><div id="sys">Lädt …</div><div class="row" style="margin-top:10px"><button class="b s" id="ytdlpBtn">yt-dlp aktualisieren</button></div><pre id="ytdlpOut" class="note" style="white-space:pre-wrap"></pre></div>
+</section>
+</main>
+</div>
+<div class="msg" id="msg" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+let S={},LIB=[];
+const msg=t=>{const m=$('msg');m.textContent=t;m.classList.add('on');clearTimeout(msg.t);msg.t=setTimeout(()=>m.classList.remove('on'),2600)};
+async function api(p,o={}){const r=await fetch(p,{headers:o.body&&!(o.body instanceof Blob)?{'content-type':'application/json'}:{},...o});
+ if(r.status===401){showLogin();throw new Error('Bitte anmelden')}let j={};try{j=await r.json()}catch(e){}if(!r.ok)throw new Error(j.error||('Fehler '+r.status));return j}
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);for(const k of kids)e.append(k);return e};
+function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hidden=true}
+$('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
+$('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
+$('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys')loadSys()};
+
+async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
+ $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
+ const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
+ ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
+
+/* ---------- Bibliothek ---------- */
+async function loadLib(){const j=await api('api/library');LIB=j.items;const box=$('lib');box.innerHTML='';
+ if(!LIB.length)box.append(el('p',{className:'note',textContent:'Noch keine Hörspiele. Füge oben einen Link ein.'}));
+ LIB.forEach((it,i)=>{const img=it.img?el('img',{src:it.img,alt:''}):el('div',{className:'ph',textContent:it.ico||'🎧'});
+  const t=el('div',{className:'t'},el('span',{className:'tag',textContent:it.src}),it.t);
+  const b=(txt,lab,fn)=>{const x=el('button',{textContent:txt,title:lab});x.setAttribute('aria-label',lab);x.onclick=fn;return x};
+  box.append(el('div',{className:'item'},img,t,b('▲','Nach oben',()=>post(`api/library/${it.id}/move`,{dir:-1})),b('▼','Nach unten',()=>post(`api/library/${it.id}/move`,{dir:1})),
+   b('✎','Umbenennen',async()=>{const v=window.prompt('Neuer Titel',it.t);if(v)await api(`api/library/${it.id}`,{method:'PATCH',body:JSON.stringify({title:v})})}),
+   b('🗑','Löschen',async()=>{if(window.confirm(`„${it.t}“ löschen?`)){await api(`api/library/${it.id}`,{method:'DELETE'});msg('Gelöscht')}})))});
+ const sel=$('night');sel.innerHTML='';sel.append(el('option',{value:'',textContent:'Erstes Hörspiel der Liste'}));LIB.forEach(it=>sel.append(el('option',{value:it.id,textContent:it.t})));sel.value=S.nightStory||''}
+$('night').onchange=()=>saveState({nightStory:$('night').value});
+$('addBtn').onclick=async()=>{const u=$('addUrl').value.trim();if(!u)return;$('addBtn').disabled=true;$('addBtn').textContent='Lädt …';
+ try{const j=await post('api/library',{url:u});msg(j.added.length===1?`„${j.added[0].t}“ hinzugefügt`:`${j.added.length} Folgen hinzugefügt`);$('addUrl').value=''}catch(e){msg(e.message)}
+ $('addBtn').disabled=false;$('addBtn').textContent='Hinzufügen'};
+$('qBtn').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const box=$('results');box.textContent='Suche …';
+ try{const j=await api('api/search?q='+encodeURIComponent(q));box.innerHTML='';
+  j.results.forEach(r=>{const add=el('button',{textContent:'＋',title:'Hinzufügen'});add.setAttribute('aria-label','Hinzufügen: '+r.title);
+   add.onclick=async()=>{add.disabled=true;try{await post('api/library',{url:r.url});add.textContent='✓'}catch(e){msg(e.message);add.disabled=false}};
+   const mins=r.duration?Math.round(r.duration/60)+' min · ':'';box.append(el('div',{className:'item'},el('img',{src:r.thumb,alt:''}),el('div',{className:'t'},r.title,el('small',{textContent:mins+r.channel})),add))})}
+ catch(e){box.textContent=e.message}};
+$('q').onkeydown=e=>{if(e.key==='Enter')$('qBtn').click()};
+$('upl').onchange=async e=>{const f=e.target.files[0];if(!f)return;msg('Lädt hoch …');try{await api('api/library/upload?title='+encodeURIComponent($('uplT').value||f.name.replace(/\.\w+$/,'')),{method:'POST',headers:{'content-type':f.type||'audio/mpeg'},body:f});msg('Hochgeladen')}catch(x){msg(x.message)}e.target.value=''};
+async function loadShare(){try{const j=await api('api/share-info');const d=$('share');d.innerHTML='';
+ if(!j.token){d.append(el('p',{className:'note',textContent:'Für den Kurzbefehl bitte in /etc/kinderbox/config.json einen "shareToken" eintragen und die Box neu starten.'}));return}
+ d.append(el('p',{textContent:'Lege in der Kurzbefehle-App einen Kurzbefehl an, der im Teilen-Menü erscheint („Im Share-Sheet anzeigen“, Eingabe: URLs) und diese Aktion enthält:'}),
+  el('p',{},'„Inhalte von URL abrufen“ → ',el('code',{textContent:j.url}),' · Methode POST · Anfragetext JSON mit den Feldern ',el('code',{textContent:'url'}),' = Kurzbefehleingabe und ',el('code',{textContent:'token'}),' = ',el('code',{textContent:j.token})),
+  el('p',{className:'note',textContent:'Danach in Spotify oder YouTube auf „Teilen“ → „Kinderbox“ tippen. Funktioniert nur im WLAN der Box.'}))}catch(e){}}
+
+/* ---------- Zustand ---------- */
+const F=['sleep','gameLim','wake','alarm','dayMode','kidName','kidPron','cdName','cdDate','lat','lon'];
+async function loadState(quiet){S=await api('api/state');
+ for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
+ $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
+ $('tap2').checked=!!S.tap2;$('weekAuto').checked=S.weekAuto!==false;
+ $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';
+ renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||''}
+async function saveState(patch){await api('api/state',{method:'PUT',body:JSON.stringify({state:patch,from:'eltern'})});Object.assign(S,patch);msg('Gespeichert')}
+$('vol').oninput=()=>$('volO').textContent=$('vol').value;$('max').oninput=()=>$('maxO').textContent=$('max').value;
+$('vol').onchange=$('max').onchange=async()=>{try{await post('api/volume',{vol:+$('vol').value,max:+$('max').value});msg('Lautstärke gespeichert')}catch(e){msg(e.message)}};
+$('saveSet').onclick=()=>{const p={};for(const k of F)p[k]=$(k).value;p.sleep=+p.sleep;p.gameLim=+p.gameLim;p.lat=parseFloat(String(p.lat).replace(',','.'))||47.78;p.lon=parseFloat(String(p.lon).replace(',','.'))||9.61;p.wake=p.wake||'07:00';saveState(p).catch(e=>msg(e.message))};
+$('pinBtn').onclick=async()=>{try{await post('api/pin',{pin:$('newPin').value});$('newPin').value='';msg('PIN geändert')}catch(e){msg(e.message)}};
+
+function renderMods(){const mods=S.__mods;if(!Array.isArray(mods))return;const box=$('mods');box.innerHTML='';let g='';
+ for(const [grp,id,name] of mods){if(grp!==g){g=grp;box.append(el('div',{className:'grp',textContent:grp}))}
+  const c=el('input',{type:'checkbox',checked:!(S.off||{})[id]});c.dataset.m=id;box.append(el('label',{className:'sw'},el('span',{textContent:name}),c))}}
+function renderWeek(){const gs=S.__games;if(!Array.isArray(gs))return;const box=$('week');box.innerHTML='';const w=S.week||[];
+ for(const [id,t,ico] of gs){const c=el('input',{type:'checkbox',checked:w.includes(id)});c.dataset.w=id;c.onchange=()=>{if(box.querySelectorAll('input:checked').length>6){c.checked=false;msg('Höchstens 6 Spiele')}$('weekAuto').checked=false};box.append(el('label',{className:'sw'},el('span',{textContent:ico+' '+t}),c))}}
+$('saveFun').onclick=()=>{const off={};document.querySelectorAll('#mods [data-m]').forEach(c=>{if(!c.checked)off[c.dataset.m]=true});
+ const week=[...document.querySelectorAll('#week [data-w]:checked')].map(c=>c.dataset.w);
+ saveState({off,tap2:$('tap2').checked,weekAuto:$('weekAuto').checked,week,weekKey:S.weekKey||''}).catch(e=>msg(e.message))};
+
+/* ---------- Familie & Haus ---------- */
+$('annBtn').onclick=()=>post('api/event',{type:'announce',text:$('ann').value||'Essen ist fertig!'}).then(()=>msg('Durchsage gesendet')).catch(e=>msg(e.message));
+$('bellBtn').onclick=()=>post('api/event',{type:'bell'}).then(()=>msg('Klingel ausgelöst')).catch(e=>msg(e.message));
+$('famF').onchange=async e=>{const f=e.target.files[0];if(!f)return;const n=($('famN').value.trim()||'Oma')+' liest vor';try{await api('api/family?name='+encodeURIComponent(n),{method:'POST',headers:{'content-type':f.type||'audio/mpeg'},body:f});msg('Hinzugefügt')}catch(x){msg(x.message)}e.target.value=''};
+async function loadRecs(){for(const [route,box] of [['api/family','famL'],['api/rec','recL']]){const j=await api(route);const b=$(box);b.innerHTML='';
+ if(!j.items.length)b.append(el('p',{className:'note',textContent:'Noch nichts da.'}));
+ j.items.forEach(r=>{const a=el('audio',{controls:true,src:r.url,preload:'none'});a.style.maxWidth='220px';const del=el('button',{textContent:'🗑'});del.setAttribute('aria-label','Löschen');del.onclick=()=>api(route+'/'+r.id,{method:'DELETE'}).then(()=>msg('Gelöscht'));
+  b.append(el('div',{className:'item'},el('div',{className:'t',textContent:r.t}),a,del))})}}
+$('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null,hunt:$('hunt').value.trim()||null}).catch(e=>msg(e.message));
+
+/* ---------- KI ---------- */
+$('saveKi').onclick=()=>saveState({ai:{...(S.ai||{}),len:$('aiLen').value,tone:$('aiTone').value,tabu:$('aiTabu').value.trim()}}).catch(e=>msg(e.message));
+function renderLog(){const b=$('qlog');b.innerHTML='';const q=S.qlog||[];if(!q.length){b.append(el('p',{className:'note',textContent:'Noch keine Fragen.'}));return}
+ q.forEach(x=>b.append(el('div',{className:'item'},el('div',{className:'t'},el('small',{textContent:x[0]}),el('b',{textContent:x[1]}),el('div',{textContent:x[2]})))))}
+
+/* ---------- System ---------- */
+async function loadSys(){try{const j=await api('api/system');const s=$('sys');s.innerHTML='';const row=(k,v)=>s.append(el('div',{className:'item'},el('div',{className:'t',textContent:k}),el('b',{textContent:v})));
+ row('Spotify (go-librespot)',j.spotify&&j.spotify.ok?'verbunden'+(j.spotify.user?' als '+j.spotify.user:''):'nicht erreichbar – in der Spotify-App das Gerät „Kinderbox“ einmal auswählen');
+ row('yt-dlp',j.ytdlp||'nicht gefunden');row('KI',j.ai?'eingerichtet':'kein Schlüssel');row('Sprachausgabe',j.tts?'an':'aus');row('Spracherkennung',j.stt?'an':'aus');row('Home Assistant',j.ha?'eingerichtet':'nicht eingerichtet');
+ $('aiState').textContent=j.ai?'KI ist eingerichtet.':'Kein KI-Schlüssel: Die Box nutzt eingebaute Geschichten. Schlüssel in /etc/kinderbox/config.json unter ai.apiKey eintragen.'}catch(e){$('sys').textContent=e.message}}
+$('ytdlpBtn').onclick=async()=>{$('ytdlpOut').textContent='Läuft …';try{const j=await post('api/system/update-ytdlp',{});$('ytdlpOut').textContent=j.output}catch(e){$('ytdlpOut').textContent=e.message}};
+
+start().catch(()=>showLogin());
+}
+</script>
+</body>
+</html>

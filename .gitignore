@@ -1,0 +1,3 @@
+node_modules/
+image/stage-kinderbox/00-kinderbox/files/*.tar.gz
+*.log

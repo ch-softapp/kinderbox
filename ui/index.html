@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kinder-Box Prototyp</title>
+<meta name="claude:search" content="Modularer Prototyp einer Kinder-Box mit Touchdisplay: Bereich Mein Tag mit Aufgaben, Countdown, Anziehhilfe, Zimmerlicht, Gute-Nacht-Modus mit Aufsteh-Ampel und Witz des Tages; Hörspiel-Bibliothek mit Player und eigenen Aufnahmen; fünfzehn Touch-Spiele zum Knobeln, Lernen, Musikmachen und Malen; Sterne mit Sticker-Album. Im versteckten Elternbereich lässt sich jede Funktion einzeln ein- und ausblenden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: fröhlich, ruhig genug für abends, kein Lesezwang
+   IDEA: das Display einer Holzkiste – große Knöpfe, Cover wie CD-Hüllen
+   PICTURE: Kacheln, Spiele und Ampel selbst sind das Bild
+   COLOUR+TYPE: dunkles Pflaume-Schwarz (Hintergründe freischaltbar), Tomate, Sonnengelb, Himmelblau, Minze; Baloo 2
+   LAYOUT: Kopfleiste (Uhr, Bereiche, Sterne, Lautstärke, Schloss), Inhalt füllt den Rest, Mini-Player unten */
+:root{color-scheme:dark;--bg:#1c1822;--panel:#2a2433;--ink:#fff7ee;--mute:#b9aec6;--red:#ff5a4e;--sun:#ffc93c;--sky:#4cb6ff;--mint:#3ddc97;--r:22px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.3 "Baloo 2",ui-rounded,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;transition:background .4s}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr auto;max-width:1100px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.clock{font-weight:800;font-size:26px;min-width:70px}
+.tabs{display:flex;gap:8px;flex:1;justify-content:center}
+.tab{display:flex;align-items:center;gap:8px;padding:8px 16px;border-radius:999px;background:var(--panel);font-weight:700;font-size:18px;min-height:52px}
+.tab svg{width:26px;height:26px;flex:none}
+.tab[aria-pressed=true]{background:var(--sun);color:#2a1b00}
+.tabs .tab,.vol{display:none!important}
+.homeb{width:84px;height:56px;border-radius:999px;background:var(--sun);font-size:30px;box-shadow:0 4px 0 #b8860b}
+.stars{font-weight:800;color:var(--sun);font-size:20px;white-space:nowrap;padding:6px 12px;border-radius:999px;background:var(--panel);min-height:52px}
+.vol{display:flex;align-items:center;gap:6px}
+.ib{width:52px;height:52px;border-radius:50%;background:var(--panel);display:grid;place-items:center;position:relative;flex:none}
+.ib svg{width:26px;height:26px}
+.bars{display:flex;gap:3px;align-items:flex-end;height:26px}
+.bars i{width:5px;border-radius:2px;background:#4a4155}
+.bars i.on{background:var(--mint)}
+.lock::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:4px solid var(--sun);clip-path:inset(0 100% 0 0);opacity:0}
+.lock.hold::after{opacity:1;animation:fill 1.5s linear forwards}
+@keyframes fill{to{clip-path:inset(0 0 0 0)}}
+@media(max-width:980px){.tab span{display:none}.bars{display:none}.tab{padding:8px 18px}}
+.tab{white-space:nowrap}
+@media(max-width:600px){.clock{font-size:20px;min-width:52px}.top{gap:5px;padding:8px}.tab{padding:8px 12px}.vol .ib,.ib{width:44px;height:44px}.stars{font-size:16px;padding:4px 8px;min-height:44px}.tab{min-height:44px}}
+</style>
+<header class="top">
+  <div class="clock" id="clock">--:--</div>
+  <nav class="tabs">
+    <button class="homeb" id="homeBtn" aria-label="Startseite">🏠</button>
+    <button class="tab" id="tabDay"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></svg><span>Mein Tag</span></button>
+    <button class="tab" id="tabLib"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 0 0-9 9v5a3 3 0 0 0 3 3h1a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1H5a7 7 0 0 1 14 0h-2a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h1a3 3 0 0 0 3-3v-5a9 9 0 0 0-9-9z"/></svg><span>Hörspiele</span></button>
+    <button class="tab" id="tabGames"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 3.6a2.5 2.5 0 0 1-4.3 1.1L14.5 15h-5l-2.3 2.7a2.5 2.5 0 0 1-4.3-1.1L2.1 13A5 5 0 0 1 7 7zm0 3v1.5H5.5v1.5H7v1.5h1.5V13H10v-1.5H8.5V10zm9 .5a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm2 2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg><span>Spiele</span></button>
+    <button class="tab" id="tabWorld"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.5 5.5-2.8 6.2-6.2 2.8 2.8-6.2zM12 10.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z"/></svg><span>Entdecken</span></button>
+  </nav>
+  <button class="stars" id="stars" aria-label="Sticker-Album">⭐ 0</button>
+  <div class="vol">
+    <button class="ib" id="vDown" aria-label="Leiser"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4zM16 11h5v2h-5z"/></svg></button>
+    <div class="bars" id="bars"></div>
+    <button class="ib" id="vUp" aria-label="Lauter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4zM17 11h2V9h2v2h2v2h-2v2h-2v-2h-2z"/></svg></button>
+  </div>
+  <button class="ib lock" id="lock" aria-label="Elternbereich (gedrückt halten)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></button>
+</header>
+
+<style>
+main{overflow:auto;padding:4px 14px 14px;position:relative}
+.view{display:none}.view.on{display:block}
+.note{color:var(--mute);font-size:14px;margin:0 4px 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.card{position:relative;aspect-ratio:1;border-radius:var(--r);overflow:hidden;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .12s}
+.card:active{transform:scale(.95)}
+.cv{position:absolute;inset:0;display:grid;place-items:center;font-size:64px;overflow:hidden}
+.cv::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-30%;height:55%;border-radius:50%;background:rgba(255,255,255,.14)}
+.cv b{position:relative;z-index:1;filter:drop-shadow(0 4px 0 rgba(0,0,0,.25))}
+.badge{position:absolute;top:8px;left:8px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.45)}
+.ring{position:absolute;right:8px;top:8px;width:34px;height:34px}
+.ttl{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 8px;font-weight:700;font-size:15px;line-height:1.1;background:linear-gradient(transparent,rgba(0,0,0,.6));text-align:left}
+.now{outline:4px solid var(--sun);outline-offset:-4px}
+.cat{margin:18px 4px 10px;font-size:22px}.cat:first-child{margin-top:0}
+.pill{padding:8px 16px;border-radius:999px;background:var(--panel);font-weight:700;min-height:48px}
+.pill[aria-pressed=true]{background:var(--sky);color:#00213a}
+.back{display:inline-flex;align-items:center;justify-content:center;width:64px;height:52px;padding:0;border-radius:999px;background:var(--panel);font-size:0;margin-bottom:10px}
+.back::before{content:"←";font-size:30px;font-weight:800}
+.pet.bob{animation:bob2 2.4s ease-in-out infinite}@keyframes bob2{50%{transform:translateY(-3px)}}
+.pet .eyes{animation:blink 4s infinite;transform-origin:50px 48px}@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.pet .zz{animation:zz 2s infinite}@keyframes zz{50%{opacity:.3;transform:translateY(-3px)}}
+.card .cv .pet{width:72%;height:72%;position:relative;z-index:1;margin-bottom:22px}
+.petwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}
+.petbig{max-width:340px;width:100%;margin:0 auto;cursor:pointer}.petbig .pet{width:100%;display:block}
+.petbig.jump{animation:jump .5s}@keyframes jump{30%{transform:translateY(-24px) scale(1.05,.95)}60%{transform:translateY(0) scale(.95,1.05)}}
+.petside h2{margin:0;font-size:34px}
+.bubble{background:#fff7ee;color:#2a2433;border-radius:18px;padding:10px 14px;font-weight:700;font-size:18px;position:relative;margin-top:8px;min-height:48px}
+.ch.on{background:var(--sun)}.ch:disabled{opacity:.5}
+.petname{text-align:center}.petname .petbig{max-width:200px}
+@media(max-width:600px){.petwrap{grid-template-columns:1fr}.petbig{max-width:220px}}
+.toast{position:fixed;left:14px;bottom:14px;z-index:45;display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:22px;padding:6px 16px 6px 6px;font-weight:800;font-size:20px;transform:translateY(140%);transition:transform .35s;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.on{transform:none}.toast .pet{width:70px;height:70px}.toast.dance .pet{animation:dance .4s infinite alternate}@keyframes dance{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+.spell{position:fixed;inset:0;z-index:44;pointer-events:none;display:grid;place-items:center;opacity:0}
+.spell b{font-size:140px;filter:drop-shadow(0 0 30px #ffe28a)}
+.spell.on{animation:spell 1.6s ease-out}@keyframes spell{0%{opacity:0;transform:scale(.3) rotate(-90deg)}25%{opacity:1;transform:scale(1.1) rotate(0)}100%{opacity:0;transform:scale(1.6)}}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:43;overflow:hidden}.fx span{position:absolute;top:-40px;animation:fall 2.6s linear forwards}@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.covs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.cov{width:72px;height:72px;border-radius:14px;overflow:hidden;border:4px solid transparent;padding:0}.cov img{width:100%;height:100%;object-fit:cover}.cov.on{border-color:var(--sun)}
+.ep{display:grid;grid-template-columns:160px minmax(0,1fr);gap:18px;align-items:center;margin-bottom:12px}.epcov{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden}
+.script{background:var(--panel);border-radius:20px;padding:8px 14px;max-height:46vh;overflow:auto}.script p{margin:6px 0;padding:6px 10px;border-radius:12px;color:var(--mute);font-size:17px}
+.script p.now{background:#3a3245;color:var(--ink);font-weight:700}.script .r-held b,.script .r-freund b{filter:none}
+.npet{width:120px;margin:0 auto}
+.card.hl{box-shadow:0 0 0 5px var(--sun),0 6px 0 rgba(0,0,0,.35);animation:glow 1.4s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 0 5px var(--sun),0 0 28px 6px rgba(255,201,60,.55)}}
+.card.armed{outline:6px solid var(--sun);outline-offset:-6px;animation:bob .45s infinite alternate}
+.home{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.home .card{aspect-ratio:1.4}
+.home .cv{font-size:clamp(56px,10vw,92px)}.home .cv b{margin-bottom:22px}
+.home .ttl{font-size:19px;text-align:center}
+.home.few{grid-template-columns:repeat(2,minmax(0,1fr));max-width:620px;margin:20px auto 0}
+@media(max-width:600px){.home{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.prompt{text-align:center;font-size:clamp(24px,4vw,34px);font-weight:800;margin:4px 0 14px;line-height:1.15}
+.cb{width:72px;height:72px;border-radius:50%;background:var(--panel);display:grid;place-items:center;flex:none}
+.cb svg{width:34px;height:34px}
+.ctl{display:flex;gap:18px;align-items:center;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.pn{background:var(--panel);border-radius:var(--r);padding:14px 16px}
+.pn h3{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pn h3 .pill{padding:4px 14px;min-height:42px;font-size:15px;background:#3a3245}
+.pn h3 .pill[aria-pressed=true]{background:var(--sky)}
+.pn h3 .pill:first-of-type{margin-left:auto}
+.wide{grid-column:1/-1}
+.rts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rt{border-radius:18px;background:#3a3245;padding:10px 4px;display:grid;justify-items:center;align-content:center;gap:2px;font-weight:700;font-size:15px;line-height:1.1;min-height:110px;position:relative;transition:background .2s}
+.rt b{font-size:44px}
+.rt.ok{background:var(--mint);color:#06301e}
+.rt.ok::after{content:"✓";position:absolute;top:4px;right:10px;font-weight:800;font-size:24px}
+.cdt{margin:0 0 6px;font-weight:700;font-size:20px;line-height:1.15}
+.moons{display:flex;flex-wrap:wrap;gap:2px;font-size:22px}
+.cls{display:flex;flex-wrap:wrap;gap:10px}
+.cl{display:grid;justify-items:center;font-size:14px;color:var(--mute);min-width:72px}.cl b{font-size:40px}
+.light{display:flex;gap:14px;align-items:center}
+#bulb{width:96px;flex:none}
+.lctl{flex:1;display:grid;gap:8px}
+.lcs{display:flex;gap:8px;flex-wrap:wrap}
+.lc{width:44px;height:44px;border-radius:50%;border:4px solid transparent}.lc.on{border-color:#fff}
+.gn{width:100%;min-height:96px;border-radius:var(--r);background:linear-gradient(160deg,#7c6cf0,#2e2477);font-weight:800;font-size:26px;box-shadow:0 6px 0 #1b1550}
+.cal{display:grid;gap:8px}.ce{display:flex;align-items:center;gap:10px;background:#3a3245;border-radius:14px;padding:6px 12px;font-weight:700}.ce b{font-size:30px}.ce small{display:block;color:var(--mute);font-size:13px;font-weight:500}
+.gst{display:flex;gap:10px;flex-wrap:wrap}.gv{background:#3a3245;border-radius:14px;padding:6px 12px;text-align:center;min-width:78px}.gv b{display:block;font-size:24px}.gv span{font-size:13px;color:var(--mute)}
+.birds{display:flex;gap:8px;flex-wrap:wrap}.bird{background:#3a3245;border-radius:999px;padding:4px 14px;font-weight:700;min-height:44px}
+.ans{font-size:20px;font-weight:700;color:var(--sun);min-height:26px;margin:8px 0 0}
+input[type=range]{width:100%;accent-color:var(--sun);height:32px}
+@media(max-width:600px){.rts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main>
+  <section class="view" id="vHome"><div class="home" id="homeGrid"></div></section>
+  <section class="view" id="vPet"><div id="petView"></div></section>
+  <section class="view" id="vHub"><div class="home" id="hubGrid"></div></section>
+  <section class="view" id="vDay">
+    <button class="back" id="dayBack" aria-label="Zurück zu Mein Tag">Zurück</button>
+    <div class="dgrid">
+      <div class="pn wide" id="wRout"><h3>Meine Aufgaben <button class="pill" id="rtM">☀️ Morgen</button><button class="pill" id="rtA">🌙 Abend</button></h3><div class="rts" id="dayRout"></div></div>
+      <div class="pn" id="wCd"><h3>⏳ Wie oft noch schlafen?</h3><p class="cdt" id="cdTxt"></p><div class="moons" id="cdMoons"></div></div>
+      <div class="pn" id="wWx"><h3>Was ziehe ich an?</h3><p class="note" style="margin:0 0 8px">Heute: 3° und Regen (Beispielwetter)</p><div class="cls" id="wx"></div></div>
+      <div class="pn" id="wJoke"><h3>😄 Witz &amp; Rätsel <button class="pill" id="jNext">Noch einer</button></h3><p class="cdt" id="jQ"></p><button class="pill" id="jA" style="background:#3a3245">Auflösung</button><p class="ans" id="jAns"></p></div>
+      <div class="pn" id="wLight"><h3>Mein Zimmerlicht</h3><div class="light"><div id="bulb"></div><div class="lctl"><button class="pill" id="lOn" style="background:#3a3245">Licht an</button><input type="range" id="lB" min="5" max="100" aria-label="Helligkeit"><div class="lcs" id="lcs"></div></div></div></div>
+      <div class="pn" id="wCal"><h3>📅 Was ist los?</h3><div class="cal" id="calL"></div></div>
+      <div class="pn" id="wTeeth"><button class="gn" id="teethBtn" style="background:linear-gradient(160deg,#4cb6ff,#1b5fa6);box-shadow:0 6px 0 #0f3f6e">🪥 Zähneputzen</button><p class="note" style="margin:10px 0 0">Zwei Minuten Musik. Die Box sagt, wann die nächste Seite dran ist.</p></div>
+      <div class="pn" id="wGarden"><h3>🌿 Mein Garten</h3><div class="gst" id="gst"></div><p class="note" style="margin:10px 0 6px">Heute im Garten gehört (tippen zum Anhören):</p><div class="birds" id="birds"></div></div>
+      <div class="pn" id="wNight"><button class="gn" id="gnBtn">🌙 Gute Nacht</button><p class="note" style="margin:10px 0 0" id="gnNote"></p></div>
+    </div>
+    <p class="note" style="margin-top:12px">Wetter, Garten, Kalender und Licht sind hier simuliert. Auf der Box kommen sie aus der Wetter-App, dem Garten-Sensor (ESP32) und Home Assistant.</p>
+  </section>
+
+  <section class="view" id="vLib">
+    <p class="note">Beispiel-Hörspiele ohne echten Ton. Auf der Box kommen die MP3s aus dem Hörspiel-Ordner.</p>
+    <div class="grid" id="libGrid"></div>
+  </section>
+
+<style>
+.pl{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:center}
+.bigcv{position:relative;aspect-ratio:1;border-radius:28px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.35)}
+.bigcv .cv{font-size:120px}
+.pl h2{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0 0 4px;text-wrap:balance}
+.chap{color:var(--mute);margin:0 0 14px}
+.dots{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.dot{width:44px;height:44px;border-radius:14px;background:var(--panel);font-weight:800}
+.dot.on{background:var(--sky);color:#00213a}.dot.done{background:#3a3245;color:var(--mute)}
+.times{display:flex;justify-content:space-between;color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.cb.play{width:104px;height:104px;background:var(--red);box-shadow:0 6px 0 #a3241b}
+.cb.play svg{width:52px;height:52px}
+.sleep{margin-top:12px;text-align:center;color:var(--sun);font-weight:700;min-height:22px}
+@media(max-width:600px){.pl{grid-template-columns:1fr;gap:14px}.bigcv{max-width:220px;margin:0 auto;width:100%}.pl h2,.chap{text-align:center}.dots{justify-content:center}}
+.recw{max-width:560px;margin:0 auto;text-align:center}
+.recb{width:150px;height:150px;border-radius:50%;background:var(--red);box-shadow:0 8px 0 #a3241b;margin:10px auto 14px;display:block;position:relative}
+.recb::after{content:"";position:absolute;inset:48px;border-radius:50%;background:#fff7ee;transition:all .2s}
+.recb.on::after{inset:52px;border-radius:10px}
+.recb.on{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 8px 0 #a3241b,0 0 0 16px rgba(255,90,78,.3)}}
+.fxs{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+</style>
+  <section class="view" id="vPlayer">
+    <button class="back" data-go="vLib">‹ Alle Hörspiele</button>
+    <div class="pl">
+      <div class="bigcv" id="plCover"></div>
+      <div>
+        <h2 id="plTitle"></h2>
+        <p class="chap" id="plChap"></p>
+        <div class="dots" id="plDots"></div>
+        <input type="range" id="plSeek" min="0" max="100" value="0" aria-label="Position">
+        <div class="times"><span id="plCur">0:00</span><span id="plDur">0:00</span></div>
+        <div class="ctl">
+          <button class="cb" id="plPrev" aria-label="Kapitel zurück"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+          <button class="cb play" id="plPlay" aria-label="Abspielen"></button>
+          <button class="cb" id="plNext" aria-label="Kapitel vor"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+        </div>
+        <div class="sleep" id="plSleep"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="vRec">
+    <button class="back" id="recBack">‹ Alle Hörspiele</button>
+    <div class="recw">
+      <button class="recb" id="rBtn" aria-label="Aufnahme starten oder stoppen"></button>
+      <p class="prompt" id="rState" style="font-size:22px"></p>
+      <p id="rFileW" style="display:none"><label class="pill" style="display:inline-flex;align-items:center;cursor:pointer">Tondatei wählen<input type="file" id="rFile" accept="audio/*" hidden></label></p>
+      <div id="rAfter" style="display:none">
+        <div class="fxs"><button class="pill fx" data-f="1">🙂 Normal</button><button class="pill fx" data-f="1.6">🐭 Mäusestimme</button><button class="pill fx" data-f="0.7">🐻 Bärenstimme</button></div>
+        <div class="ctl"><button class="cb" id="rPlay" aria-label="Anhören"></button><button class="pill" id="rSave">In meine Hörspiele legen</button></div>
+      </div>
+      <div id="studio" style="margin-top:18px"><p class="note">Hörspiel-Studio: Geräusche und Musik laufen über den Lautsprecher und kommen mit in die Aufnahme.</p><div class="fxs" id="stFx"></div><button class="pill" id="stBg" aria-pressed="false">🎵 Hintergrundmusik</button></div>
+    </div>
+  </section>
+
+  <section class="view" id="vGames">
+    <p class="note" id="gameNote"></p>
+    <div id="gameGrid"></div>
+  </section>
+
+<style>
+.ghead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.ghead h2{margin:0;font-size:28px;flex:1}
+.score{font-weight:800;color:var(--sun);font-size:22px;white-space:nowrap}
+.mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:560px;margin:0 auto}
+.mc{aspect-ratio:1;border-radius:18px;background:var(--sky);font-size:clamp(34px,7vw,56px);box-shadow:0 5px 0 #1f6fa8;display:grid;place-items:center;transition:background .2s}
+.mc span{opacity:0;transition:opacity .15s}
+.mc.up{background:#fff7ee;box-shadow:0 5px 0 #c9bba9}.mc.up span{opacity:1}
+.mc.ok{background:var(--mint);box-shadow:0 5px 0 #1f8a5c}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:14px;max-width:680px;margin:0 auto}
+.op{border-radius:24px;background:var(--panel);padding:14px 8px;display:grid;justify-items:center;align-content:center;gap:4px;font-weight:700;min-height:120px;box-shadow:0 5px 0 rgba(0,0,0,.3);transition:background .2s}
+.op svg{width:100%;max-width:190px;display:block}
+.op .emo{font-size:clamp(48px,9vw,72px);line-height:1}
+.op .num{font-size:60px;line-height:1}
+.op.ok{background:var(--mint);color:#06301e}.op.no{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.big{display:inline-block;font-size:1.7em;color:var(--sun);margin-right:6px;vertical-align:middle}
+.items{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;font-size:40px;max-width:600px;margin:6px auto 0}
+.items em{font-style:normal;color:var(--sun);font-weight:800;margin:0 8px}
+.simon{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:360px;margin:0 auto}
+.sp{aspect-ratio:1;border-radius:28px;opacity:.5;transition:opacity .1s,transform .1s}
+.sp.lit{opacity:1;transform:scale(1.04)}
+.paint{display:flex;gap:12px;align-items:stretch}
+.pal{display:flex;flex-direction:column;gap:8px;flex-wrap:wrap;max-height:min(60vh,420px)}
+.sw{width:48px;height:48px;border-radius:50%;border:4px solid transparent;font-size:24px;display:grid;place-items:center}
+.sw.on{border-color:#fff}
+#cv{flex:1;background:#fffdf8;border-radius:20px;touch-action:none;height:min(60vh,420px);width:100%}
+.holes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:460px;margin:0 auto}
+.hole{aspect-ratio:1.2;border-radius:50%/42%;background:#3a2a1e;box-shadow:inset 0 12px 0 rgba(0,0,0,.45);overflow:hidden;position:relative}
+.hole span{position:absolute;left:0;right:0;bottom:-80%;font-size:clamp(40px,9vw,64px);transition:bottom .12s;text-align:center;line-height:1}
+.hole.up span{bottom:8%}.hole.hit span{filter:grayscale(1) brightness(1.4)}
+.pzw{display:flex;gap:16px;justify-content:center;align-items:flex-start;flex-wrap:wrap}
+.pz{display:grid;gap:4px;width:min(420px,58vh,100%);background:var(--panel);padding:4px;border-radius:16px}
+.pt{aspect-ratio:1;background-image:var(--img);border-radius:8px;transition:transform .15s}
+.pt.sel{outline:4px solid var(--sun);outline-offset:-4px;transform:scale(.93)}
+.pzp{width:110px;border-radius:12px;display:block}
+.drum{display:block;margin:0 auto;width:min(230px,50vw);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 50% 42%,#fff7ee,#e2d3bb 58%,#9c6431 60%,#6e4219);box-shadow:0 10px 0 #4a2c12;transition:transform .08s}
+.drum.hit{transform:scale(.92)}
+.xy{display:flex;gap:8px;justify-content:center;align-items:center;height:260px}
+.bar{width:clamp(30px,8vw,64px);border-radius:12px;font-weight:800;color:#fff;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;box-shadow:0 5px 0 rgba(0,0,0,.35);text-shadow:0 2px 0 rgba(0,0,0,.3);transition:filter .1s}
+.bar.next{outline:5px solid #fff;animation:bob .6s infinite alternate}
+@keyframes bob{to{transform:translateY(-6px)}}
+.bar.hit{filter:brightness(1.35)}
+.pads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:460px;margin:0 auto}
+.mix{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.pad{aspect-ratio:1.3;border-radius:24px;font-size:44px;display:grid;place-items:center;align-content:center;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .08s;line-height:1.1}
+.pad span{font-size:15px;font-weight:700}
+.pad:active{transform:scale(.94)}
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px}
+.st{aspect-ratio:1;border-radius:18px;background:var(--panel);display:grid;place-items:center;font-size:42px}
+.st.lock{color:#5a5066;font-size:26px;font-weight:800}
+.st.new{animation:pop .6s}
+@keyframes pop{40%{transform:scale(1.3) rotate(-8deg)}}
+.thm{display:flex;gap:10px;flex-wrap:wrap}
+.th{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--panel);font-weight:700;min-height:52px}
+.th i{width:36px;height:36px;border-radius:50%;border:3px solid rgba(255,255,255,.3)}
+.th[aria-pressed=true]{outline:3px solid var(--sun)}
+</style>
+  <section class="view" id="vGame"></section>
+
+  <section class="view" id="vAlbum">
+    <div class="ghead"><h2>Mein Sticker-Album</h2><span class="score" id="alStars"></span></div>
+    <div class="ctl" style="justify-content:flex-start;margin:0 0 14px"><button class="pill" id="alBuy" style="background:var(--red)">🎁 Überraschungs-Sticker (3 ⭐)</button></div>
+    <div class="stk" id="alGrid"></div>
+    <h3 class="cat" style="margin-top:22px">Hintergründe (10 ⭐)</h3>
+    <div class="thm" id="alThemes"></div>
+  </section>
+
+<style>
+.wh{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.chs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.chs>span{font-weight:800;min-width:76px}
+.ch{width:64px;height:64px;border-radius:18px;background:var(--panel);font-size:36px}
+.ch[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px #fff inset}
+.story{background:#fffdf8;color:#2a2433;border-radius:20px;padding:16px 20px;font-size:19px;line-height:1.45;white-space:pre-wrap;margin-top:12px;max-width:760px;user-select:text}
+.story h3{margin:0 0 8px;font-size:24px}
+.mic{width:130px;height:130px;border-radius:50%;background:var(--red);font-size:56px;display:block;margin:6px auto 10px;box-shadow:0 8px 0 #a3241b}
+.mic.on{animation:pulse 1s infinite}
+.qs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.qb{background:var(--panel);border-radius:999px;padding:6px 14px;font-weight:700;min-height:48px}
+.map{position:relative;aspect-ratio:800/430;border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#2a7fc2,#14507f);max-width:900px;margin:0 auto}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.isl{position:absolute;transform:translate(-50%,-50%);width:17%;aspect-ratio:1.3;border-radius:50%;background:radial-gradient(circle at 50% 40%,#ffe39a,#e9b65b 62%,#3ddc97 64%,#1f8a5c);display:grid;place-items:center;align-content:center;box-shadow:0 8px 0 rgba(0,0,0,.25);line-height:1}
+.isl b{font-size:clamp(22px,4vw,40px)}.isl span{font-size:clamp(10px,1.5vw,14px);font-weight:800;color:#2a1b00}.isl i{font-style:normal;font-size:clamp(10px,1.6vw,15px);color:#b45309}
+.isl.lock{filter:grayscale(1) brightness(.6)}
+.chest{font-size:110px;text-align:center;line-height:1}
+.hprog{display:flex;gap:8px;justify-content:center;margin:8px 0}.hprog i{width:18px;height:18px;border-radius:50%;background:var(--panel)}.hprog i.on{background:var(--sun)}
+.move{text-align:center}.move b{font-size:clamp(90px,18vw,150px);display:block;line-height:1.1}
+.cnt{font-size:56px;font-weight:800;color:var(--sun)}
+.bar2{height:14px;border-radius:7px;background:var(--panel);overflow:hidden;max-width:420px;margin:6px auto}.bar2 i{display:block;height:100%;background:var(--mint);transition:width 1s linear}
+.sky{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.sky .pn b.bigm{font-size:80px;line-height:1;display:block}
+.const{background:radial-gradient(circle at 50% 30%,#1c1a3a,#07060f);border-radius:18px;width:100%;max-width:340px;display:block}
+</style>
+  <section class="view" id="vWorld"><div class="home" id="worldGrid"></div><p class="note" style="margin-top:12px" id="worldNote"></p></section>
+  <section class="view" id="vW"></section>
+</main>
+
+<style>
+.mini{display:none;align-items:center;gap:12px;margin:0 14px 12px;padding:8px;border-radius:20px;background:var(--panel)}
+.mini.on{display:flex}
+.mini .mcv{position:relative;width:56px;height:56px;border-radius:14px;overflow:hidden;flex:none}
+.mini .mcv .cv{font-size:30px}
+.mini p{margin:0;flex:1;font-weight:700;line-height:1.1}
+.mini small{display:block;color:var(--mute);font-weight:500}
+.mini .cb{width:56px;height:56px;background:var(--red)}
+</style>
+<div class="mini" id="mini">
+  <button class="mcv" id="miniCv" aria-label="Zum Player"></button>
+  <p id="miniTxt"></p>
+  <button class="cb" id="miniPlay" aria-label="Abspielen"></button>
+</div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(10,8,14,.8);display:none;place-items:center;z-index:30;padding:12px}
+.ov.on{display:grid}
+.par{background:#f4efe8;color:#211a28;border-radius:24px;padding:20px;width:min(520px,100%);max-height:94vh;overflow:auto;font-family:system-ui,sans-serif;user-select:text}
+.par h3{margin:0 0 2px;font-size:22px}.par>p{margin:0 0 12px;color:#6b6175;font-size:14px}
+.par label{display:block;font-weight:600;margin:12px 0 6px}
+.par .hint{font-size:13px;color:#6b6175;margin:6px 0 0}
+.par h4.ph{margin:18px 0 6px;font-size:15px;color:#6b6175}
+.pl2{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #e2dbe7;font-size:14px}
+.par textarea{font:15px/1.4 system-ui,sans-serif}
+.par select,.par textarea,.par input:not([type=range]):not([type=checkbox]){width:100%;font-size:16px;padding:10px;border-radius:12px;border:1px solid #cfc6d6;background:#fff;color:#211a28}
+.par .row{display:flex;gap:10px;align-items:center}.par .row output{min-width:40px;font-weight:700}
+.par .done{margin-top:18px;width:100%;background:#211a28;color:#fff;padding:12px;border-radius:14px;font-weight:600;position:sticky;bottom:0}
+.par .sec{margin-top:14px;width:100%;background:#e4dde9;padding:10px;border-radius:12px;font-weight:600}
+.ptabs{display:flex;gap:6px;margin-bottom:6px}.ptabs{flex-wrap:wrap}.ptabs button{flex:1 1 40%;padding:10px;border-radius:12px;background:#e4dde9;font-weight:600;min-height:44px}.ptabs button[aria-pressed=true]{background:#211a28;color:#fff}
+.pg h4{display:flex;align-items:center;gap:6px;margin:16px 0 2px;font-size:15px;color:#6b6175}
+.pg h4 button{font-size:13px;color:#4b3f8f;padding:4px 8px;border-radius:8px;background:#e9e3ee}
+.pg h4 button:first-of-type{margin-left:auto}
+.par .sw2{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid #e2dbe7;font-weight:500;margin:0;cursor:pointer;position:relative}
+.sw2 input{position:absolute;opacity:0;width:1px;height:1px}
+.sw2 i{width:48px;height:28px;border-radius:14px;background:#cfc6d6;position:relative;flex:none;transition:background .2s}
+.sw2 i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw2 input:checked+i{background:#2fb47c}.sw2 input:checked+i::after{transform:translateX(20px)}
+.sw2 input:focus-visible+i{outline:3px solid #7c6cf0}
+</style>
+<style>
+.pin{background:#f4efe8;color:#211a28;border-radius:24px;padding:20px;width:min(340px,100%);text-align:center;font-family:system-ui,sans-serif}
+.pin h3{margin:0 0 10px;font-size:20px}.pdots{display:flex;gap:14px;justify-content:center;margin:6px 0 14px}.pdots i{width:18px;height:18px;border-radius:50%;border:2px solid #211a28}.pdots i.on{background:#211a28}
+.pin.no{animation:shake .4s}.pkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pkeys button{height:60px;border-radius:16px;background:#e4dde9;font-size:26px;font-weight:600;color:#211a28}
+.pmsg{min-height:20px;font-size:14px;color:#a3241b;margin:8px 0 0}
+</style>
+<div class="ov" id="pinOv" role="dialog" aria-label="PIN eingeben"><div class="pin" id="pinBox"><h3>Elternbereich – PIN</h3><div class="pdots" id="pDots"><i></i><i></i><i></i><i></i></div>
+<div class="pkeys" id="pKeys"><button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button data-k="x" aria-label="Abbrechen">✕</button><button data-k="0">0</button><button data-k="b" aria-label="Löschen">⌫</button></div><p class="pmsg" id="pinMsg"></p></div></div>
+<div class="ov" id="parents" role="dialog" aria-label="Elternbereich">
+  <div class="par">
+    <h3>Elternbereich</h3>
+    <p>Geschützt durch deine 4-stellige PIN.</p>
+    <div class="ptabs"><button id="ptA" aria-pressed="true">Einstellungen</button><button id="ptF" aria-pressed="false">Funktionen</button><button id="ptH" aria-pressed="false">Familie &amp; Haus</button><button id="ptK" aria-pressed="false">KI</button></div>
+    <div id="pA">
+      <label for="pKid">Name des Kindes (für Wesen und Hörspiel-Serie)</label>
+      <div class="row"><input id="pKid" placeholder="z. B. Max"><select id="pPron" style="max-width:150px"><option value="">Pronomen egal</option><option value="er">er</option><option value="sie">sie</option></select></div>
+      <label for="pVol">Lautstärke (auf der Box über die Tasten an der Kiste)</label>
+      <div class="row"><input type="range" id="pVol" min="0" max="10"><output id="pVolO"></output></div>
+      <label for="pMax">Maximale Lautstärke</label>
+      <div class="row"><input type="range" id="pMax" min="2" max="10"><output id="pMaxO"></output></div>
+      <label for="pSleep">Einschlaf-Timer</label>
+      <select id="pSleep"><option value="0">Aus</option><option value="15">15 Minuten</option><option value="20">20 Minuten</option><option value="30">30 Minuten</option><option value="45">45 Minuten</option></select>
+      <label for="pGame">Spielzeit pro Tag</label>
+      <select id="pGame"><option value="0">Unbegrenzt</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">60 Minuten</option></select>
+      <label for="pWake">Aufstehzeit (Ampel wird grün)</label>
+      <input type="time" id="pWake">
+      <label for="pCdN">Countdown bis …</label>
+      <div class="row"><input id="pCdN" placeholder="Weihnachten"><input type="date" id="pCdD"></div>
+      <label for="pLat">Standort für „Himmel heute“ (Breite, Länge)</label>
+      <div class="row"><input id="pLat" inputmode="decimal"><input id="pLon" inputmode="decimal"></div>
+      <label for="pPin">Neue PIN (4 Ziffern, leer = unverändert)</label><input id="pPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
+      <button class="sec" id="pStars">+10 Teststerne</button>
+      <button class="sec" id="pPetReset">Box-Wesen zurücksetzen (neuer Name)</button>
+      <h4 class="ph">Lernstand</h4><div id="pProg"></div>
+    </div>
+    <div id="pF" hidden></div>
+    <div id="pH" hidden>
+      <label for="pAnn">Durchsage an die Box</label>
+      <div class="row"><input id="pAnn" placeholder="Essen ist fertig!"><button class="sec" id="pAnnGo" style="margin:0;width:auto">Senden</button></div>
+      <div class="row" style="margin-top:10px"><button class="sec" id="pBell" style="margin:0">🔔 Klingel testen</button><button class="sec" id="pAlarmT" style="margin:0">⏰ Wecker testen</button></div>
+      <label for="pAlarm">Wecker (leer = aus)</label><input type="time" id="pAlarm">
+      <label for="pCal">Kalender – eine Zeile pro Termin: Datum Emoji Text</label><textarea id="pCal" rows="4"></textarea>
+      <label for="pHunt">Schatzsuche – ein Hinweis pro Zeile</label><textarea id="pHunt" rows="5"></textarea>
+      <label for="pFamN">„Familie liest vor“ – Aufnahme hinzufügen</label>
+      <div class="row"><input id="pFamN" placeholder="Oma"><label class="sec" style="margin:0;width:auto;text-align:center;cursor:pointer">Tondatei<input type="file" id="pFamF" accept="audio/*" hidden></label></div>
+      <p class="hint" id="pFamS">Im Prototyp nur bis zum Neuladen gespeichert. Auf der Box nimmt Oma am Handy auf und die Datei landet direkt hier.</p>
+    </div>
+    <div id="pK" hidden>
+      <p class="hint" id="pAiState"></p>
+      <label for="pLen">Länge der erfundenen Geschichten</label><select id="pLen"><option value="kurz">Kurz (ca. 2 Minuten)</option><option value="mittel">Mittel (ca. 4 Minuten)</option><option value="lang">Lang (ca. 6 Minuten)</option></select>
+      <label for="pTone">Stimmung</label><select id="pTone"><option value="ruhig">Ruhig, zum Einschlafen</option><option value="lustig">Lustig</option><option value="spannend">Spannend, aber nie gruselig</option></select>
+      <label for="pTabu">Themen, die nie vorkommen sollen</label><input id="pTabu" placeholder="z. B. Spinnen, Gewitter, Krankenhaus">
+      <label for="pVoice">Vorlese-Stimme</label><select id="pVoice"><option value="rounded">Rund</option><option value="airy">Luftig</option><option value="buttery">Weich</option><option value="glassy">Klar</option></select>
+      <h4 class="ph">Fragen an die Box</h4><div id="pLog"></div><button class="sec" id="pLogClr">Protokoll löschen</button>
+    </div>
+    <button class="done" id="pDone">Fertig</button>
+  </div>
+</div>
+
+<style>
+.night{position:fixed;inset:0;z-index:25;background:#07060a;display:none;place-items:center;text-align:center;padding:20px}
+.night.on{display:grid}
+.amp{width:min(45vh,240px);aspect-ratio:1;border-radius:50%;margin:0 auto 18px;background:radial-gradient(circle at 40% 35%,#e0645a,#8e1c1c 70%);box-shadow:0 0 70px 8px rgba(255,60,60,.25);transition:background .6s,box-shadow .6s}
+.night.day .amp{background:radial-gradient(circle at 40% 35%,#a5f3c8,#1fa463 70%);box-shadow:0 0 90px 14px rgba(60,220,150,.45)}
+.night.noamp .amp{display:none}
+.night h2{margin:0;font-size:clamp(28px,5vw,44px)}
+.night p{color:#8f849c;margin:6px 0 16px}
+.night .pill{background:#1a1620;color:#8f849c}
+.win{position:fixed;inset:0;display:none;place-items:center;background:rgba(20,16,26,.75);z-index:28}
+.win.on{display:grid}
+.winbox{background:var(--panel);border-radius:28px;padding:28px 34px;text-align:center;max-width:90vw}
+.winbox b{display:block;font-size:44px;color:var(--sun);line-height:1.1}
+</style>
+<div class="night" id="night"><div><div class="amp"></div><div class="npet" id="nPet"></div><h2 id="nTxt"></h2><p id="nSub"></p><button class="pill" id="nDemo">Morgen simulieren (Demo)</button><p style="font-size:13px">Eltern: zum Beenden 2 Sekunden auf den Bildschirm drücken.</p></div></div>
+<style>
+.alert{position:fixed;inset:0;display:none;place-items:center;background:rgba(12,10,18,.85);z-index:40;padding:16px}
+.alert.on{display:grid}
+.albox{background:var(--panel);border-radius:28px;padding:24px 30px;text-align:center;max-width:min(520px,94vw)}
+.albox>b{display:block;font-size:90px;line-height:1.1}
+.albox h2{margin:4px 0 8px;font-size:clamp(26px,5vw,38px);line-height:1.1}
+.cam{background:#111;border-radius:16px;aspect-ratio:16/9;display:grid;place-items:center;color:#8f849c;font-size:40px;margin:8px 0}.cam span{font-size:14px;display:block}
+.ring2{width:200px;height:200px;margin:0 auto}
+</style>
+<div class="alert" id="alert" role="dialog"><div class="albox"><b id="alE"></b><h2 id="alT"></h2><div id="alX"></div><button class="pill" id="alOk" style="margin-top:10px">OK</button></div></div>
+<div class="toast" id="petToast"></div><div class="spell" id="spell"><b></b></div><div class="fx" id="fxLayer"></div>
+<div class="win" id="win"><div class="winbox"><b id="winT">Super!</b><p id="winS"></p><button class="pill" id="winBtn">Nochmal</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
+
+/* ---------- Inhalte ---------- */
+const STORIES=[
+ {id:'drache',t:'Der kleine Drache Funkel',ico:'🐉',c:['#3ddc97','#118a6a'],src:'MP3',ch:[312,280,355,298]},
+ {id:'pferd',t:'Pferdehof Sonnenwiese',ico:'🐴',c:['#ff8fb1','#c2366b'],src:'YouTube',ch:[540,512,498]},
+ {id:'pirat',t:'Kapitän Krümel auf großer Fahrt',ico:'⛵',c:['#4cb6ff','#1b5fa6'],src:'MP3',ch:[260,301,276,244,290]},
+ {id:'nacht',t:'Gute-Nacht-Geschichten',ico:'🌙',c:['#7c6cf0','#2e2477'],src:'MP3',ch:[420,390,410]},
+ {id:'lieder',t:'Kinderlieder zum Mitsingen',ico:'🎵',c:['#ffc93c','#d9821b'],src:'YouTube',ch:[150,170,142,165,158,149]},
+ {id:'weltraum',t:'Weltraum-Wissen',ico:'🚀',c:['#ff5a4e','#8e1f3b'],src:'MP3',ch:[380,402]},
+ {id:'feuer',t:'Feuerwehr-Abenteuer',ico:'🚒',c:['#ff7a3c','#b02a17'],src:'MP3',ch:[330,345,318]},
+ {id:'wald',t:'Die Waldwichtel',ico:'🍄',c:['#9bd45a','#3f7a2a'],src:'MP3',ch:[290,305,280,300]}];
+const QUIZ={ // Beispielfragen, später pro Hörspiel im Elternbereich
+ drache:[['Welche Farbe hat Funkel?',['🟢','🔴','🔵'],0],['Was übt Funkel die ganze Zeit?',['🔥','🏊','🎤'],0],['Wo wohnt Funkel?',['⛰️','🏠','🌊'],0]],
+ pirat:[['Womit fährt Kapitän Krümel?',['⛵','🚂','✈️'],0],['Was suchen die Piraten?',['💰','🍕','⚽'],0],['Welches Tier sitzt auf Krümels Schulter?',['🦜','🐱','🐸'],0]],
+ feuer:[['Welche Farbe hat das Feuerwehrauto?',['🔴','🟡','🟢'],0],['Wen rettet die Feuerwehr vom Baum?',['🐱','🐮','🐟'],0],['Womit löscht die Feuerwehr?',['💧','🍦','🎈'],0]],
+ weltraum:[['Was leuchtet am Tag am Himmel?',['☀️','🌙','⭐'],0],['Womit fliegt man ins Weltall?',['🚀','🚲','⛵'],0],['Auf welchem Himmelskörper waren schon Menschen?',['🌙','☀️','⭐'],0]]};
+const GAMES=[
+ {id:'memory',cat:'Knobeln',t:'Memory',ico:'🃏',c:['#4cb6ff','#1b5fa6']},
+ {id:'puzzle',cat:'Knobeln',t:'Puzzle',ico:'🧩',c:['#9bd45a','#3f7a2a']},
+ {id:'maulwurf',cat:'Knobeln',t:'Maulwurf hauen',ico:'🐹',c:['#c58a4a','#6e4219']},
+ {id:'simon',cat:'Knobeln',t:'Farben-Folge',ico:'🌈',c:['#ff8fb1','#c2366b']},
+ {id:'uhr',cat:'Lernen',t:'Uhr lesen',ico:'🕒',c:['#ffc93c','#d9821b']},
+ {id:'anlaute',cat:'Lernen',t:'Anfangsbuchstaben',ico:'🔤',c:['#7c6cf0','#2e2477']},
+ {id:'zaehlen',cat:'Lernen',t:'Zählen & Rechnen',ico:'🔢',c:['#4cb6ff','#1b5fa6']},
+ {id:'silben',cat:'Lernen',t:'Silben klatschen',ico:'👏',c:['#ff7a3c','#b02a17']},
+ {id:'tiere',cat:'Lernen',t:'Wer macht das?',ico:'🐮',c:['#3ddc97','#118a6a']},
+ {id:'quiz',cat:'Lernen',t:'Hörspiel-Quiz',ico:'❓',c:['#ff5a4e','#8e1f3b']},
+ {id:'englisch',cat:'Lernen',t:'Englisch',ico:'💬',c:['#9bd45a','#3f7a2a']},
+ {id:'musik',cat:'Musik',t:'Musik machen',ico:'🎹',c:['#ffc93c','#d9821b']},
+ {id:'hochtief',cat:'Musik',t:'Hoch oder tief?',ico:'🎶',c:['#7c6cf0','#2e2477']},
+ {id:'notenlesen',cat:'Musik',t:'Noten lesen',ico:'🎼',c:['#4cb6ff','#1b5fa6']},
+ {id:'rhythmus',cat:'Musik',t:'Rhythmus klopfen',ico:'🥁',c:['#c58a4a','#6e4219']},
+ {id:'mixer',cat:'Musik',t:'Geräusche-Mixer',ico:'🔊',c:['#ff8fb1','#c2366b']},
+ {id:'malen',cat:'Kreativ',t:'Malen & Stempeln',ico:'🖍️',c:['#3ddc97','#118a6a']}];
+const WORLD=[{id:'story',t:'Geschichten-Erfinder',ico:'🪄',c:['#7c6cf0','#2e2477']},{id:'ask',t:'Frag die Box',ico:'💬',c:['#4cb6ff','#1b5fa6']},{id:'journey',t:'Lernreise',ico:'🗺️',c:['#3ddc97','#118a6a']},
+ {id:'serie',t:'Meine Hörspiel-Serie',ico:'🎭',c:['#ff8fb1','#c2366b']},{id:'wand',t:'Zauberbuch',ico:'🪄',c:['#3b3486','#0b0a1d']},
+ {id:'hunt',t:'Schatzsuche',ico:'🧭',c:['#ffc93c','#d9821b']},{id:'move',t:'Mach mit!',ico:'🤸',c:['#ff5a4e','#8e1f3b']},{id:'sky',t:'Himmel heute',ico:'🌌',c:['#3b3486','#0b0a1d']}];
+const MODS=[
+ ['Startseite','tab.day','Mein Tag (Aufgaben, Anziehen, Heute, Licht)'],['Startseite','tab.lib','Hören'],['Startseite','tab.games','Spielen'],['Startseite','tab.world','Entdecken'],
+ ['Mein Tag','day.rout','Aufgaben morgens & abends'],['Mein Tag','day.cd','Wie oft noch schlafen?'],['Mein Tag','day.wx','Was ziehe ich an?'],
+ ['Mein Tag','day.joke','Witz & Rätsel des Tages'],['Mein Tag','day.light','Zimmerlicht'],['Mein Tag','day.night','Gute-Nacht-Knopf'],['Mein Tag','day.amp','Aufsteh-Ampel'],['Mein Tag','day.cal','Kalender in Bildern'],['Mein Tag','day.teeth','Zähneputz-Timer'],['Mein Tag','day.garden','Mein Garten (Sensor & Vögel)'],['Mein Tag','day.alarm','Wecker'],['Mein Tag','day.announce','Durchsagen & Türklingel'],
+ ['Hörspiele','lib.rec','Selbst aufnehmen'],['Hörspiele','lib.yt','Hörspiele von YouTube'],['Hörspiele','lib.ai','Meine erfundenen Geschichten'],['Hörspiele','lib.studio','Hörspiel-Studio (Geräusche & Musik)'],
+ ...WORLD.map(w=>['Entdecken','w.'+w.id,w.t]),['Familie','lib.fam','Familie liest vor'],['Familie','fam.send','Bilder an Oma schicken'],
+ ...GAMES.map(g=>['Spiele','game.'+g.id,g.t]),
+ ['Belohnung','stars','Sterne & Sticker-Album'],['Belohnung','pet','Box-Wesen']];
+const STICKERS=['🦄','🐉','🦖','🐙','🦊','🐼','🦁','🐸','🦋','🐝','🐞','🐢','🦒','🐧','🦉','🐬','🚀','🚒','🚜','🏰','🌈','⚽','🎸','🍦','🍕','🎁','👑','💎','🌋','🛸'];
+const THEMES={std:['Nacht','#1c1822','#2a2433'],ozean:['Ozean','#0d2233','#173a52'],wald:['Wald','#13251b','#1f3c2b'],weltall:['Weltall','#0b0a1d','#1c1a3a'],abend:['Abendrot','#2a1420','#40202f']};
+const JOKES=[['Was ist grün und klopft an die Tür?','Ein Klopfsalat.'],['Was ist orange und wandert durch den Wald?','Eine Wanderine.'],['Was macht ein Pirat am Computer?','Er drückt die Enter-Taste.'],
+ ['Wie nennt man einen Bumerang, der nicht zurückkommt?','Einen Stock.'],['Was ist rot und schlecht für die Zähne?','Ein Ziegelstein.'],['Warum können Geister so schlecht lügen?','Weil man durch sie hindurchsieht.'],
+ ['Rätsel: Ich habe Zähne, aber ich beiße nicht. Wer bin ich?','Ein Kamm.'],['Rätsel: Was wird nasser, je mehr es trocknet?','Ein Handtuch.'],['Rätsel: Was hat ein Gesicht und zwei Zeiger, aber keine Arme?','Eine Uhr.'],
+ ['Rätsel: Welches Tier trägt sein Haus immer mit sich herum?','Die Schnecke.'],['Rätsel: Was läuft, obwohl es keine Beine hat?','Die Nase – oder der Wasserhahn.'],['Was sagt der große Stift zum kleinen Stift?','Wachs mal Stift!']];
+
+/* ---------- Zustand ---------- */
+let S={vol:5,max:8,sleep:0,gameLim:0,gameUsed:0,day:'',pos:{},stars:0,wake:'07:00',cdName:'',cdDate:'',rt:null,off:{},stick:[],themes:['std'],theme:'std',prog:{},qlog:[],alarm:'',cal:null,hunt:null,lat:47.78,lon:9.61,ai:null,dayMode:'auto',tap2:false,week:null,weekKey:'',weekAuto:true};
+try{Object.assign(S,JSON.parse(localStorage.getItem('kinderbox')||'{}'))}catch(e){}
+S.ai=Object.assign({len:'kurz',tone:'ruhig',tabu:'',voice:'rounded',saved:[]},S.ai||{});S.prog=S.prog||{};S.qlog=S.qlog||[];
+const save=()=>{try{localStorage.setItem('kinderbox',JSON.stringify(S))}catch(e){}if(typeof BOX!=='undefined'&&BOX)boxSave()};
+const today=new Date().toDateString();if(S.day!==today){S.day=today;S.gameUsed=0}
+const on=id=>!S.off[id];
+let cur=null,playing=false,sleepLeft=0,view='',game=null;
+const G={ids:[],to(f,ms){this.ids.push(setTimeout(f,ms))},iv(f,ms){this.ids.push(setInterval(f,ms))},clear(){this.ids.forEach(i=>{clearTimeout(i);clearInterval(i)});this.ids=[]}};
+const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const cover=o=>o.img?`<div class="cv"><img src="${String(o.img).replace(/"/g,'')}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="cv" style="background:linear-gradient(160deg,${o.c[0]},${o.c[1]})"><b>${o.ico}</b></div>`;
+const pos=id=>S.pos[id]||(S.pos[id]={ci:0,t:0});
+const progress=o=>{const p=pos(o.id),tot=o.ch.reduce((a,b)=>a+b,0);return (o.ch.slice(0,p.ci).reduce((a,b)=>a+b,0)+p.t)/tot};
+const visStories=()=>STORIES.filter(s=>on('lib.yt')||s.src!=='YouTube');
+
+/* ---------- Ton ---------- */
+let ac=null;
+const AC=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+const vv=()=>S.vol?.02+.025*S.vol:.0001;
+function env(node,d,v){const g=ac.createGain();g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);node.connect(g).connect(ac.destination)}
+function tone(f,d=.25,type='sine'){try{AC();const o=ac.createOscillator();o.type=type;o.frequency.value=f;env(o,d,vv());o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function sweep(f1,f2,d,type='sine'){try{AC();const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+d);env(o,d,vv());o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function noise(d=.15,f=3000,type='highpass'){try{AC();const b=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
+ const s=ac.createBufferSource(),fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;s.buffer=b;s.connect(fl);env(fl,d,vv()*2.5);s.start()}catch(e){}}
+const kick=()=>sweep(160,40,.32),snare=()=>{noise(.18,1800,'bandpass');tone(190,.08,'triangle')},hat=()=>noise(.4,7000),tom=()=>sweep(260,120,.28);
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle'),i*120));
+let SAMPLE=null,DICT=null,TTS=null;
+function speakLocal(t,lang){try{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'de-DE';u.rate=.95;u.volume=S.vol/10;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function speak(t,lang='de'){if(!t)return;if(!TTS){if(BOX&&BOX.tts){sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return}speakLocal(t,lang);return}
+ const parts=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean),v=(S.ai&&S.ai.voice)||'rounded';
+ let pr;try{pr=parts.length>1?TTS.speak(parts.map(x=>({text:x.slice(0,1900),voice:v,language:lang}))):TTS.speak(parts[0].slice(0,1900),{voice:v,language:lang})}catch(e){speakLocal(t,lang);return}
+ pr.catch(err=>{const c=err&&err.code;if(c==='not_granted'){TTS=null;speakLocal(t,lang)}else if(c==='rate_limited')speakLocal(t,lang)})}
+
+/* ---------- Navigation ---------- */
+const TABV={tabDay:['vDay','vHub','vPet'],tabLib:['vLib','vPlayer','vRec'],tabGames:['vGames','vGame'],tabWorld:['vWorld','vW']};
+const TABM={tabDay:'tab.day',tabLib:'tab.lib',tabGames:'tab.games',tabWorld:'tab.world'};
+function show(v){G.clear();if(v!=='vGame')game=null;view=v;
+ document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));
+ for(const t in TABV)$(t).setAttribute('aria-pressed',TABV[t].includes(v));
+ renderMini();document.querySelector('main').scrollTop=0}
+function firstView(){renderHome();return 'vHome';if(on('tab.day')){renderDay();return 'vDay'}if(on('tab.lib'))return 'vLib';if(on('tab.games')){renderGames();return 'vGames'}if(on('tab.world')){renderWorld();return 'vWorld'}return 'vLib'}
+function applyMods(){for(const t in TABM)$(t).hidden=!on(TABM[t]);$('stars').hidden=!on('stars');
+ [['wCal','day.cal'],['wTeeth','day.teeth'],['wGarden','day.garden'],['wRout','day.rout'],['wCd','day.cd'],['wWx','day.wx'],['wJoke','day.joke'],['wLight','day.light'],['wNight','day.night']].forEach(([w,m])=>$(w).hidden=!on(m));
+ $('gnNote').textContent=on('day.amp')?'Dimmt das Licht, startet eine Einschlafgeschichte mit Timer und zeigt dann die Aufsteh-Ampel.':'Dimmt das Licht und startet eine Einschlafgeschichte mit Timer.';
+ const th=THEMES[S.theme]||THEMES.std;document.documentElement.style.setProperty('--bg',th[1]);document.documentElement.style.setProperty('--panel',th[2]);
+ renderLib();renderGames();renderDay();renderStars();renderWorld();renderHome();$('studio').hidden=!on('lib.studio');
+ const tabOf=Object.keys(TABV).find(t=>TABV[t].includes(view));if(!view||(tabOf&&!on(TABM[tabOf]))||(view==='vAlbum'&&!on('stars')))show(firstView())}
+
+/* ---------- Sterne & Album ---------- */
+function renderStars(){$('stars').textContent='⭐ '+(S.stars||0)}
+function addStar(n=1){if(!on('stars'))return;S.stars=(S.stars||0)+n;S.pet.earned=(S.pet.earned||0)+n;save();renderStars();petCheer(n)}
+function renderAlbum(newI){$('alStars').textContent='⭐ '+S.stars;
+ $('alGrid').innerHTML=STICKERS.map((s,i)=>S.stick.includes(i)?`<div class="st${i===newI?' new':''}">${s}</div>`:`<div class="st lock">?</div>`).join('');
+ $('alBuy').disabled=S.stars<3||S.stick.length>=STICKERS.length;$('alBuy').style.opacity=$('alBuy').disabled?.45:1;
+ $('alThemes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="th" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${t[1]}"></i>${t[0]}${S.themes.includes(k)?'':' · 10 ⭐'}</button>`).join('')}
+$('stars').onclick=()=>{renderAlbum();show('vAlbum')};
+$('alBuy').onclick=()=>{const free=STICKERS.map((_,i)=>i).filter(i=>!S.stick.includes(i));if(S.stars<3||!free.length)return;
+ const i=pick(free);S.stars-=3;S.stick.push(i);save();renderStars();renderAlbum(i);fanfare()};
+$('alThemes').onclick=e=>{const b=e.target.closest('.th');if(!b)return;const k=b.dataset.t;
+ if(!S.themes.includes(k)){if(S.stars<10){tone(180,.3,'square');return}S.stars-=10;S.themes.push(k);fanfare()}
+ S.theme=k;save();applyMods();renderAlbum()};
+
+/* ---------- Hörspiele ---------- */
+const RECS=[];
+function renderLib(){$('libGrid').innerHTML=libExtra()+(on('lib.rec')?`<button class="card" data-rec aria-label="Selbst aufnehmen">${cover({ico:'🎙️',c:['#ff5a4e','#8e1f3b']})}<span class="ttl">Selbst aufnehmen</span></button>`+
+ RECS.map(r=>`<button class="card" data-r="${r.id}" aria-label="${r.t}">${cover(r)}<span class="badge">Meins</span><span class="ttl">${r.t}</span></button>`).join(''):'')+
+ visStories().map(o=>{const p=progress(o);
+ return `<button class="card${cur&&cur.id===o.id?' now':''}" data-s="${o.id}" aria-label="${o.t}">${cover(o)}<span class="badge">${o.src}</span>${p>0.005?`<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.25)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#ffc93c" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(p*94.2).toFixed(1)} 95" transform="rotate(-90 18 18)"/></svg>`:''}<span class="ttl">${o.t}</span></button>`}).join('')}
+function open(id){const o=STORIES.find(s=>s.id===id);if(!o)return;if(!cur||cur.id!==id||!playing){cur=o;playing=true;player.pause();if(BOX)boxCmd('play',{id})}renderPlayer();show('vPlayer');renderLib()}
+function renderPlayer(){if(!cur)return;const p=pos(cur.id),d=cur.ch[p.ci];
+ $('plCover').innerHTML=cover(cur);$('plTitle').textContent=cur.t;$('plChap').textContent=`Kapitel ${p.ci+1} von ${cur.ch.length}`;
+ $('plDots').innerHTML=cur.ch.map((_,i)=>`<button class="dot ${i===p.ci?'on':i<p.ci?'done':''}" data-c="${i}">${i+1}</button>`).join('');
+ $('plSeek').max=d;$('plSeek').value=p.t;$('plCur').textContent=fmt(p.t);$('plDur').textContent=fmt(d);
+ $('plPlay').innerHTML=playing?ICON.pause:ICON.play;$('plPlay').setAttribute('aria-label',playing?'Pause':'Abspielen');
+ $('plSleep').textContent=sleepLeft>0?`🌙 Schläft ein in ${fmt(sleepLeft)}`:'';renderMini()}
+function renderMini(){const show_=cur&&!['vPlayer','vGame','vRec'].includes(view)&&on('tab.lib');$('mini').classList.toggle('on',!!show_);if(!show_)return;
+ const p=pos(cur.id);$('miniCv').innerHTML=cover(cur);$('miniTxt').textContent=cur.t;
+ const sm=document.createElement('small');sm.textContent=`Kapitel ${p.ci+1} · ${fmt(p.t)}`;$('miniTxt').append(sm);$('miniPlay').innerHTML=playing?ICON.pause:ICON.play}
+function chap(i){const p=pos(cur.id);p.ci=Math.max(0,Math.min(cur.ch.length-1,i));p.t=0;if(BOX){boxCmd('chapter',{chapter:p.ci});playing=true}save();renderPlayer();renderLib()}
+function toggle(){playing=!playing;if(playing){player.pause();if(S.sleep&&!sleepLeft)sleepLeft=S.sleep*60}if(BOX)boxCmd(playing?'resume':'pause');renderPlayer()}
+$('libGrid').onclick=e=>{const b=e.target.closest('[data-s],[data-r],[data-rec],[data-fam],[data-ai],[data-ep]');if(!b||!armed(b,false))return;
+ if(b.dataset.ep!==undefined){openEpisode(+b.dataset.ep);return}
+ if(b.dataset.fam!==undefined){famPlay(b.dataset.fam);return}if(b.dataset.ai!==undefined){storyReader(+b.dataset.ai);return}
+ if(b.dataset.s)open(b.dataset.s);else if(b.dataset.r){const r=RECS.find(x=>x.id===b.dataset.r);stopMain();renderMini();playUrl(r.url,r.fx)}else openRec()};
+$('plPlay').onclick=toggle;$('miniPlay').onclick=toggle;$('miniCv').onclick=()=>open(cur.id);
+$('plPrev').onclick=()=>{const p=pos(cur.id);p.t>5?chap(p.ci):chap(p.ci-1)};$('plNext').onclick=()=>chap(pos(cur.id).ci+1);
+$('plDots').onclick=e=>{const b=e.target.closest('[data-c]');if(b)chap(+b.dataset.c)};
+$('plSeek').oninput=e=>{pos(cur.id).t=+e.target.value;if(!BOX){save();renderPlayer()}};$('plSeek').onchange=e=>{if(BOX)boxCmd('seek',{pos:+e.target.value})};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){renderLib();show(b.dataset.go)}});
+
+/* ---------- Selbst aufnehmen ---------- */
+let recBlob=null,rec=null,recChunks=[],recUrl=null,recT=0,recTimer=null,fx=1;const player=new Audio();
+function playUrl(url,rate){try{player.pause();player.src=url;player.preservesPitch=player.mozPreservesPitch=player.webkitPreservesPitch=false;
+ player.defaultPlaybackRate=player.playbackRate=rate;player.volume=S.vol/10;player.play().catch(()=>{})}catch(e){}}
+function openRec(){recUrl=null;fx=1;bgOn=false;renderStudio();$('rFileW').style.display='none';renderRec();show('vRec')}
+function renderRec(){$('rState').textContent=rec?`Aufnahme läuft … ${fmt(recT)}`:recUrl?'Fertig! Hör es dir an:':'Drück den roten Knopf und erzähl eine Geschichte.';
+ $('rBtn').classList.toggle('on',!!rec);$('rAfter').style.display=recUrl&&!rec?'':'none';
+ document.querySelectorAll('.fx').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fx))}
+$('rBtn').onclick=async()=>{if(rec){rec.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];const r=new MediaRecorder(st);rec=r;
+  r.ondataavailable=e=>recChunks.push(e.data);
+  r.onstop=()=>{st.getTracks().forEach(t=>t.stop());recBlob=new Blob(recChunks,{type:r.mimeType});recUrl=URL.createObjectURL(recBlob);rec=null;clearInterval(recTimer);tone(660,.15);renderRec()};
+  playing=false;player.pause();r.start();recT=0;recTimer=setInterval(()=>{recT++;renderRec();if(recT>=300&&rec)rec.stop()},1000);tone(880,.15);renderRec()}
+ catch(e){rec=null;$('rState').textContent='Hier gibt es kein Mikrofon. Auf der Box nimmt das USB-Mikro auf – zum Ausprobieren kannst du eine Tondatei wählen.';$('rFileW').style.display=''}};
+$('rFile').onchange=e=>{const f=e.target.files[0];if(f){recBlob=f;recUrl=URL.createObjectURL(f);renderRec()}};
+$('rPlay').onclick=()=>playUrl(recUrl,fx);
+document.querySelector('.fxs').onclick=e=>{const b=e.target.closest('.fx');if(b){fx=+b.dataset.f;renderRec();playUrl(recUrl,fx)}};
+$('rSave').onclick=()=>{if(BOX&&recBlob){fetch('api/rec?fx='+fx+'&title='+encodeURIComponent('Meine Geschichte '+(RECS.length+1)),{method:'POST',headers:{'content-type':recBlob.type||'audio/webm'},body:recBlob}).then(()=>boxRecs()).catch(()=>{});addStar();show('vLib');return}const n=RECS.length+1;RECS.push({id:'r'+n,t:'Meine Geschichte '+n,url:recUrl,fx,ico:['🦖','🐢','🦄','🐙'][n%4],c:['#7c6cf0','#2e2477']});addStar();renderLib();show('vLib')};
+$('recBack').onclick=()=>{if(rec)rec.stop();show('vLib')};
+
+/* ---------- Mein Tag ---------- */
+const ROUT={morgen:[['🪥','Zähne putzen'],['👕','Anziehen'],['🥣','Frühstücken'],['🎒','Rucksack packen']],
+ abend:[['🛁','Waschen'],['🪥','Zähne putzen'],['🩳','Schlafanzug an'],['📖','Buch aussuchen']]};
+let rtMode=new Date().getHours()<14?'morgen':'abend';
+const WX={t:3,rain:true};
+const L={on:false,b:70,c:'#ffd27a'},LCOL=['#ffd27a','#ff9a3c','#ff8fb1','#7c6cf0','#4cb6ff','#3ddc97'];
+let jI=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,1))/864e5)%JOKES.length;
+function nights(){const t=new Date();t.setHours(0,0,0,0);let d;
+ if(S.cdDate){const [y,m,dd]=S.cdDate.split('-').map(Number);d=new Date(y,m-1,dd)}else{d=new Date(t.getFullYear(),11,24);if(d<t)d.setFullYear(d.getFullYear()+1)}
+ return Math.max(0,Math.round((d-t)/864e5))}
+function clothes(){const c=[];if(WX.t<8)c.push(['🧥','Winterjacke'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke']);else c.push(['👕','T-Shirt'],['🧢','Sonnenhut']);
+ if(WX.rain)c.push(['🥾','Gummistiefel'],['☂️','Schirm']);return c}
+function renderDay(){if(!S.rt||S.rt.day!==today)S.rt={day:today,morgen:{},abend:{}};const done=S.rt[rtMode],n=nights();
+ $('dayRout').innerHTML=ROUT[rtMode].map((it,i)=>`<button class="rt${done[i]?' ok':''}" data-i="${i}"><b>${it[0]}</b><span>${it[1]}</span></button>`).join('');
+ $('rtM').setAttribute('aria-pressed',rtMode==='morgen');$('rtA').setAttribute('aria-pressed',rtMode==='abend');
+ $('cdTxt').textContent=n?`Noch ${n} mal schlafen bis ${S.cdName||'Weihnachten'}`:`Heute ist ${S.cdName||'Weihnachten'}!`;
+ $('cdMoons').innerHTML=Array.from({length:Math.min(n,40)},()=>'<i>🌙</i>').join('')+(n>40?'<i>…</i>':'');
+ $('wx').innerHTML=clothes().map(c=>`<div class="cl"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('');
+ renderJoke(false);renderLight();renderCal();renderGarden()}
+function renderJoke(show_){$('jQ').textContent=JOKES[jI][0];$('jAns').textContent=show_?JOKES[jI][1]:''}
+$('jA').onclick=()=>{renderJoke(true);speak(JOKES[jI][1])};
+$('jNext').onclick=()=>{jI=(jI+1)%JOKES.length;renderJoke(false);speak(JOKES[jI][0])};
+$('jQ').onclick=()=>speak(JOKES[jI][0]);
+$('rtM').onclick=()=>{rtMode='morgen';renderDay()};$('rtA').onclick=()=>{rtMode='abend';renderDay()};
+$('dayRout').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;const d=S.rt[rtMode],i=b.dataset.i;d[i]=!d[i];tone(d[i]?784:392,.15,'triangle');save();renderDay();
+ if(d[i]&&ROUT[rtMode].every((_,k)=>d[k])){addStar();win('Geschafft!','Alles erledigt'+(on('stars')?' – ein Stern für dich.':'.'),null,'Juhu')}};
+function renderLight(){const k=L.b/100;
+ $('bulb').innerHTML=`<svg viewBox="0 0 100 120"><circle cx="50" cy="44" r="46" fill="${L.c}" opacity="${L.on?.12+.3*k:0}"/><path d="M50 10a32 32 0 0 0-18 58c4 3 6 8 6 12v6h24v-6c0-4 2-9 6-12a32 32 0 0 0-18-58z" fill="${L.on?L.c:'#4a4155'}" opacity="${L.on?.45+.55*k:1}"/><rect x="38" y="90" width="24" height="8" rx="3" fill="#b9aec6"/><rect x="40" y="100" width="20" height="8" rx="3" fill="#8f849c"/></svg>`;
+ $('lOn').textContent=L.on?'Licht aus':'Licht an';$('lB').value=L.b;$('lcs').innerHTML=LCOL.map(c=>`<button class="lc${c===L.c?' on':''}" data-c="${c}" style="background:${c}" aria-label="Farbe"></button>`).join('')}
+$('lOn').onclick=()=>{L.on=!L.on;tone(L.on?700:350,.1);renderLight();lightSync()};
+$('lB').oninput=e=>{L.b=+e.target.value;L.on=true;renderLight()};$('lB').onchange=()=>lightSync();
+$('lcs').onclick=e=>{const b=e.target.closest('.lc');if(b){L.c=b.dataset.c;L.on=true;renderLight();lightSync()}};
+
+/* Gute Nacht + Ampel */
+let nightOn=false,forceDay=false,nHold;
+function isDay(){if(!on('day.amp'))return false;if(forceDay)return true;const [h,m]=(S.wake||'07:00').split(':').map(Number),w=h*60+m,n=new Date(),x=n.getHours()*60+n.getMinutes();return x>=w&&x<w+180}
+function renderNight(){if(!nightOn)return;const amp=on('day.amp'),d=isDay();$('nPet').innerHTML=on('pet')&&S.pet.name?petSvg({mood:d?'froh':'schlaf'}):'';$('night').classList.toggle('day',d);$('night').classList.toggle('noamp',!amp);$('nDemo').hidden=!amp;
+ $('nTxt').textContent=d?'Guten Morgen! Du darfst aufstehen.':amp?'Noch schlafen …':'Schlaf gut!';
+ $('nSub').textContent=d?'Tipp auf den Bildschirm.':(amp?`Aufstehen um ${S.wake||'07:00'} Uhr`:'')+(cur&&playing?` · 🎧 ${cur.t}${sleepLeft>0?' – noch '+fmt(sleepLeft):''}`:'')}
+function closeNight(){nightOn=false;forceDay=false;$('night').classList.remove('on')}
+$('gnBtn').onclick=()=>{L.on=true;L.b=10;L.c='#ff9a3c';renderLight();cur=BOX?(STORIES.find(s=>s.id===S.nightStory)||STORIES[0]||null):STORIES.find(s=>s.id==='nacht');playing=!!cur;player.pause();if(BOX&&cur)boxCmd('play',{id:cur.id});sleepLeft=(S.sleep||20)*60;lightSync();
+ nightOn=true;forceDay=false;$('night').classList.add('on');renderNight();renderPlayer();renderLib();speak('Gute Nacht! Schlaf schön.')};
+$('nDemo').onclick=e=>{e.stopPropagation();forceDay=true;stopMain();L.b=70;L.c='#ffd27a';renderLight();lightSync();renderNight();fanfare();speak('Guten Morgen!')};
+$('night').onclick=()=>{if(isDay()){closeNight();addStar();renderDay()}};
+$('night').onpointerdown=e=>{if(e.target.id!=='nDemo')nHold=setTimeout(closeNight,2000)};
+['pointerup','pointercancel','pointerleave'].forEach(ev=>$('night').addEventListener(ev,()=>clearTimeout(nHold)));
+
+/* ---------- Spiele-Rahmen ---------- */
+const CATS=['Knobeln','Lernen','Musik','Kreativ'];
+function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
+ $('gameNote').textContent=out?'Für heute ist genug gespielt – morgen geht es weiter!':S.gameLim?`Heute noch ${Math.ceil((S.gameLim*60-S.gameUsed)/60)} Minuten Spielzeit.`:'';
+ const gs=weekGames().map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);
+ const html=gs.length?`<div class="home">${gs.map(g=>`<button class="card" data-g="${g.id}" ${out?'disabled style="opacity:.4"':''} aria-label="${g.t}">${cover(g)}<span class="ttl">${g.t}</span></button>`).join('')}</div>`:'';
+ $('gameGrid').innerHTML=html||'<p class="note">Im Elternbereich sind gerade keine Spiele eingeschaltet.</p>'}
+$('gameGrid').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled&&armed(b))startGame(b.dataset.g)};
+const RUN={memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+let backTo=null;
+function startGame(id,fromJ){backTo=fromJ?'journey':null;show('vGame');game=id;RUN[id]()}
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${extra}</div>`;
+let winCb=null;
+function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').textContent=t;$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
+$('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
+$('vGame').addEventListener('click',e=>{if(e.target.closest('[data-back]')){if(backTo){backTo=null;openWorld('journey')}else{renderGames();show('vGames')}}});
+const cnt={};
+function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt[id]||0;
+ $('vGame').innerHTML=head(title,extra+`<span class="score">✔ ${cnt[id]}</span>`)+`<div class="prompt">${promptHtml} <button class="pill" id="say" aria-label="Vorlesen">🔊</button></div><div class="opts">${opts.map((o,i)=>`<button class="op" data-i="${i}">${o.h}</button>`).join('')}</div>`;
+ if(say)speak(say,lang);$('say').onclick=()=>speak(say,lang);
+ $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.op');if(!b||b.disabled)return;const o=opts[b.dataset.i];
+  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');speak(pick(['Richtig!','Super!','Toll!','Genau!']));cnt[id]++;const bs=id.split('-')[0];S.prog[bs]=(S.prog[bs]||0)+1;save();
+   $('vGame').querySelectorAll('.op').forEach(x=>x.disabled=true);
+   G.to(()=>{if(cnt[id]%5===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()},1000)}
+  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');if(o.w)speak(o.w,lang)}}}
+
+/* Memory */
+function memory(){const animals=shuffle(['🐶','🐱','🦊','🐸','🐷','🐵','🦁','🐰','🐻','🐔']).slice(0,6);
+ const deck=shuffle([...animals,...animals]);let up=[],lk=false,found=0,tries=0;
+ $('vGame').innerHTML=head('Memory','<span class="score" id="mTry">Versuche: 0</span>')+`<div class="mem">${deck.map((a,i)=>`<button class="mc" data-i="${i}" aria-label="Karte"><span>${a}</span></button>`).join('')}</div>`;
+ $('vGame').querySelector('.mem').onclick=e=>{const b=e.target.closest('.mc');if(!b||lk||b.classList.contains('up'))return;
+  b.classList.add('up');tone(500,.1);up.push(b);if(up.length<2)return;tries++;$('mTry').textContent='Versuche: '+tries;
+  const [x,y]=up;if(deck[x.dataset.i]===deck[y.dataset.i]){x.classList.add('ok');y.classList.add('ok');up=[];tone(880,.2,'triangle');
+   if(++found===6)G.to(()=>{addStar();win('Super!',`Alle Paare in ${tries} Versuchen gefunden.`,memory)},400)}
+  else{lk=true;G.to(()=>{x.classList.remove('up');y.classList.remove('up');up=[];lk=false},850)}}}
+
+/* Puzzle */
+let pzN=3;
+function puzzle(){const em=pick(['🐶','🦁','🐸','🦄','🐢','🚒','🚀','🏰','🐘','🦖']);
+ const c=document.createElement('canvas');c.width=c.height=360;const x=c.getContext('2d'),h=Math.random()*360|0;
+ const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,`hsl(${h},80%,72%)`);g.addColorStop(1,`hsl(${(h+50)%360},70%,45%)`);x.fillStyle=g;x.fillRect(0,0,360,360);
+ x.fillStyle='#ffd54a';x.beginPath();x.arc(300,62,36,0,7);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.ellipse(180,390,260,120,0,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.5)';[[60,70],[110,50],[150,80]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,22,0,7);x.fill()});
+ x.font='190px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(em,180,205);
+ const url=c.toDataURL(),N=pzN;let ord=shuffle([...Array(N*N).keys()]);while(ord.every((v,i)=>v===i))ord=shuffle(ord);let sel=null;
+ $('vGame').innerHTML=head('Puzzle',`<button class="pill" id="pz2" aria-pressed="${N===2}">4 Teile</button><button class="pill" id="pz3" aria-pressed="${N===3}">9 Teile</button>`)+
+  `<div class="pzw"><div class="pz" id="pz" style="--img:url(${url});grid-template-columns:repeat(${N},1fr)"></div><img class="pzp" src="${url}" alt="So soll es aussehen"></div>`;
+ const draw=()=>{$('pz').innerHTML=ord.map((v,i)=>`<button class="pt${sel===i?' sel':''}" data-i="${i}" aria-label="Teil" style="background-size:${N*100}% ${N*100}%;background-position:${(v%N)/(N-1)*100}% ${Math.floor(v/N)/(N-1)*100}%"></button>`).join('')};draw();
+ $('pz2').onclick=()=>{pzN=2;puzzle()};$('pz3').onclick=()=>{pzN=3;puzzle()};
+ $('pz').onclick=e=>{const b=e.target.closest('.pt');if(!b)return;const i=+b.dataset.i;if(sel===null){sel=i;tone(520,.08)}else{[ord[sel],ord[i]]=[ord[i],ord[sel]];sel=null;tone(700,.1,'triangle')}draw();
+  if(ord.every((v,k)=>v===k)){addStar();G.to(()=>win('Fertig!','Das Bild ist komplett.',puzzle),300)}}}
+
+/* Maulwurf hauen */
+function maulwurf(){let score=0,left=30,last=-1,run=false;
+ $('vGame').innerHTML=head('Maulwurf hauen','<span class="score" id="mwS">🐹 0</span><span class="score" id="mwT">⏱ 30</span><button class="pill" id="mwGo" style="background:var(--red)">Los!</button>')+
+  `<div class="holes">${Array.from({length:9},(_,i)=>`<button class="hole" data-i="${i}" aria-label="Loch"><span>🐹</span></button>`).join('')}</div>`;
+ const holes=[...$('vGame').querySelectorAll('.hole')];
+ $('mwGo').onclick=()=>{if(run)return;run=true;score=0;left=30;$('mwS').textContent='🐹 0';$('mwGo').hidden=true;
+  G.iv(()=>{left--;$('mwT').textContent='⏱ '+left;if(left<=0){G.clear();run=false;holes.forEach(h=>h.classList.remove('up'));if(score>=15)addStar();win(`${score} erwischt!`,score>=15?'Super schnell!':'Schaffst du mehr?',maulwurf)}},1000);
+  G.iv(()=>{let i;do i=Math.random()*9|0;while(i===last);last=i;const h=holes[i];h.classList.remove('hit');h.classList.add('up');G.to(()=>h.classList.remove('up'),Math.max(600,1000-score*15))},800)};
+ $('vGame').querySelector('.holes').onpointerdown=e=>{const h=e.target.closest('.hole');if(!h||!h.classList.contains('up'))return;h.classList.add('hit');h.classList.remove('up');score++;$('mwS').textContent='🐹 '+score;sweep(900,300,.1,'square')}}
+
+/* Farben-Folge */
+function simon(){const cols=[['#ff5a4e',330],['#4cb6ff',392],['#ffc93c',523],['#3ddc97',659]];let seq=[],idx=0,busy=true;
+ $('vGame').innerHTML=head('Farben-Folge','<span class="score" id="sScore">Runde 0</span><button class="pill" id="sGo" style="background:var(--red)">Los geht’s</button>')+
+  `<p class="prompt" id="sMsg">Merk dir die Farben und tipp sie nach!</p><div class="simon">${cols.map((c,i)=>`<button class="sp" data-i="${i}" style="background:${c[0]}" aria-label="Farbe ${i+1}"></button>`).join('')}</div>`;
+ const pads=[...$('vGame').querySelectorAll('.sp')];
+ const flash=(i,d=380)=>{pads[i].classList.add('lit');tone(cols[i][1],d/1000,'triangle');G.to(()=>pads[i].classList.remove('lit'),d)};
+ const play=()=>{busy=true;idx=0;$('sMsg').textContent='Schau genau hin …';$('sScore').textContent='Runde '+seq.length;
+  seq.forEach((c,k)=>G.to(()=>flash(c),600+k*600));G.to(()=>{busy=false;$('sMsg').textContent='Jetzt du!'},600+seq.length*600)};
+ $('sGo').onclick=()=>{seq=[Math.random()*4|0];$('sGo').hidden=true;play()};
+ $('vGame').querySelector('.simon').onclick=e=>{const b=e.target.closest('.sp');if(!b||busy||!seq.length)return;const i=+b.dataset.i;flash(i,220);
+  if(i!==seq[idx]){busy=true;tone(150,.5,'square');const best=seq.length-1;if(best>=4)addStar();$('sMsg').textContent='Ups!';G.to(()=>win(best+' geschafft!','Drück „Nochmal“ für eine neue Runde.',simon),500);return}
+  if(++idx===seq.length){seq.push(Math.random()*4|0);G.to(play,500)}}}
+
+/* Uhr lesen */
+const WORD=['zwölf','eins','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'];
+function clockSvg(h,m){const ma=m*6,ha=(h%12)*30+m/2;
+ return `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fffdf8" stroke="#ffc93c" stroke-width="5"/>${Array.from({length:12},(_,i)=>{const a=(i+1)*30*Math.PI/180;return `<text x="${(50+35*Math.sin(a)).toFixed(1)}" y="${(50-35*Math.cos(a)+4.5).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="800" fill="#2a2433">${i+1}</text>`}).join('')}<line x1="50" y1="50" x2="50" y2="25" stroke="#ff5a4e" stroke-width="7" stroke-linecap="round" transform="rotate(${ha} 50 50)"/><line x1="50" y1="50" x2="50" y2="12" stroke="#2a2433" stroke-width="4" stroke-linecap="round" transform="rotate(${ma} 50 50)"/><circle cx="50" cy="50" r="4" fill="#2a2433"/></svg>`}
+let uhrHalf=false;
+function uhr(){const mk=()=>({h:1+(Math.random()*12|0),m:uhrHalf&&Math.random()<.6?30:0});const goal=mk();let os=[goal];
+ while(os.length<3){const o=mk();if(!os.some(x=>x.h===o.h&&x.m===o.m))os.push(o)}
+ const said=goal.m?`halb ${WORD[goal.h%12+1]}`:(goal.h===1?'ein Uhr':`${WORD[goal.h]} Uhr`);
+ round('uhr','Uhr lesen',`Wo ist es ${said}?`,`Wo ist es ${said}?`,shuffle(os).map(o=>({h:clockSvg(o.h,o.m),ok:o===goal})),uhr,`<button class="pill" id="uLvl" aria-pressed="${uhrHalf}">Mit halben Stunden</button>`);
+ $('uLvl').onclick=()=>{uhrHalf=!uhrHalf;uhr()}}
+
+/* Anfangsbuchstaben */
+const WORDS=[['Maus','🐭'],['Ball','⚽'],['Hund','🐶'],['Apfel','🍎'],['Sonne','☀️'],['Banane','🍌'],['Fisch','🐟'],['Auto','🚗'],['Igel','🦔'],['Lampe','💡'],['Tomate','🍅'],['Rakete','🚀'],
+ ['Elefant','🐘'],['Kuh','🐄'],['Nase','👃'],['Zebra','🦓'],['Pilz','🍄'],['Ente','🦆'],['Hase','🐰'],['Kerze','🕯️'],['Wal','🐳'],['Dino','🦕'],['Gitarre','🎸'],['Orange','🍊'],['Uhr','⌚'],['Schaf','🐑']];
+function anlaute(){const goal=pick(WORDS),L=goal[0][0];const used=new Set([L]);const others=[];
+ for(const w of shuffle(WORDS)){if(!used.has(w[0][0])&&others.length<2){others.push(w);used.add(w[0][0])}}
+ round('anlaute','Anfangsbuchstaben',`<span class="big">${L}</span>Was fängt mit ${L} an?`,`Was fängt mit ${L} an?`,
+  shuffle([goal,...others]).map(w=>({h:`<b class="emo">${w[1]}</b>`,ok:w===goal,w:'Das ist '+w[0]+'.'})),anlaute)}
+
+/* Zählen & Rechnen */
+let zMode='zaehlen';const ITEMS=[['🍎','Äpfel'],['🐞','Marienkäfer'],['⭐','Sterne'],['🚗','Autos'],['🐟','Fische'],['🌸','Blumen'],['🎈','Luftballons']];
+function zaehlen(){const it=pick(ITEMS);let goal,pr,say;
+ if(zMode==='zaehlen'){goal=1+(Math.random()*10|0);pr=`<div class="items">${it[0].repeat(goal)}</div>`;say=`Wie viele ${it[1]} sind das?`}
+ else{const a=1+(Math.random()*5|0),b=1+(Math.random()*Math.min(5,10-a)|0);goal=a+b;pr=`<div class="items">${it[0].repeat(a)}<em>+</em>${it[0].repeat(b)}</div>`;say=`${a} plus ${b}. Wie viele sind es zusammen?`}
+ const os=new Set([goal]);while(os.size<3){const v=Math.max(1,Math.min(10,goal+(Math.random()*7|0)-3));os.add(v)}
+ round('zaehlen','Zählen & Rechnen',(zMode==='zaehlen'?'Wie viele?':'Wie viele zusammen?')+pr,say,shuffle([...os]).map(v=>({h:`<b class="num">${v}</b>`,ok:v===goal})),zaehlen,
+  `<button class="pill" id="zZ" aria-pressed="${zMode==='zaehlen'}">Zählen</button><button class="pill" id="zP" aria-pressed="${zMode==='plus'}">Plus</button>`);
+ $('zZ').onclick=()=>{zMode='zaehlen';zaehlen()};$('zP').onclick=()=>{zMode='plus';zaehlen()}}
+
+/* Silben klatschen */
+const SYL=[['Ba-na-ne','🍌'],['Hund','🐶'],['Ap-fel','🍎'],['E-le-fant','🐘'],['Schmet-ter-ling','🦋'],['Au-to','🚗'],['Ball','⚽'],['Ra-ke-te','🚀'],['Son-ne','☀️'],['Kro-ko-dil','🐊'],
+ ['Kuh','🐄'],['To-ma-te','🍅'],['I-gel','🦔'],['Pin-gu-in','🐧'],['Gi-raf-fe','🦒'],['Schne-cke','🐌'],['Erd-bee-re','🍓'],['Fisch','🐟'],['Dra-che','🐉'],['Ma-ri-en-kä-fer','🐞'],['Te-le-fon','☎️'],['Haus','🏠']];
+function silben(){const w=pick(SYL),parts=w[0].split('-'),n=parts.length,word=parts.join('');
+ round('silben','Silben klatschen',`<span class="big">${w[1]}</span>Wie oft klatschst du bei „${word}“?`,`${word}. Wie oft klatschst du?`,
+  [1,2,3,4,5].map(k=>({h:`<b class="num">${k}</b><span>${'👏'.repeat(k)}</span>`,ok:k===n,w:parts.join(' - ')})),silben,'<button class="pill" id="sSay">In Silben vorlesen</button>');
+ $('sSay').onclick=()=>{parts.forEach((p,i)=>G.to(()=>{speak(p);tone(600,.05)},i*700))}}
+
+/* Wer macht das? */
+const ANIM=[['Kuh','🐄','Muh'],['Hund','🐶','Wau wau'],['Katze','🐱','Miau'],['Schaf','🐑','Mäh'],['Hahn','🐓','Kikeriki'],['Ente','🦆','Quak quak'],['Schwein','🐷','Oink oink'],
+ ['Eule','🦉','Uhu'],['Löwe','🦁','Roaaar'],['Pferd','🐴','Wiiiieher'],['Ziege','🐐','Meck meck'],['Biene','🐝','Summ summ'],['Maus','🐭','Piep piep'],['Schlange','🐍','Zischhh']];
+function tiere(){const goal=pick(ANIM),os=[goal,...shuffle(ANIM.filter(a=>a!==goal)).slice(0,3)];
+ round('tiere','Wer macht das?',`Wer macht „${goal[2]}“?`,`Wer macht ${goal[2]}?`,shuffle(os).map(a=>({h:`<b class="emo">${a[1]}</b>`,ok:a===goal,w:`Die ${a[0]} macht ${a[2]}.`})),tiere)}
+
+/* Hörspiel-Quiz */
+function quiz(){const avail=visStories().filter(s=>QUIZ[s.id]);
+ $('vGame').innerHTML=head('Hörspiel-Quiz')+`<p class="prompt">Zu welchem Hörspiel willst du Fragen?</p><p class="note" style="text-align:center">Beispielfragen – später pro Hörspiel im Elternbereich hinterlegbar.</p><div class="grid" id="qzG">${avail.map(s=>`<button class="card" data-q="${s.id}">${cover(s)}<span class="ttl">${s.t}</span></button>`).join('')}</div>`;
+ $('qzG').onclick=e=>{const b=e.target.closest('[data-q]');if(b)ask(b.dataset.q,0)};
+ function ask(id,k){const q=QUIZ[id][k];if(!q){addStar();win('Hörspiel-Profi!','Alle Fragen richtig beantwortet.',quiz,'Weiter');return}
+  round('quiz-'+id,'Hörspiel-Quiz',q[0],q[0],shuffle(q[1].map((o,i)=>({h:`<b class="emo">${o}</b>`,ok:i===q[2]}))),()=>ask(id,k+1))}}
+
+/* Musik machen */
+let muMode='xylo',band=false;const XF=[262,294,330,349,392,440,494,523],XN=['C','D','E','F','G','A','H','C'],XC=['#ff5a4e','#ff8f3c','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0','#ff8fb1','#ff5a4e'];
+const SONGS={entchen:['Alle meine Entchen',[0,1,2,3,4,4,5,5,5,5,4,5,5,5,5,4,3,3,3,3,2,2,1,1,1,1,0]],haenschen:['Hänschen klein',[4,2,2,3,1,1,0,1,2,3,4,4,4,4,2,2,3,1,1,0,2,4,4,0]]};
+function musik(){const modes=[['xylo','Xylophon'],['drums','Schlagzeug'],['entchen','🦆 Entchen'],['haenschen','🎵 Hänschen']];
+ const song=SONGS[muMode];let step=0;
+ const body=muMode==='drums'?`<div class="pads">${[['🥁','Bass','#ff5a4e'],['🪘','Trommel','#4cb6ff'],['✨','Becken','#ffc93c'],['🎯','Tom','#3ddc97']].map((p,i)=>`<button class="pad" data-d="${i}" style="background:${p[2]}">${p[0]}<span>${p[1]}</span></button>`).join('')}</div>`
+  :`${song?`<p class="prompt" id="muMsg">Spiel nach: tipp immer auf den hüpfenden Balken!</p>`:''}<div class="xy" id="xy">${XF.map((f,i)=>`<button class="bar" data-x="${i}" style="background:${XC[i]};height:${240-i*18}px">${XN[i]}</button>`).join('')}</div>`;
+ $('vGame').innerHTML=head('Musik machen',modes.map(m=>`<button class="pill" data-mm="${m[0]}" aria-pressed="${muMode===m[0]}">${m[1]}</button>`).join('')+(muMode==='drums'?'':`<button class="pill" id="band" aria-pressed="${band}">🥁 Begleitband</button>`))+body;
+ $('vGame').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{G.clear();muMode=b.dataset.mm;musik()});
+ if($('band')){$('band').onclick=()=>{G.clear();band=!band;musik()};if(band){let st=0;G.iv(()=>{const k=st++%8;if(k===0||k===4)kick();if(k===2||k===6)snare();noise(.03,8000)},260)}}
+ const bars=[...$('vGame').querySelectorAll('.bar')];
+ const mark=()=>bars.forEach((b,i)=>b.classList.toggle('next',!!song&&song[1][step]===i));mark();
+ if(muMode==='drums'){$('vGame').querySelector('.pads').onpointerdown=e=>{const p=e.target.closest('.pad');if(p)[kick,snare,hat,tom][p.dataset.d]()};return}
+ $('xy').onpointerdown=e=>{const b=e.target.closest('.bar');if(!b)return;const i=+b.dataset.x;tone(XF[i],.6,'triangle');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);
+  if(song&&song[1][step]===i){step++;if(step>=song[1].length){addStar();G.to(()=>win('Toll gespielt!',`Du hast „${song[0]}“ gespielt.`,musik),600)}mark()}}}
+
+/* Hoch oder tief */
+function hochtief(){const base=220*Math.pow(2,Math.random()*1.5),st=(3+(Math.random()*6|0))*(Math.random()<.5?1:-1),f2=base*Math.pow(2,st/12);
+ const play=()=>{tone(base,.55,'triangle');G.to(()=>tone(f2,.55,'triangle'),700)};
+ round('hochtief','Hoch oder tief?','Ist der zweite Ton höher oder tiefer?','',[{h:'<b class="emo">⬆️</b><span>höher</span>',ok:st>0},{h:'<b class="emo">⬇️</b><span>tiefer</span>',ok:st<0}],hochtief);
+ $('say').textContent='🔁 Nochmal hören';$('say').onclick=play;G.to(play,500)}
+
+/* Rhythmus klopfen */
+const RHY=[[1,1],[1,1,1],[2,1,1],[1,1,2],[1,2,1],[2,2,1,1],[1,1,1,2],[2,1,2]];
+function rhythmus(){const p=pick(RHY),U=330,hits=[0];p.forEach(d=>hits.push(hits[hits.length-1]+d*U));let taps=[],busy=true;cnt.rhy=cnt.rhy||0;
+ $('vGame').innerHTML=head('Rhythmus klopfen',`<span class="score">✔ ${cnt.rhy}</span>`)+`<p class="prompt" id="rMsg">Hör gut zu …</p><button class="drum" id="drum" aria-label="Trommel"></button><div class="ctl"><button class="pill" id="rAgain">🔁 Nochmal hören</button></div>`;
+ const drum=$('drum'),hitFx=()=>{kick();drum.classList.add('hit');setTimeout(()=>drum.classList.remove('hit'),90)};
+ const play=()=>{busy=true;taps=[];$('rMsg').textContent='Hör gut zu …';hits.forEach(t=>G.to(hitFx,600+t));G.to(()=>{busy=false;$('rMsg').textContent='Jetzt du! Klopf nach.'},600+hits[hits.length-1]+500)};
+ $('rAgain').onclick=play;play();
+ drum.onpointerdown=()=>{hitFx();if(busy)return;const now=performance.now();if(taps.length&&now-taps[taps.length-1]>2500)taps=[];taps.push(now);
+  if(taps.length<hits.length)return;busy=true;const ui=taps.slice(1).map((t,i)=>t-taps[i]),su=ui.reduce((a,b)=>a+b,0),sp=p.reduce((a,b)=>a+b,0);
+  const ok=ui.every((v,i)=>Math.abs(v/su-p[i]/sp)<.13);
+  if(ok){cnt.rhy++;tone(880,.25,'triangle');$('rMsg').textContent='Genau richtig!';G.to(()=>{if(cnt.rhy%5===0){addStar();win('Super Rhythmus!',`${cnt.rhy} Rhythmen geschafft.`,rhythmus,'Weiter')}else rhythmus()},1100)}
+  else{$('rMsg').textContent='Fast! Hör nochmal zu.';G.to(play,1300)}}}
+
+/* Geräusche-Mixer */
+const SOUNDS=[['✨','Laser','#7c6cf0',()=>sweep(1800,200,.3,'sawtooth')],['🏀','Boing','#ff7a3c',()=>{sweep(150,600,.15,'triangle');setTimeout(()=>sweep(600,150,.2,'triangle'),150)}],
+ ['🛸','Ufo','#3ddc97',()=>{for(let i=0;i<8;i++)setTimeout(()=>sweep(400+i*60,900+i*60,.12),i*110)}],['🚗','Hupe','#ff5a4e',()=>{tone(330,.4,'square');tone(415,.4,'square')}],
+ ['🚑','Sirene','#4cb6ff',()=>{for(let i=0;i<4;i++)setTimeout(()=>tone(i%2?660:880,.3,'square'),i*300)}],['💨','Pups','#9bd45a',()=>sweep(110,50,.6,'sawtooth')],
+ ['🔔','Klingel','#ffc93c',()=>{for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?1320:1568,.12),i*80)}],['🥁','Trommelwirbel','#c58a4a',()=>{for(let i=0;i<18;i++)setTimeout(()=>noise(.05,1500,'bandpass'),i*45);setTimeout(()=>{kick();noise(.4,5000)},18*45)}],
+ ['💧','Plopp','#4cb6ff',()=>sweep(900,250,.08)],['🐦','Vogel','#3ddc97',()=>{for(let i=0;i<3;i++)setTimeout(()=>sweep(2000,3200,.09),i*140)}],
+ ['👻','Gespenst','#b9aec6',()=>{sweep(300,600,.6);setTimeout(()=>sweep(600,250,.8),600)}],['🎉','Tadaa','#ff8fb1',fanfare]];
+function mixer(){$('vGame').innerHTML=head('Geräusche-Mixer')+`<div class="mix">${SOUNDS.map((s,i)=>`<button class="pad" data-s="${i}" style="background:${s[2]}">${s[0]}<span>${s[1]}</span></button>`).join('')}</div>`;
+ $('vGame').querySelector('.mix').onpointerdown=e=>{const b=e.target.closest('.pad');if(b)SOUNDS[b.dataset.s][3]()}}
+
+/* Malen & Stempeln */
+function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0','#ff8fb1','#6b4a2b','#1c1822','#fffdf8'],stamps=['⭐','❤️','🌸','🐶','🦋','🌈'];let col=colors[0],size=14,stamp=null;
+ $('vGame').innerHTML=head('Malen & Stempeln','<button class="pill" id="pSize">Dicker Pinsel</button><button class="pill" id="pClr">Neues Blatt</button>'+(on('w.serie')?'<button class="pill" id="pCov">🖼️ Als Cover</button>':'')+(on('fam.send')?'<button class="pill" id="pSend" style="background:var(--red)">📨 An Oma</button>':''))+
+  `<div class="paint"><div class="pal">${colors.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="${i===8?'Radierer':'Farbe'}"></button>`).join('')}${stamps.map(s=>`<button class="sw" data-st="${s}" style="background:#3a3245" aria-label="Stempel">${s}</button>`).join('')}</div><canvas id="cv"></canvas></div>`;
+ const cv=$('cv'),cx=cv.getContext('2d'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);cx.lineCap=cx.lineJoin='round';
+ let last=null;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+ cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pt(e);
+  if(stamp){cx.font=`${size*3+20}px serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(stamp,p[0],p[1]);sweep(700,1200,.08);return}
+  last=p;cx.fillStyle=col;cx.beginPath();cx.arc(p[0],p[1],size/2,0,7);cx.fill()};
+ cv.onpointermove=e=>{if(!last)return;const p=pt(e);cx.strokeStyle=col;cx.lineWidth=size;cx.beginPath();cx.moveTo(...last);cx.lineTo(...p);cx.stroke();last=p};
+ cv.onpointerup=cv.onpointercancel=()=>last=null;
+ $('vGame').querySelector('.pal').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;if(b.dataset.st){stamp=b.dataset.st}else{stamp=null;col=b.dataset.c}
+  $('vGame').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b));tone(600,.08)};
+ $('pSize').onclick=e=>{size=size===14?30:size===30?6:14;e.target.textContent=size===14?'Dicker Pinsel':size===30?'Dünner Pinsel':'Normaler Pinsel'};
+ $('pClr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sweep(400,900,.2)};
+ if($('pCov'))$('pCov').onclick=()=>{const t=document.createElement('canvas');t.width=t.height=240;const x=t.getContext('2d');x.fillStyle='#fffdf8';x.fillRect(0,0,240,240);const w=cv.width,h=cv.height,m=Math.min(w,h);x.drawImage(cv,(w-m)/2,(h-m)/2,m,m,0,0,240,240);
+  S.drawings.unshift(t.toDataURL('image/jpeg',.8));S.drawings=S.drawings.slice(0,8);save();fanfare();alertShow('🖼️','Gespeichert!','Dein Bild kann jetzt Cover einer Hörspiel-Folge werden.')};
+ if($('pSend'))$('pSend').onclick=()=>{fanfare();alertShow('📨','Ab zu Oma!','Im Prototyp wird nichts verschickt. Auf der Box ginge dein Bild jetzt an Omas Handy.')}}
+
+/* ---------- Hilfen ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+
+/* ---------- Hinweis-Fenster: Durchsage, Klingel, Wecker, Zähneputzen ---------- */
+let tTimer=null,alarmLoop=null,alarmDay='';
+function alertShow(e,t,txt){$('alE').textContent=e;$('alT').textContent=t;const x=$('alX');x.innerHTML='';if(txt){const p=document.createElement('p');p.textContent=txt;x.append(p)}$('alert').classList.add('on')}
+$('alOk').onclick=()=>{clearInterval(tTimer);tTimer=null;clearInterval(alarmLoop);$('alert').classList.remove('on')};
+function announce(t){alertShow('📢',t,'');[880,660,880].forEach((f,i)=>setTimeout(()=>tone(f,.25),i*250));setTimeout(()=>speak(t),900)}
+function bell(){alertShow('🔔','Es klingelt!','');$('alX').innerHTML='<div class="cam">📷<span>Kamerabild der Haustür (Demo)</span></div>';tone(988,.5);setTimeout(()=>tone(784,.8),450);speak('Es klingelt an der Tür!')}
+function alarmFire(){alertShow('⏰','Guten Morgen!','Zeit zum Aufstehen.');L.on=true;L.b=80;L.c='#ffd27a';renderLight();lightSync();let k=0;clearInterval(alarmLoop);fanfare();
+ alarmLoop=setInterval(()=>{fanfare();if(++k>=3)clearInterval(alarmLoop)},1600);speak('Guten Morgen! Zeit zum Aufstehen.')}
+function checkAlarm(n){if(!on('day.alarm')||!S.alarm)return;const t=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0');if(t===S.alarm&&alarmDay!==today+t){alarmDay=today+t;alarmFire()}}
+$('teethBtn').onclick=()=>{let left=120;const sides=['oben links','oben rechts','unten links','unten rechts'],notes=[523,659,784,659];let n=0;
+ alertShow('🪥','Zähneputzen!','');
+ $('alX').innerHTML=`<svg class="ring2" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#3a3245" stroke-width="10"/><circle id="tR" cx="50" cy="50" r="42" fill="none" stroke="#4cb6ff" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 264" transform="rotate(-90 50 50)"/><text id="tT" x="50" y="58" text-anchor="middle" font-size="22" font-weight="800" fill="#fff7ee">2:00</text></svg><p class="cdt" id="tS"></p>`;
+ const upd=()=>{const el=120-left;$('tR').setAttribute('stroke-dasharray',`${(el/120*264).toFixed(1)} 264`);$('tT').textContent=fmt(left);
+  const s='Jetzt '+sides[Math.min(3,Math.floor(el/30))];if($('tS').textContent!==s){$('tS').textContent=s;speak(s)}};
+ upd();clearInterval(tTimer);tTimer=setInterval(()=>{left--;tone(notes[n++%4],.18,'triangle');upd();
+  if(left<=0){clearInterval(tTimer);tTimer=null;$('alT').textContent='Blitzblank!';$('tS').textContent='Super geputzt!';addStar();fanfare();speak('Super! Deine Zähne sind blitzblank.')}},1000)};
+
+/* ---------- Kalender & Garten ---------- */
+function defCal(){const d=k=>{const x=new Date();x.setDate(x.getDate()+k);return ymd(x)};return `${d(0)} 🎒 Kindergarten\n${d(1)} 🏊 Schwimmen\n${d(3)} 🎂 Geburtstag bei Oma\n${d(5)} 🌲 Ausflug in den Wald`}
+function renderCal(){const t0=new Date();t0.setHours(0,0,0,0);const DN=['So','Mo','Di','Mi','Do','Fr','Sa'];
+ const ev=(S.cal??defCal()).split('\n').map(l=>l.trim().match(/^(\d{4}-\d{2}-\d{2})\s+(\S+)\s+(.+)$/)).filter(Boolean)
+  .map(m=>{const [y,mo,d]=m[1].split('-').map(Number),dt=new Date(y,mo-1,d);return {k:Math.round((dt-t0)/864e5),dt,e:m[2],t:m[3]}}).filter(x=>x.k>=0&&x.k<=7).sort((a,b)=>a.k-b.k).slice(0,4);
+ const el=$('calL');el.innerHTML='';if(!ev.length){el.innerHTML='<p class="note">Diese Woche steht nichts an.</p>';return}
+ ev.forEach(x=>{const r=document.createElement('div');r.className='ce';const b=document.createElement('b');b.textContent=x.e;const s=document.createElement('div');s.textContent=x.t;
+  const sm=document.createElement('small');sm.textContent=x.k===0?'Heute':x.k===1?'Morgen':DN[x.dt.getDay()]+', '+x.dt.getDate()+'.';s.append(sm);r.append(b,s);el.append(r)})}
+const GARDEN=[['🌡️','3,4°','Temperatur'],['💧','88 %','Feuchte'],['🌧️','2,1 mm','Regen'],['💨','12 km/h','Wind']];
+const BIRDS=[['Amsel',()=>[[1800,2400],[2400,1600],[1600,2100]].forEach((f,i)=>setTimeout(()=>sweep(f[0],f[1],.18),i*200))],
+ ['Kohlmeise',()=>{for(let i=0;i<4;i++)setTimeout(()=>{tone(4200,.08);setTimeout(()=>tone(3100,.1),110)},i*260)}],
+ ['Rotkehlchen',()=>{for(let i=0;i<6;i++)setTimeout(()=>sweep(2500+Math.random()*2000,2000+Math.random()*3000,.08),i*90)}],
+ ['Spatz',()=>{for(let i=0;i<3;i++)setTimeout(()=>sweep(3000,2600,.07,'square'),i*150)}]];
+function renderGarden(){$('gst').innerHTML=GARDEN.map(g=>`<div class="gv"><b>${g[0]} ${g[1]}</b><span>${g[2]}</span></div>`).join('');
+ $('birds').innerHTML=BIRDS.map((b,i)=>`<button class="bird" data-b="${i}">🐦 ${b[0]}</button>`).join('')}
+$('birds').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const x=BIRDS[+b.dataset.b];x[1]();setTimeout(()=>speak('Das war die '+x[0]+'.'),900)};
+
+/* ---------- Familie & erfundene Geschichten in der Bibliothek ---------- */
+const FAM=[];
+function libExtra(){let h='';
+ if(on('lib.fam'))h+=FAM.length?FAM.map((f,i)=>`<button class="card" data-fam="${i}" aria-label="${esc(f.t)}">${cover({ico:'👵',c:['#ff8fb1','#c2366b']})}<span class="badge">Familie</span><span class="ttl">${esc(f.t)}</span></button>`).join('')
+  :`<button class="card" data-fam="" aria-label="Oma liest vor">${cover({ico:'👵',c:['#ff8fb1','#c2366b']})}<span class="badge">Familie</span><span class="ttl">Oma liest vor</span></button>`;
+ if(on('w.serie')&&S.series)h+=S.series.eps.map((e,i)=>`<button class="card" data-ep="${i}" aria-label="Folge ${e.n}: ${esc(e.t)}">${epCover(e)}<span class="badge">Serie · ${e.n}</span><span class="ttl">${esc(e.t)}</span></button>`).reverse().join('');
+ if(on('lib.ai'))h+=S.ai.saved.map((s,i)=>`<button class="card" data-ai="${i}" aria-label="${esc(s.t)}">${cover({ico:s.ico,c:s.c})}<span class="badge">Erfunden</span><span class="ttl">${esc(s.t)}</span></button>`).join('');
+ return h}
+function famPlay(i){if(i===''||!FAM[+i]){alertShow('👵','Noch keine Aufnahme','Im Elternbereich unter „Familie & Haus“ eine Aufnahme hinzufügen. Auf der Box nimmt Oma direkt am Handy auf.');return}
+ stopMain();renderMini();playUrl(FAM[+i].url,1)}
+function storyReader(i){const s=S.ai.saved[i];if(!s)return;show('vW');
+ $('vW').innerHTML=`<button class="back" data-go="vLib">‹ Alle Hörspiele</button><div class="ctl" style="justify-content:flex-start"><button class="pill" id="srRead" style="background:var(--red)">🔊 Vorlesen</button><button class="pill" id="srDel">Löschen</button></div><div class="story" id="srOut"></div>`;
+ const o=$('srOut'),h=document.createElement('h3');h.textContent=s.t;o.append(h,document.createTextNode(s.body));
+ $('srRead').onclick=()=>speak(s.t+'.\n'+s.body);$('srDel').onclick=()=>{S.ai.saved.splice(i,1);save();renderLib();show('vLib')};
+ stopMain();renderMini();speak(s.t+'.\n'+s.body)}
+
+/* ---------- Hörspiel-Studio ---------- */
+let bgOn=false;
+function renderStudio(){$('stFx').innerHTML=SOUNDS.slice(0,8).map((x,i)=>`<button class="pill" data-sf="${i}">${x[0]} ${x[1]}</button>`).join('');$('stBg').setAttribute('aria-pressed',bgOn)}
+$('stFx').onclick=e=>{const b=e.target.closest('[data-sf]');if(b)SOUNDS[+b.dataset.sf][3]()};
+$('stBg').onclick=()=>{bgOn=!bgOn;$('stBg').setAttribute('aria-pressed',bgOn);
+ if(bgOn){let k=0;const ns=[262,330,392,330,294,349,440,349];G.iv(()=>{if(bgOn)tone(ns[k++%8],.35)},400)}else G.clear()};
+
+/* ---------- Englisch & Noten ---------- */
+const lvl=g=>Math.min(3,Math.floor((S.prog[g]||0)/5));
+const EN=[['dog','🐶',0],['cat','🐱',0],['fish','🐟',0],['bird','🐦',0],['horse','🐴',0],['cow','🐄',0],['apple','🍎',0],['ball','⚽',0],['car','🚗',0],['house','🏠',0],['sun','☀️',0],['tree','🌳',0],
+ ['red','🔴',1],['blue','🔵',1],['green','🟢',1],['yellow','🟡',1],['one','1',2],['two','2',2],['three','3',2],['four','4',2],['five','5',2]];
+function englisch(){const l=lvl('englisch'),pool=EN.filter(e=>e[2]<=Math.min(2,l)),goal=pick(pool),same=pool.filter(e=>e!==goal&&e[2]===goal[2]);
+ const art=e=>e[2]===0?'the ':'',sh=e=>e[2]===2?`<b class="num">${e[1]}</b>`:`<b class="emo">${e[1]}</b>`;
+ round('englisch','Englisch',`Where is ${art(goal)}<span class="big" style="font-size:1.2em">${goal[0]}</span>?`,`Where is ${art(goal)}${goal[0]}?`,
+  shuffle([goal,...shuffle(same).slice(0,2)]).map(e=>({h:sh(e),ok:e===goal,w:`This is ${art(e)}${e[0]}.`})),englisch,'','en')}
+function staffSvg(i,colored){const y=80-i*5,up=y>50,sx=up?91.5:78.5;
+ return `<svg viewBox="0 0 160 100" style="max-width:320px;width:100%;background:#fffdf8;border-radius:18px;display:block;margin:0 auto">${[30,40,50,60,70].map(l=>`<line x1="10" x2="150" y1="${l}" y2="${l}" stroke="#2a2433" stroke-width="1.5"/>`).join('')}<text x="14" y="72" font-size="46" fill="#2a2433">𝄞</text>${i===0?'<line x1="72" x2="98" y1="80" y2="80" stroke="#2a2433" stroke-width="1.5"/>':''}<ellipse cx="85" cy="${y}" rx="7" ry="5" fill="${colored?XC[i]:'#2a2433'}" stroke="#2a2433" stroke-width="1.5" transform="rotate(-20 85 ${y})"/><line x1="${sx}" x2="${sx}" y1="${y}" y2="${up?y-28:y+28}" stroke="#2a2433" stroke-width="1.5"/></svg>`}
+function notenlesen(){const l=lvl('notenlesen'),max=l>=1?7:4,goal=Math.random()*(max+1)|0,os=new Set([goal]);while(os.size<3)os.add(Math.random()*(max+1)|0);
+ round('notenlesen','Noten lesen',`Welcher Ton ist das?<div style="margin-top:8px">${staffSvg(goal,l<2)}</div>`,'',shuffle([...os]).map(k=>({h:`<b class="num" style="color:${XC[k]}">${XN[k]}</b>`,ok:k===goal})),notenlesen);
+ $('say').textContent='🔊 Ton hören';$('say').onclick=()=>tone(XF[goal],.7,'triangle');G.to(()=>tone(XF[goal],.7,'triangle'),400)}
+
+/* ---------- Entdecken ---------- */
+const headW=(t,extra='')=>`<button class="back" data-wback>‹ Entdecken</button><div class="ghead"><h2>${t}</h2>${extra}</div>`;
+$('vW').addEventListener('click',e=>{if(e.target.closest('[data-wback]')){try{TTS&&TTS.stop()}catch(x){}renderWorld();show('vWorld')}});
+function renderWorld(){const ws=WORLD.filter(w=>on('w.'+w.id));
+ $('worldGrid').innerHTML=ws.map(w=>`<button class="card" data-w="${w.id}" aria-label="${w.t}">${cover(w)}<span class="ttl">${w.t}</span></button>`).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>';
+ $('worldNote').textContent=hasAI()?'Geschichten und Antworten erfindet die KI live.':'Ohne KI-Verbindung nutzt die Box eingebaute Geschichten und Antworten.'}
+$('worldGrid').onclick=e=>{const b=e.target.closest('[data-w]');if(b&&armed(b))openWorld(b.dataset.w)};
+function openWorld(id){show('vW');({story:wStory,ask:wAsk,journey:wJourney,hunt:wHunt,move:wMove,sky:wSky,serie:wSerie,wand:wWand})[id]()}
+
+/* Geschichten-Erfinder */
+const HEROES=[['🦖','ein kleiner Dinosaurier','der kleine Dinosaurier'],['🧚','eine Fee','die Fee'],['🤖','ein Roboter','der Roboter'],['🦸','ein Superheld','der Superheld'],['🐉','ein Drache','der Drache'],['👦','ein mutiger Junge','der mutige Junge']];
+const PLACES=[['🏰','in einer Burg'],['🌊','am Meer'],['🚀','im Weltall'],['🌲','im Zauberwald'],['🏔️','in den Bergen'],['🏡','in einem kleinen Dorf']];
+const FRIENDS=[['🐱','eine Katze','die Katze'],['🐢','eine Schildkröte','die Schildkröte'],['🦉','eine Eule','die Eule'],['🐶','ein Hund','der Hund'],['🦄','ein Einhorn','das Einhorn'],['🐝','eine Biene','die Biene']];
+let stSel=[0,0,0],stCur=null;
+function wStory(){const rows=[['Wer?',HEROES],['Wo?',PLACES],['Mit wem?',FRIENDS]];
+ $('vW').innerHTML=headW('Geschichten-Erfinder')+rows.map((r,k)=>`<div class="chs"><span>${r[0]}</span>${r[1].map((o,i)=>`<button class="ch" data-k="${k}" data-i="${i}" aria-pressed="${stSel[k]===i}" aria-label="${o[1]}">${o[0]}</button>`).join('')}</div>`).join('')+
+  `<div class="ctl" style="justify-content:flex-start"><button class="pill" id="stGo" style="background:var(--red)">🪄 Geschichte erfinden</button><button class="pill" id="stRead" hidden>🔊 Vorlesen</button><button class="pill" id="stSave" hidden>In meine Hörspiele legen</button></div><div class="story" id="stOut" hidden></div>`;
+ $('vW').querySelectorAll('.ch').forEach(b=>b.onclick=()=>{stSel[+b.dataset.k]=+b.dataset.i;$('vW').querySelectorAll(`.ch[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));tone(600+120*b.dataset.i,.1,'triangle')});
+ $('stGo').onclick=makeStory;$('stRead').onclick=()=>stCur&&speak(stCur.t+'.\n'+stCur.body);
+ $('stSave').onclick=()=>{if(!stCur)return;S.ai.saved.unshift(stCur);S.ai.saved=S.ai.saved.slice(0,30);save();addStar();renderLib();$('stSave').hidden=true;tone(880,.2,'triangle')}}
+function fallbackStory(h,p,f){const H=cap(h[2]),F=f[2];
+ return `${H} und der kleine Stern\n`+[`Es war einmal ${h[1]}. ${H} wohnte ${p[1]} und liebte es, Neues zu entdecken.`,
+ `Eines Morgens kam ${F} vorbei und rief: „Komm mit! Ich habe etwas Glitzerndes gesehen.“`,
+ `Zusammen machten sich die beiden auf den Weg. Sie hüpften über Steine, summten ein Lied und zählten unterwegs sieben bunte Blumen.`,
+ `Hinter einem großen Busch fanden sie einen kleinen Stern, der vom Himmel gefallen war. „Ich möchte nach Hause“, flüsterte der Stern.`,
+ `${H} und ${F} überlegten lange. Dann hatten sie eine Idee: Aus Blättern und Zweigen bauten sie eine Schaukel und schwangen den Stern ganz sanft zurück in den Himmel.`,
+ S.ai.tone==='ruhig'?`Am Abend funkelte der Stern über ihnen, als wollte er Danke sagen. Müde und glücklich kuschelten sich die beiden zusammen und schliefen ein. Gute Nacht.`:`Der Stern funkelte vor Freude so hell, dass alle staunten. Und seitdem winken die beiden jeden Abend nach oben.`].join('\n')}
+async function makeStory(){const h=HEROES[stSel[0]],p=PLACES[stSel[1]],f=FRIENDS[stSel[2]],out=$('stOut');out.hidden=false;$('stGo').disabled=true;$('stRead').hidden=$('stSave').hidden=true;let text='';
+ if(hasAI()){out.textContent='Die Box denkt sich eine Geschichte aus …';
+  const len={kurz:'etwa 250 Wörter',mittel:'etwa 450 Wörter',lang:'etwa 700 Wörter'}[S.ai.len]||'etwa 250 Wörter';
+  const mood={ruhig:'ruhig und gemütlich, ideal zum Einschlafen, mit einem schläfrigen Ende',lustig:'lustig und ein bisschen albern',spannend:'spannend, aber niemals gruselig oder bedrohlich'}[S.ai.tone]||'ruhig';
+  const prompt=`Schreibe eine Vorlesegeschichte auf Deutsch für ein sechsjähriges Kind.\nHauptfigur: ${h[1]}\nOrt: ${p[1]}\nBegleiter: ${f[1]}\nLänge: ${len}\nStimmung: ${mood}\nRegeln: kurze, einfache Sätze; keine Gewalt, keine Angst, keine Verletzungen; Freundschaft und Mut; ein gutes Ende.${S.ai.tabu?'\nDiese Themen dürfen nicht vorkommen: '+S.ai.tabu:''}\nFormat: erste Zeile nur der Titel, danach die Geschichte in kurzen Absätzen. Kein Markdown, keine Emojis.`;
+  try{text=await aiText(prompt,t=>{out.textContent=t})}catch(e){text=fallbackStory(h,p,f)}}
+ else text=fallbackStory(h,p,f);
+ if(!$('stOut'))return;
+ const lines=text.trim().split('\n'),t=lines[0].replace(/^[#*\s"„]+|[*\s"“]+$/g,'')||'Meine Geschichte',body=lines.slice(1).join('\n').trim();
+ stCur={t,body,ico:h[0],c:[pick(['#7c6cf0','#ff8fb1','#3ddc97','#4cb6ff']),'#2e2477']};
+ out.innerHTML='';const h3=document.createElement('h3');h3.textContent=t;out.append(h3,document.createTextNode(body));
+ $('stGo').disabled=false;$('stGo').textContent='🪄 Noch eine';$('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');speak(t+'.\n'+body)}
+
+/* Frag die Box */
+const PRESET=[['🌈','Warum gibt es einen Regenbogen?','🌈 Wenn die Sonne scheint und es gleichzeitig regnet, zerlegen die Regentropfen das Sonnenlicht in seine Farben. Sonnenlicht besteht nämlich aus vielen Farben. So entsteht ein bunter Bogen am Himmel.'],
+ ['🌙','Warum sieht der Mond mal rund und mal schmal aus?','🌙 Der Mond leuchtet nicht selbst, die Sonne strahlt ihn an. Weil er um die Erde wandert, sehen wir mal mehr und mal weniger von seiner hellen Seite. Rund bleibt er aber immer.'],
+ ['🦕','Wo sind die Dinosaurier hin?','🦕 Die Dinosaurier haben vor sehr, sehr langer Zeit gelebt. Damals hat sich die Erde stark verändert, und sie sind ausgestorben. Aber ihre Verwandten gibt es noch: die Vögel!'],
+ ['❄️','Warum ist Schnee weiß?','❄️ Schnee besteht aus vielen winzigen Eiskristallen. Die werfen das Licht in alle Richtungen zurück. Deshalb sieht Schnee für uns weiß aus.'],
+ ['🐝','Warum summen Bienen?','🐝 Bienen schlagen ihre Flügel ganz, ganz schnell, über zweihundert Mal in einer Sekunde. Dabei bewegt sich die Luft so schnell, dass wir ein Summen hören.'],
+ ['🌋','Was ist ein Vulkan?','🌋 Ein Vulkan ist ein Berg, aus dem heißes, flüssiges Gestein aus dem Inneren der Erde kommen kann. Das nennt man Lava. Die meisten Vulkane schlafen aber die meiste Zeit.']];
+let dBuf='',dOn=false;
+function wAsk(){$('vW').innerHTML=headW('Frag die Box')+`<button class="mic" id="askMic" aria-label="Frage stellen" ${DICT?'':'hidden'}>🎤</button><p class="prompt" id="askQ" style="font-size:22px">${DICT?'Tipp auf das Mikrofon und frag!':'Tipp auf eine Frage:'}</p><div class="qs" id="askP">${PRESET.map((q,i)=>`<button class="qb" data-q="${i}">${q[0]} ${q[1]}</button>`).join('')}</div><div class="story" id="askA" hidden></div>`;
+ $('askP').onclick=e=>{const b=e.target.closest('[data-q]');if(b)askBox(PRESET[+b.dataset.q][1],+b.dataset.q)};
+ if(!DICT&&BOX&&BOX.stt){$('askMic').hidden=false;$('askQ').textContent='Tipp auf das Mikrofon und frag!';$('askMic').onclick=boxMic;return}
+ $('askMic').onclick=()=>{if(!DICT)return;if(dOn){DICT.stop().catch(()=>{});return}dBuf='';DICT.start().catch(()=>{})}}
+function initDict(){DICT.onPartial(({text})=>{const q=$('askQ');if(q)q.textContent=(dBuf+' '+text).trim()+' …'});
+ DICT.onFinal(({text})=>{dBuf=(dBuf+' '+text).trim();const q=$('askQ');if(q)q.textContent=dBuf});
+ DICT.onState(({state})=>{dOn=state==='listening';const m=$('askMic');if(m)m.classList.toggle('on',dOn);if(!dOn&&dBuf&&$('askQ')){const q=dBuf;dBuf='';askBox(q)}})}
+async function askBox(q,pi){const a=$('askA');if(!a)return;a.hidden=false;$('askQ').textContent=q;let ans='';
+ const canned=pi!=null?PRESET[pi][2]:'🤔 Da muss ich passen. Frag doch Mama oder Papa!';
+ if(hasAI()){a.textContent='Die Box überlegt …';
+  try{ans=(await aiText(`Ein sechsjähriges Kind fragt: „${q}“\nAntworte auf Deutsch in zwei bis vier kurzen, einfachen Sätzen, freundlich, ehrlich und ohne Angst zu machen. Beginne mit genau einem passenden Emoji und einem Leerzeichen. Ist die Frage für ein Kind ungeeignet, sehr persönlich oder geht es um Krankheit, Tod, Gewalt oder Geheimnisse, antworte sanft, dass das eine tolle Frage für Mama oder Papa ist. Kein Markdown.`,text=>{if($('askA'))$('askA').textContent=text})).trim()}
+  catch(e){ans=canned}}
+ else ans=canned;
+ if(!$('askA'))return;$('askA').textContent=ans;speak(ans.replace(/^[^\p{L}\p{N}]+/u,''));S.qlog.unshift([new Date().toLocaleString('de-DE'),q,ans]);S.qlog=S.qlog.slice(0,50);save()}
+
+/* Lernreise */
+const ISL=[['anlaute','Buchstaben','🔤',13,70],['zaehlen','Zahlen','🔢',29,30],['silben','Silben','👏',46,68],['uhr','Uhr','🕒',62,28],['englisch','Englisch','💬',78,66],['notenlesen','Noten','🎼',89,27]];
+function wJourney(){const is=ISL.filter(i=>on('game.'+i[0]));
+ const path=is.map((i,k)=>(k?'L':'M')+(i[3]*8)+' '+(i[4]*4.3)).join(' ');
+ const waves=Array.from({length:7},(_,k)=>`<path d="M${(k*130)%760+20} ${50+k*55} q15 -10 30 0 t30 0" stroke="rgba(255,255,255,.35)" stroke-width="3" fill="none"/>`).join('');
+ $('vW').innerHTML=headW('Lernreise')+`<p class="note">Fünf richtige Antworten auf einer Insel öffnen die nächste. Mit mehr Sternen wird es schwerer.</p><div class="map"><svg viewBox="0 0 800 430" preserveAspectRatio="none">${waves}<path d="${path}" stroke="#fff7ee" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round" fill="none"/></svg>${is.map((i,k)=>{const l=lvl(i[0]),open=k===0||lvl(is[k-1][0])>=1;
+  return `<button class="isl${open?'':' lock'}" data-g="${i[0]}" style="left:${i[3]}%;top:${i[4]}%" aria-label="${i[1]}-Insel"><b>${open?i[2]:'🔒'}</b><span>${i[1]}</span><i>${'★'.repeat(l)}${'☆'.repeat(3-l)}</i></button>`}).join('')}</div>`;
+ $('vW').querySelector('.map').onclick=e=>{const b=e.target.closest('.isl');if(!b)return;
+  if(b.classList.contains('lock')){tone(180,.3,'square');speak('Diese Insel ist noch verschlossen. Spiel zuerst auf der Insel davor!');return}
+  const g=b.dataset.g,l=lvl(g);if(g==='uhr')uhrHalf=l>=2;if(g==='zaehlen')zMode=l>=2?'plus':'zaehlen';startGame(g,true)}}
+
+/* Schatzsuche */
+const DEF_HUNT='Wo es kalt ist und die Milch wohnt.\nWo du jeden Abend deine Zähne putzt.\nWo die Schuhe schlafen.\nUnter etwas Weichem, auf dem man gemütlich sitzt.\nWo die Bücher wohnen.';
+function wHunt(){const hints=(S.hunt??DEF_HUNT).split('\n').map(x=>x.trim()).filter(Boolean);let i=-1;
+ $('vW').innerHTML=headW('Schatzsuche')+`<div class="chest" id="hChest">🧰</div><p class="prompt" id="hTxt">Bereit für die Schatzsuche?</p><div class="hprog" id="hProg">${hints.map(()=>'<i></i>').join('')}</div><div class="ctl"><button class="pill" id="hGo" style="background:var(--red)">Los geht’s!</button><button class="pill" id="hSay" hidden>🔊 Hinweis nochmal</button><button class="pill" id="hFound" hidden style="background:var(--mint);color:#06301e">📡 Gefunden! (Anhänger scannen)</button></div><p class="note" style="text-align:center;margin-top:12px">Auf der Box hält er den gefundenen NFC-Anhänger ans Lesegerät. Im Prototyp tippst du auf „Gefunden“.</p>`;
+ if(!hints.length){$('hTxt').textContent='Im Elternbereich sind noch keine Hinweise eingetragen.';$('hGo').hidden=true;return}
+ const nxt=()=>{i++;$('hProg').querySelectorAll('i').forEach((x,k)=>x.classList.toggle('on',k<i));
+  if(i>=hints.length){$('hChest').textContent='💰';$('hTxt').textContent='Du hast den Schatz gefunden!';$('hFound').hidden=$('hSay').hidden=true;addStar(2);fanfare();speak('Juhu! Du hast den Schatz gefunden!');return}
+  const t=`Hinweis ${i+1}: ${hints[i]}`;$('hTxt').textContent=t;speak(t)};
+ $('hGo').onclick=()=>{$('hGo').hidden=true;$('hSay').hidden=$('hFound').hidden=false;nxt()};
+ $('hSay').onclick=()=>speak(hints[i]);$('hFound').onclick=()=>{sweep(600,1400,.2,'triangle');nxt()}}
+
+/* Mach mit */
+const MOVES=[['🐸','Spring wie ein Frosch!',15],['🐘','Stampf wie ein Elefant!',15],['🦩','Steh auf einem Bein wie ein Flamingo!',15],['🐦','Flieg wie ein Vogel!',15],['🐱','Krabbel wie eine Katze!',15],
+ ['🦒','Streck dich ganz hoch wie eine Giraffe!',10],['🐰','Hüpf wie ein Hase!',15],['🐢','Geh ganz langsam wie eine Schildkröte!',15],['🦀','Lauf seitwärts wie ein Krebs!',15]];
+function wMove(){$('vW').innerHTML=headW('Mach mit!')+`<div class="move"><b id="mvE">🤸</b><p class="prompt" id="mvT">Fünf Tier-Übungen. Bereit?</p><div class="cnt" id="mvC"></div><div class="bar2"><i id="mvB" style="width:0"></i></div><div class="ctl"><button class="pill" id="mvGo" style="background:var(--red)">Los!</button></div></div>`;
+ $('mvGo').onclick=()=>{$('mvGo').hidden=true;const set=shuffle(MOVES).slice(0,5);let k=-1,left=0;
+  const next=()=>{k++;$('mvB').style.width=(k/5*100)+'%';
+   if(k>=set.length){$('mvE').textContent='🏆';$('mvT').textContent='Super gemacht!';$('mvC').textContent='';addStar();fanfare();speak('Super gemacht! Du bist richtig fit.');G.clear();return}
+   const m=set[k];$('mvE').textContent=m[0];$('mvT').textContent=m[1];left=m[2];$('mvC').textContent=left;speak(m[1])};
+  next();G.iv(()=>{if(k>=set.length)return;left--;$('mvC').textContent=Math.max(0,left);tone(left<=3?880:520,.08,'triangle');if(left<=0)next()},1000)}}
+
+/* Himmel heute */
+function moon(){const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14)/864e5,age=((Date.now()/864e5-ref)%syn+syn)%syn,i=Math.round(age/syn*8)%8;
+ return [['🌑','🌒','🌓','🌔','🌕','🌖','🌗','🌘'][i],['Neumond – heute ist der Mond fast unsichtbar.','Eine dünne Sichel: Der Mond wird gerade größer.','Halbmond: Der Mond wird größer.','Fast voll: Bald ist Vollmond!','Vollmond: Der Mond ist ganz rund.','Der Mond wird wieder kleiner.','Halbmond: Der Mond wird kleiner.','Eine dünne Sichel: Bald ist Neumond.'][i]]}
+function sunTimes(lat,lon,d){const rad=Math.PI/180,day=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5),g=2*Math.PI/365*(day-1);
+ const eqt=229.18*(.000075+.001868*Math.cos(g)-.032077*Math.sin(g)-.014615*Math.cos(2*g)-.040849*Math.sin(2*g));
+ const dec=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
+ const ha=Math.acos(Math.max(-1,Math.min(1,Math.cos(90.833*rad)/(Math.cos(lat*rad)*Math.cos(dec))-Math.tan(lat*rad)*Math.tan(dec))))/rad;
+ const loc=m=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())+m*60000);return t.getHours()+':'+String(t.getMinutes()).padStart(2,'0')};
+ return [loc(720-4*(lon+ha)-eqt),loc(720-4*(lon-ha)-eqt)]}
+const CONST={win:['Orion','Der Himmelsjäger. Erkennst du seinen Gürtel aus drei Sternen in einer Reihe? Schau abends Richtung Süden.',[[30,18],[72,22],[44,50],[51,53],[58,56],[34,86],[74,82]],[[0,2],[1,4],[2,3],[3,4],[2,5],[4,6]]],
+ spr:['Großer Wagen','Sieben helle Sterne, die aussehen wie ein Wagen mit Deichsel. Er steht abends hoch im Norden.',[[8,38],[26,44],[42,50],[56,54],[62,72],[86,74],[90,52]],[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,3]]],
+ sum:['Sommerdreieck','Drei sehr helle Sterne bilden ein großes Dreieck. Es steht abends fast über deinem Kopf.',[[30,22],[82,34],[50,84]],[[0,1],[1,2],[2,0]]],
+ aut:['Kassiopeia','Fünf Sterne in Form eines großen W. Du findest sie abends im Nordosten.',[[8,40],[30,72],[50,44],[70,74],[92,34]],[[0,1],[1,2],[2,3],[3,4]]]};
+function wSky(){const now=new Date(),m=now.getMonth(),c=CONST[m<2||m===11?'win':m<5?'spr':m<8?'sum':'aut'],mo=moon(),lat=+S.lat||47.78,lon=+S.lon||9.61,tm=new Date(now);tm.setDate(tm.getDate()+1);
+ const set=sunTimes(lat,lon,now)[1],rise=sunTimes(lat,lon,tm)[0];
+ const svg=`<svg class="const" viewBox="0 0 100 100">${c[3].map(([a,b])=>`<line x1="${c[2][a][0]}" y1="${c[2][a][1]}" x2="${c[2][b][0]}" y2="${c[2][b][1]}" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>`).join('')}${c[2].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" opacity=".18"/><circle cx="${p[0]}" cy="${p[1]}" r="2" fill="#fffbe6"/>`).join('')}</svg>`;
+ $('vW').innerHTML=headW('Himmel heute','<button class="pill" id="skySay">🔊 Vorlesen</button>')+`<div class="sky"><div class="pn"><h3>Der Mond</h3><b class="bigm">${mo[0]}</b><p class="cdt">${mo[1]}</p></div><div class="pn"><h3>Hell und dunkel</h3><p class="cdt">🌇 Dunkel wird es heute um ${set} Uhr.</p><p class="cdt">🌅 Hell wird es morgen um ${rise} Uhr.</p></div><div class="pn"><h3>Such heute: ${c[0]}</h3>${svg}<p>${c[1]}</p></div></div>`;
+ $('skySay').onclick=()=>speak(`${mo[1]}\nDunkel wird es heute um ${set} Uhr.\nHeute kannst du nach ${c[0]} suchen. ${c[1]}`)}
+
+/* ---------- Elternbereich: Familie, Haus, KI ---------- */
+function aiState(){const el=$('pAiState');if(el)el.textContent=(hasAI()?'✅ KI verbunden: Geschichten und Antworten werden live erfunden.':'⚪ Keine KI-Verbindung: Die Box nutzt eingebaute Geschichten und Antworten.')+(DICT?' Spracheingabe aktiv.':'')+(TTS?' Vorlesestimme aktiv.':'')}
+function renderLog(){const el=$('pLog');el.innerHTML='';if(!S.qlog.length){el.innerHTML='<p class="hint">Noch keine Fragen.</p>';return}
+ S.qlog.forEach(q=>{const d=document.createElement('div');d.className='pl2';d.style.display='block';const t=document.createElement('small');t.textContent=q[0];const a=document.createElement('b');a.textContent=q[1];a.style.display='block';const sm=document.createElement('div');sm.textContent=q[2];sm.style.color='#6b6175';d.append(t,a,sm);el.append(d)})}
+function fillParents2(){$('pKid').value=S.kidName||'';$('pPron').value=S.kidPron||'';$('pLat').value=S.lat;$('pLon').value=S.lon;$('pAlarm').value=S.alarm||'';$('pCal').value=S.cal??defCal();$('pHunt').value=S.hunt??DEF_HUNT;
+ $('pLen').value=S.ai.len;$('pTone').value=S.ai.tone;$('pTabu').value=S.ai.tabu||'';$('pVoice').value=S.ai.voice||'rounded';aiState();
+ $('pProg').innerHTML=ISL.map(i=>`<div class="pl2"><span>${i[2]} ${i[1]}</span><span>${S.prog[i[0]]||0} richtig · Stufe ${lvl(i[0])}</span></div>`).join('');renderLog()}
+function readParents2(){S.kidName=$('pKid').value.trim().slice(0,30);S.kidPron=$('pPron').value;const la=parseFloat(String($('pLat').value).replace(',','.')),lo=parseFloat(String($('pLon').value).replace(',','.'));if(isFinite(la))S.lat=la;if(isFinite(lo))S.lon=lo;
+ S.alarm=$('pAlarm').value;const np=$('pPin').value.trim();if(/^\d{4}$/.test(np)){S.pin=np;if(BOX)fetch('api/pin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:np})}).catch(()=>{})}$('pPin').value='';const c=$('pCal').value.trim();S.cal=c===defCal().trim()?null:c;const h=$('pHunt').value.trim();S.hunt=h===DEF_HUNT?null:h;
+ S.ai.len=$('pLen').value;S.ai.tone=$('pTone').value;S.ai.tabu=$('pTabu').value.trim();S.ai.voice=$('pVoice').value}
+$('pAnnGo').onclick=()=>announce($('pAnn').value.trim()||'Essen ist fertig!');$('pBell').onclick=bell;$('pAlarmT').onclick=alarmFire;
+$('pPetReset').onclick=()=>{S.pet.name='';S.pet.wear=[];save();$('pPetReset').textContent='Zurückgesetzt ✓';renderHome()};
+$('pLogClr').onclick=()=>{S.qlog=[];save();renderLog()};
+$('pFamF').onchange=e=>{const f=e.target.files[0];if(!f)return;const n=($('pFamN').value.trim()||'Oma')+' liest vor';
+ if(BOX){fetch('api/family?name='+encodeURIComponent(n),{method:'POST',headers:{'content-type':f.type||'audio/mpeg'},body:f}).then(r=>{$('pFamS').textContent=r.ok?'„'+n+'“ wurde hinzugefügt.':'Hochladen hat nicht geklappt.';boxRecs()});e.target.value='';return}FAM.push({t:n,url:URL.createObjectURL(f)});$('pFamS').textContent='„'+n+'“ wurde hinzugefügt.';renderLib();e.target.value=''};
+
+/* ---------- Startseite ---------- */
+const DAYP=['wRout','wCd','wWx','wJoke','wLight','wNight','wCal','wTeeth','wGarden'],DAYM={wRout:'day.rout',wCd:'day.cd',wWx:'day.wx',wJoke:'day.joke',wLight:'day.light',wNight:'day.night',wCal:'day.cal',wTeeth:'day.teeth',wGarden:'day.garden'};
+function openDay(ids){renderDay();DAYP.forEach(id=>$(id).hidden=!ids.includes(id)||!on(DAYM[id]));show('vDay')}
+const TILES={
+ rout:{t:'Meine Aufgaben',ico:'✅',c:['#3ddc97','#118a6a'],m:['tab.day','day.rout'],go:()=>openDay(['wRout'])},
+ dress:{t:'Was ziehe ich an?',ico:'👕',c:['#4cb6ff','#1b5fa6'],m:['tab.day','day.wx'],go:()=>openDay(['wWx','wGarden'])},
+ today:{t:'Was ist heute los?',ico:'📅',c:['#ffc93c','#d9821b'],m:['tab.day','day.cal'],go:()=>openDay(['wCal','wCd','wJoke'])},
+ teeth:{t:'Zähneputzen',ico:'🪥',c:['#4cb6ff','#1b5fa6'],m:['tab.day','day.teeth'],go:()=>$('teethBtn').click()},
+ light:{t:'Mein Licht',ico:'💡',c:['#ffc93c','#d9821b'],m:['tab.day','day.light'],go:()=>openDay(['wLight'])},
+ night:{t:'Gute Nacht',ico:'🌙',c:['#3b3486','#0b0a1d'],m:['tab.day','day.night'],go:()=>$('gnBtn').click()},
+ hear:{t:'Hören',ico:'🎧',c:['#ff5a4e','#8e1f3b'],m:['tab.lib'],go:()=>{renderLib();show('vLib')}},
+ play:{t:'Spielen',ico:'🎮',c:['#7c6cf0','#2e2477'],m:['tab.games'],go:()=>{renderGames();show('vGames')}},
+ paint:{t:'Malen',ico:'🎨',c:['#3ddc97','#118a6a'],m:['game.malen'],go:()=>startGame('malen')},
+ story:{t:'Geschichte erfinden',ico:'🪄',c:['#7c6cf0','#2e2477'],m:['tab.world','w.story'],go:()=>openWorld('story')},
+ explore:{t:'Entdecken',ico:'🧭',c:['#ffc93c','#d9821b'],m:['tab.world'],go:()=>{renderWorld();show('vWorld')}},
+ rec:{t:'Aufnehmen',ico:'🎙️',c:['#ff5a4e','#8e1f3b'],m:['tab.lib','lib.rec'],go:openRec},
+ sky:{t:'Himmel heute',ico:'🌌',c:['#3b3486','#0b0a1d'],m:['tab.world','w.sky'],go:()=>openWorld('sky')},
+ album:{t:'Meine Sticker',ico:'⭐',c:['#ffc93c','#d9821b'],m:['stars'],go:()=>{renderAlbum();show('vAlbum')}}};
+TILES.day={t:'Mein Tag',ico:'☀️',c:['#ffc93c','#d9821b'],m:['tab.day'],go:()=>{renderHub();show('vHub')}};
+TILES.explore.c=['#3ddc97','#118a6a'];
+const homeList=()=>['day','hear','play','paint','explore',on('pet')?'pet':'album'],HUB=['rout','dress','today','teeth','light','night'];
+const HL={morgen:['day','rout','dress','teeth'],tag:['play','today'],abend:['day','teeth','rout','night'],nacht:['day','night']};
+const PARTN={morgen:'Morgen',tag:'Nachmittag',abend:'Abend',nacht:'Nacht'};
+function part(){if(S.dayMode&&S.dayMode!=='auto')return S.dayMode;const h=new Date().getHours();return h<5||h>=21?'nacht':h<11?'morgen':h<17?'tag':'abend'}
+const tileOk=k=>TILES[k].m.every(on);
+const tileHtml=k=>{const x=TILES[k],t=k==='pet'?(S.pet.name||'Mein Wesen'):x.t,cv=k==='pet'?`<div class="cv" style="background:linear-gradient(160deg,#ffd6e5,#b48cff)">${petSvg()}</div>`:cover(x);
+ return `<button class="card${HL[part()].includes(k)?' hl':''}" data-h="${k}" aria-label="${esc(t)}">${cv}<span class="ttl">${esc(t)}</span></button>`};
+TILES.pet={t:'Mein Wesen',ico:'🐣',c:['#ffd6e5','#b48cff'],m:['pet'],go:wPet};
+function renderHome(){petGreet();const ks=homeList().filter(tileOk);$('homeGrid').classList.toggle('few',ks.length<=2);$('homeGrid').innerHTML=ks.map(tileHtml).join('')}
+function renderHub(){$('hubGrid').innerHTML=HUB.filter(tileOk).map(tileHtml).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>'}
+const tileClick=e=>{const b=e.target.closest('[data-h]');if(b&&armed(b))TILES[b.dataset.h].go()};
+$('homeGrid').onclick=tileClick;$('hubGrid').onclick=tileClick;
+$('dayBack').onclick=()=>{renderHub();show('vHub')};
+$('homeBtn').onclick=()=>{try{TTS&&TTS.stop()}catch(x){}renderHome();show('vHome')};
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea,select'))return;if(e.key==='+')$('vUp').click();if(e.key==='-')$('vDown').click()});
+
+/* Einmal tippen = Name vorlesen, zweimal = starten */
+let armB=null,armT=0;
+function armed(b,say=true){if(!S.tap2){if(say)speak(b.getAttribute('aria-label'));return true}if(armB===b&&Date.now()-armT<6000){b.classList.remove('armed');armB=null;return true}
+ if(armB)armB.classList.remove('armed');armB=b;armT=Date.now();b.classList.add('armed');tone(700,.06);speak(b.getAttribute('aria-label'));return false}
+
+/* Spiele der Woche */
+const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return d.getFullYear()+'-'+(1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7))};
+const gamePool=()=>GAMES.filter(g=>on('game.'+g.id)).map(g=>g.id);
+function weekGames(){const pool=gamePool();
+ if(S.weekAuto!==false&&S.weekKey!==weekKey()){S.week=shuffle(pool).slice(0,6);S.weekKey=weekKey();save()}
+ let w=(S.week||[]).filter(id=>pool.includes(id));if(!w.length)w=pool.slice(0,6);return w}
+function homeAdmin(){const w=weekGames();
+ return `<div class="pg"><h4>Startseite</h4>
+ <label for="pDay">Hervorhebung nach Tageszeit</label><select id="pDay">${[['auto','Automatisch nach Uhrzeit'],['morgen','Zum Testen: Morgen'],['tag','Zum Testen: Nachmittag'],['abend','Zum Testen: Abend'],['nacht','Zum Testen: Nacht']].map(o=>`<option value="${o[0]}" ${S.dayMode===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>
+ <p class="hint">Die Kacheln bleiben immer am selben Platz. Was gerade dran ist, leuchtet: morgens Aufgaben und Anziehen, abends Zähneputzen und Gute Nacht.</p>
+ <label class="sw2"><span>Zweimal tippen zum Starten (erst sagt die Box den Namen)</span><input type="checkbox" id="pTwo" ${S.tap2?'checked':''}><i></i></label></div>
+ <div class="pg"><h4>Spiele dieser Woche (höchstens 6)<button id="pShuf">neu mischen</button></h4>
+ <label class="sw2"><span>Jeden Montag automatisch neu mischen</span><input type="checkbox" id="pWAuto" ${S.weekAuto!==false?'checked':''}><i></i></label>
+ <div id="pWeek">${GAMES.map(g=>`<label class="sw2"><span>${g.ico} ${g.t}</span><input type="checkbox" data-wk="${g.id}" ${w.includes(g.id)?'checked':''}><i></i></label>`).join('')}</div>
+ <p class="hint">Ausgeschaltete Spiele unten unter „Spiele“ kommen nie in die Auswahl.</p></div>`}
+$('pF').addEventListener('change',e=>{const c=e.target.closest('[data-wk]');if(!c)return;const sel=[...$('pF').querySelectorAll('[data-wk]:checked')];if(sel.length>6){c.checked=false;tone(180,.2,'square')}$('pWAuto').checked=false});
+$('pF').addEventListener('click',e=>{if(e.target.id!=='pShuf')return;e.preventDefault();const pool=gamePool(),pick6=shuffle(pool).slice(0,6);$('pF').querySelectorAll('[data-wk]').forEach(c=>c.checked=pick6.includes(c.dataset.wk))});
+function readHomeAdmin(){if(!$('pDay'))return;S.dayMode=$('pDay').value;S.tap2=$('pTwo').checked;S.weekAuto=$('pWAuto').checked;
+ S.week=[...$('pF').querySelectorAll('[data-wk]:checked')].map(c=>c.dataset.wk).slice(0,6);S.weekKey=weekKey();lastPart='';setTimeout(clk)}
+
+/* ---------- KI- und Sprach-Schicht (Artifact, Box-Backend oder Vorlage) ---------- */
+var BOX=null; // wird gesetzt, wenn die Seite vom Box-Backend kommt
+const hasAI=()=>!!SAMPLE||!!(BOX&&BOX.ai);
+async function aiText(prompt,onText){
+ if(SAMPLE){const r=await SAMPLE(prompt,{onText:({text})=>{if(onText)onText(text)},cache:false});return r.text}
+ if(BOX&&BOX.ai){const r=await fetch('api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});if(!r.ok)throw new Error('ai '+r.status);return (await r.json()).text}
+ throw new Error('keine KI')}
+function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('kein JSON');return JSON.parse(t.slice(a,b+1))}
+const VMAP={erzaehler:'rounded',held:'airy',freund:'glassy',andere:'buttery',wesen:'glassy'};
+const PMAP={erzaehler:[1,1],held:[1.25,1.05],freund:[1.6,1.1],andere:[.8,.95],wesen:[1.6,1.1]};
+let boxAudio=null;
+function sayAwait(text,role='erzaehler'){return new Promise((res,rej)=>{
+ if(TTS){TTS.speak(String(text).slice(0,1900),{voice:VMAP[role]||'rounded',language:'de',rate:role==='freund'?1.08:.97}).then(res,rej);return}
+ if(BOX&&BOX.tts){try{if(boxAudio)boxAudio.pause();boxAudio=new Audio('api/tts?voice='+encodeURIComponent(role)+'&text='+encodeURIComponent(text));boxAudio.volume=S.vol/10;boxAudio.onended=()=>res();boxAudio.onerror=()=>res();boxAudio.onpause=()=>{if(!boxAudio.ended)rej({code:'viewer_stopped'})};boxAudio.play().catch(()=>res())}catch(e){res()}return}
+ try{const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';const pm=PMAP[role]||[1,1];u.pitch=pm[0];u.rate=pm[1];u.volume=S.vol/10;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
+function stopSpeech(){try{TTS&&TTS.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(boxAudio){boxAudio.pause();boxAudio=null}}
+
+/* ---------- Box-Wesen ---------- */
+S.pet=Object.assign({name:'',color:'#ff8fb1',earned:0,wear:[],greet:''},S.pet||{});if(!S.pet.earned&&S.stars)S.pet.earned=S.stars;
+const PET_NAMES=['Pip','Flocke','Bobo','Kiki','Momo','Fips'];
+const PET_COLORS=['#ff8fb1','#4cb6ff','#3ddc97','#ffc93c','#b48cff','#ff8f3c'];
+const WEAR=[['schleife','🎀',10],['hut','🎩',20],['brille','🕶️',30],['schal','🧣',45],['krone','👑',60]];
+const stage=()=>{const e=S.pet.earned;return e<3?0:e<15?1:e<35?2:3};
+const STAGE_AT=[3,15,35,Infinity],STAGE_N=['Ei','Baby','Kind','Groß'];
+function petMood(){const p=part();if(nightOn||p==='nacht')return 'schlaf';if(p==='morgen'&&S.rt&&!ROUT.morgen.every((_,k)=>S.rt.morgen&&S.rt.morgen[k]))return 'wartet';return 'froh'}
+function petSvg(o={}){const st=o.stage??stage(),c=S.pet.color,mood=o.mood||petMood(),sleep=mood==='schlaf';
+ if(st===0)return `<svg viewBox="0 0 100 100" class="pet egg"><ellipse cx="50" cy="58" rx="28" ry="36" fill="#fff7ee" stroke="${c}" stroke-width="3"/><path d="M26 54 l8 -6 l7 6 l8 -7 l7 7 l8 -6 l8 6" stroke="${c}" stroke-width="3" fill="none"/>${sleep?'':`<circle cx="42" cy="64" r="3" fill="#2a2433"/><circle cx="58" cy="64" r="3" fill="#2a2433"/>`}<ellipse cx="50" cy="96" rx="22" ry="3" fill="rgba(0,0,0,.25)"/></svg>`;
+ const sc=[0,.72,.86,1][st],eye=sleep?`<path d="M36 50 q5 4 10 0 M54 50 q5 4 10 0" stroke="#2a2433" stroke-width="2.5" fill="none" stroke-linecap="round"/>`:`<g class="eyes"><ellipse cx="41" cy="48" rx="5" ry="6.5" fill="#2a2433"/><ellipse cx="59" cy="48" rx="5" ry="6.5" fill="#2a2433"/><circle cx="43" cy="46" r="1.8" fill="#fff"/><circle cx="61" cy="46" r="1.8" fill="#fff"/></g>`;
+ const mouth=sleep?'<ellipse cx="50" cy="61" rx="3" ry="2" fill="#2a2433"/>':mood==='wartet'?'<path d="M44 60 q6 3 12 0" stroke="#2a2433" stroke-width="2.5" fill="none" stroke-linecap="round"/>':'<path d="M42 58 q8 9 16 0" stroke="#2a2433" stroke-width="2.5" fill="#ff7a8a" stroke-linecap="round"/>';
+ const wear=S.pet.wear.map(w=>({schleife:'<text x="66" y="30" font-size="16">🎀</text>',hut:'<text x="34" y="24" font-size="26">🎩</text>',brille:'<text x="34" y="54" font-size="26">🕶️</text>',schal:'<text x="36" y="80" font-size="22">🧣</text>',krone:'<text x="36" y="24" font-size="24">👑</text>'}[w]||'')).join('');
+ return `<svg viewBox="0 0 100 100" class="pet${o.anim===false?'':' bob'}"><g transform="translate(50 92) scale(${sc}) translate(-50 -92)"><ellipse cx="50" cy="94" rx="30" ry="4" fill="rgba(0,0,0,.25)"/><path d="M50 18 C78 18 86 44 86 64 C86 84 72 92 50 92 C28 92 14 84 14 64 C14 44 22 18 50 18Z" fill="${c}"/><ellipse cx="50" cy="72" rx="20" ry="15" fill="rgba(255,255,255,.35)"/><ellipse cx="26" cy="74" rx="7" ry="5" fill="${c}" stroke="rgba(0,0,0,.08)"/><ellipse cx="74" cy="74" rx="7" ry="5" fill="${c}" stroke="rgba(0,0,0,.08)"/>${st>=2?`<path d="M34 22 q-6 -14 4 -16 q2 8 -1 16z M66 22 q6 -14 -4 -16 q-2 8 1 16z" fill="${c}"/>`:''}${eye}<circle cx="32" cy="58" r="4.5" fill="#ff7a8a" opacity=".45"/><circle cx="68" cy="58" r="4.5" fill="#ff7a8a" opacity=".45"/>${mouth}${wear}</g>${sleep?'<text x="74" y="22" font-size="14" fill="#fff7ee" class="zz">z Z</text>':''}</svg>`}
+function petLine(){const n=S.kidName?', '+S.kidName:'',p=part(),m=petMood();
+ if(m==='schlaf')return 'Chrrr … pssst, ich schlafe.';if(m==='wartet')return `Guten Morgen${n}! Machen wir zusammen deine Aufgaben?`;
+ if(p==='abend')return 'Ich werde schon ein bisschen müde … Zähneputzen und dann Gute Nacht?';
+ return pick([`Hallo${n}! Schön, dass du da bist!`,'Kitzel mich nochmal!','Ich hab Lust auf eine Geschichte!',`Weißt du was? Du bist super${n}!`,'Lass uns was spielen!'])}
+function wPet(){show('vPet');renderPet()}
+function renderPet(){const el=$('petView');
+ if(!S.pet.name){el.innerHTML=`<div class="petname"><div class="petbig">${petSvg({stage:0,mood:'froh'})}</div><p class="prompt">Wie soll ich heißen?</p><div class="qs">${PET_NAMES.map(n=>`<button class="qb" data-pn="${n}" style="font-size:22px;padding:8px 20px">${n}</button>`).join('')}</div></div>`;
+  el.querySelector('.qs').onclick=e=>{const b=e.target.closest('[data-pn]');if(!b)return;S.pet.name=b.dataset.pn;save();fanfare();speak('Juhu! Ich heiße '+S.pet.name+'!');renderPet();renderHome()};return}
+ const st=stage(),nx=STAGE_AT[st],prog=st===3?100:Math.round(S.pet.earned/nx*100);
+ el.innerHTML=`<div class="petwrap"><div class="petbig" id="petBig">${petSvg()}</div><div class="petside"><h2>${esc(S.pet.name)}</h2><div class="bubble" id="petSay"></div>
+  <p class="note" style="margin:6px 0 2px">${st===3?'Ganz groß geworden!':`Noch ${nx-S.pet.earned} Sterne, dann wachse ich!`}</p><div class="bar2" style="margin:0 0 12px"><i style="width:${prog}%"></i></div>
+  <div class="qs" style="justify-content:flex-start">${WEAR.map(w=>{const ok=S.pet.earned>=w[2],onw=S.pet.wear.includes(w[0]);return `<button class="ch${onw?' on':''}" data-w="${w[0]}" ${ok?'':'disabled'} aria-pressed="${onw}" aria-label="${w[0]}">${ok?w[1]:'🔒'}</button>`}).join('')}</div>
+  <div class="ctl" style="justify-content:flex-start"><button class="pill" id="petCol">🎨 Farbe</button>${on('stars')?'<button class="pill" id="petAlb" style="background:var(--sun);color:#2a1b00">⭐ Sticker</button>':''}</div></div></div>`;
+ $('petSay').textContent=petLine();
+ $('petBig').onclick=()=>{const b=$('petBig');b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump');[660,880,990].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle'),i*90));const t=petLine();$('petSay').textContent=t;sayAwait(t,'wesen').catch(()=>{})};
+ el.querySelector('.qs').onclick=e=>{const b=e.target.closest('[data-w]');if(!b||b.disabled)return;const w=b.dataset.w;S.pet.wear=S.pet.wear.includes(w)?S.pet.wear.filter(x=>x!==w):[...S.pet.wear,w];save();tone(700,.1);renderPet();renderHome()};
+ $('petCol').onclick=()=>{S.pet.color=PET_COLORS[(PET_COLORS.indexOf(S.pet.color)+1)%PET_COLORS.length];save();renderPet();renderHome()};
+ if($('petAlb'))$('petAlb').onclick=()=>{renderAlbum();show('vAlbum')}}
+let toastT;
+function petCheer(n){if(!on('pet')||!S.pet.name)return;const t=$('petToast'),before=STAGE_AT.findIndex(x=>S.pet.earned-n<x),now=stage();
+ t.innerHTML=petSvg({mood:'froh'})+`<span>${now>before?'Ich bin gewachsen!':pick(['Juhu!','Super!','Ein Stern!','Toll gemacht!'])}</span>`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);
+ if(now>before){fanfare();setTimeout(()=>speak(S.pet.name+' ist gewachsen!'),600)}}
+function petGreet(){if(!on('pet')||!S.pet.name)return;const p=part(),k=today+p;if(!['morgen','abend'].includes(p)||S.pet.greet===k)return;S.pet.greet=k;save();setTimeout(()=>sayAwait(petLine(),'wesen').catch(()=>{}),800)}
+
+/* ---------- Hörspiel-Serie ---------- */
+S.series=Object.assign({world:'',eps:[]},S.series||{});S.drawings=S.drawings||[];
+const SWORLDS=[['🏰','Ritter und Burgen'],['🚀','Weltraum'],['⛵','Piraten auf hoher See'],['🌲','Zauberwald'],['🦖','Dinosaurier-Land'],['🚒','Feuerwehr und Rettung']];
+const FX={wind:()=>noise(1.4,500,'lowpass'),regen:()=>{for(let i=0;i<25;i++)setTimeout(()=>noise(.03,3000+Math.random()*3000,'bandpass'),i*60)},tuer:()=>{sweep(180,70,.5,'square')},
+ schritte:()=>{for(let i=0;i<4;i++)setTimeout(()=>noise(.08,300,'lowpass'),i*320)},magie:()=>{for(let i=0;i<7;i++)setTimeout(()=>tone(1046+i*180,.15,'triangle'),i*70)},vogel:()=>BIRDS[0][1](),
+ wasser:()=>{for(let i=0;i<5;i++)setTimeout(()=>sweep(900-i*60,250,.08),i*160)},lachen:()=>{[523,587,523,587,659].forEach((f,i)=>setTimeout(()=>tone(f,.09,'square'),i*90))},glocke:()=>{tone(1320,1);tone(1980,.8)},trommel:()=>{for(let i=0;i<4;i++)setTimeout(kick,i*220)}};
+const seriesTitle=()=>{const w=SWORLDS.find(x=>x[1]===S.series.world);return `${S.kidName||'Der kleine Held'} und ${S.pet.name||'Pip'}${w?' – '+w[1]:''}`};
+function fallbackEpisode(n){const H=S.kidName||'Der kleine Held',F=S.pet.name||'Pip',W=S.series.world||'Zauberwald';
+ const L=(r,t,f='')=>({r,t,f});
+ const eps=[[`Das Geheimnis im ${W}`,'Der Held und sein Freund finden eine leuchtende Karte und folgen ihr bis zu einem verschlossenen Tor.',[L('erzaehler',`Es war ein ganz besonderer Tag in der Welt der ${W}.`,'wind'),L('held',`${F}, schau mal! Da liegt etwas Glitzerndes!`),L('freund','Oh! Das ist eine Karte! Und sie leuchtet!','magie'),L('erzaehler','Auf der Karte war ein Weg eingezeichnet. Er führte über eine Brücke und durch einen dunklen Tunnel.'),L('held','Komm, wir folgen dem Weg!','schritte'),L('andere','Halt! Wer seid ihr denn?','tuer'),L('freund','Ich bin '+F+', und das ist '+H+'. Wir sind Entdecker!'),L('andere','Dann passt gut auf. Hinter diesem Tor wartet ein Rätsel.','glocke'),L('erzaehler','Das Tor war verschlossen. Und daran hing ein goldenes Schloss in Form eines Sterns.'),L('held','Ich glaube, wir brauchen einen Schlüssel. Morgen suchen wir ihn!'),L('erzaehler','Fortsetzung folgt …')]],
+  [`Der Sternenschlüssel`,'Mit Mut und einem Lied finden die beiden den Sternenschlüssel und öffnen das Tor.',[L('erzaehler',`Am nächsten Morgen standen ${H} und ${F} wieder vor dem großen Tor.`,'vogel'),L('freund','Wo könnte der Schlüssel nur sein?'),L('held','Vielleicht hilft uns die Karte nochmal!','magie'),L('erzaehler','Und tatsächlich: Auf der Karte erschien ein neuer Weg, direkt zum See.','wasser'),L('andere','Wer mir ein fröhliches Lied singt, bekommt einen Schatz von mir.'),L('held','Das schaffen wir! Eins, zwei, drei!','trommel'),L('freund','Lalala, wir sind die Entdecker, lalala!','lachen'),L('erzaehler','Da glitzerte etwas im Wasser: ein Schlüssel in Form eines Sterns!','glocke'),L('held','Wir haben ihn! Schnell zurück zum Tor!','schritte'),L('erzaehler','Das Tor öffnete sich langsam … und dahinter? Das hört ihr in der nächsten Folge.')]]];
+ const e=eps[(n-1)%eps.length];return {t:e[0],sum:e[1],lines:e[2]}}
+async function makeEpisode(coverIdx){const n=S.series.eps.length+1,box=$('seMsg');let ep;
+ if(hasAI()){box.textContent='Die Box schreibt Folge '+n+' …';
+  const len={kurz:'etwa 20',mittel:'etwa 32',lang:'etwa 45'}[S.ai.len]||'etwa 20',mood={ruhig:'gemütlich, mit ruhigem Ende',lustig:'lustig und albern',spannend:'spannend, aber nie gruselig'}[S.ai.tone]||'gemütlich';
+  const prev=S.series.eps.slice(-6).map(e=>`Folge ${e.n} „${e.t}“: ${e.sum}`).join('\n')||'Dies ist die erste Folge.';
+  const prompt=`Du schreibst Folge ${n} einer Hörspiel-Serie für ein sechsjähriges Kind.\nHeld: ${S.kidName||'ein Kind'}${S.kidPron?' (Pronomen: '+S.kidPron+')':''}\nBester Freund: ${S.pet.name||'Pip'}, ein kleines, freundliches Fantasiewesen\nWelt: ${S.series.world}\nBisher passiert:\n${prev}\nStimmung: ${mood}. Keine Gewalt, keine Angst, keine Verletzungen.${S.ai.tabu?' Diese Themen dürfen nicht vorkommen: '+S.ai.tabu+'.':''}\nKnüpfe an die letzte Folge an und ende mit einem kleinen, freundlichen Ausblick auf die nächste.\nGib NUR JSON zurück, ohne Markdown, in genau dieser Form:\n{"titel":"…","zusammenfassung":"zwei Sätze, was in dieser Folge passiert","szenen":[{"sprecher":"erzaehler|held|freund|andere","text":"höchstens zwei kurze Sätze","geraeusch":"wind|regen|tuer|schritte|magie|vogel|wasser|lachen|glocke|trommel|"}]}\nSchreibe ${len} Szenen. "freund" ist ${S.pet.name||'Pip'}, "andere" sind Nebenfiguren.`;
+  try{const t=await aiText(prompt,x=>{box.textContent='Die Box schreibt … '+Math.min(99,Math.round(x.length/30))+' %'});const j=parseJSON(t);
+   ep={t:String(j.titel||'Folge '+n).slice(0,80),sum:String(j.zusammenfassung||'').slice(0,400),lines:(j.szenen||[]).filter(x=>x&&x.text).slice(0,80).map(x=>({r:['erzaehler','held','freund','andere'].includes(x.sprecher)?x.sprecher:'erzaehler',t:String(x.text).slice(0,400),f:FX[x.geraeusch]?x.geraeusch:''}))};
+   if(!ep.lines.length)throw new Error('leer')}catch(e){ep=fallbackEpisode(n)}}
+ else ep=fallbackEpisode(n);
+ ep.n=n;ep.cover=coverIdx!=null&&S.drawings[coverIdx]?S.drawings[coverIdx]:'';S.series.eps.push(ep);save();addStar();renderLib();openEpisode(S.series.eps.length-1)}
+function wSerie(){const el=$('vW');
+ if(!S.series.world){el.innerHTML=headW('Meine Hörspiel-Serie')+`<p class="prompt">Wo soll deine Serie spielen?</p><div class="qs">${SWORLDS.map(w=>`<button class="qb" data-sw="${w[1]}" style="font-size:20px">${w[0]} ${w[1]}</button>`).join('')}</div>`;
+  el.querySelector('.qs').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;S.series.world=b.dataset.sw;save();tone(880,.2,'triangle');wSerie()};return}
+ let cov=null;
+ el.innerHTML=headW(esc(seriesTitle()),'<button class="pill" id="seNewS">Neue Serie</button>')+
+  (S.drawings.length?`<p class="note">Cover für die neue Folge (deine Bilder aus „Malen“):</p><div class="covs" id="seCov">${S.drawings.map((d,i)=>`<button class="cov" data-c="${i}"><img src="${d}" alt="Bild ${i+1}"></button>`).join('')}</div>`:'<p class="note">Tipp: In „Malen“ kannst du ein Bild als Cover speichern.</p>')+
+  `<div class="ctl" style="justify-content:flex-start"><button class="pill" id="seGo" style="background:var(--red)">✨ Neue Folge</button><span class="note" id="seMsg"></span></div>
+  <div class="home" id="seEps" style="margin-top:12px">${S.series.eps.map((e,i)=>`<button class="card" data-ep="${i}" aria-label="Folge ${e.n}: ${esc(e.t)}">${epCover(e)}<span class="badge">Folge ${e.n}</span><span class="ttl">${esc(e.t)}</span></button>`).reverse().join('')}</div>`;
+ if($('seCov'))$('seCov').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cov=+b.dataset.c;el.querySelectorAll('.cov').forEach(x=>x.classList.toggle('on',x===b))};
+ $('seGo').onclick=()=>{$('seGo').disabled=true;makeEpisode(cov)};
+ $('seEps').onclick=e=>{const b=e.target.closest('[data-ep]');if(b)openEpisode(+b.dataset.ep)};
+ $('seNewS').onclick=()=>{if($('seNewS').dataset.ok){S.series={world:'',eps:[]};save();renderLib();wSerie()}else{$('seNewS').dataset.ok=1;$('seNewS').textContent='Wirklich? Nochmal tippen'}}}
+const epCover=e=>e.cover&&/^data:image\//.test(e.cover)?`<div class="cv"><img src="${e.cover}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:cover({ico:'🎭',c:['#7c6cf0','#2e2477']});
+let epRun=0,epIdx=0,epCur=-1;
+function openEpisode(i){const ep=S.series.eps[i];if(!ep)return;epCur=i;epIdx=0;epRun++;stopSpeech();show('vW');stopMain();renderMini();
+ $('vW').innerHTML=`<button class="back" id="epBack" aria-label="Zurück zur Serie">Zurück</button><div class="ep"><div class="epcov">${epCover(ep)}</div><div><p class="note" style="margin:0">Folge ${ep.n}</p><h2 style="margin:0 0 8px;font-size:28px;line-height:1.1">${esc(ep.t)}</h2><div class="ctl" style="justify-content:flex-start;margin:0"><button class="cb play" id="epPlay" aria-label="Abspielen">${ICON.play}</button><button class="pill" id="epRestart">⏮ Von vorn</button></div></div></div><div class="script" id="epLines">${ep.lines.map((l,k)=>`<p data-k="${k}" class="r-${l.r}"><b>${{erzaehler:'📖',held:'🦸',freund:'🐣',andere:'🎭'}[l.r]}</b> ${esc(l.t)}</p>`).join('')}</div>`;
+ $('epBack').onclick=()=>{epRun++;stopSpeech();G.clear();openWorld('serie')};
+ $('epPlay').onclick=()=>{if($('epPlay').dataset.on){epRun++;stopSpeech();G.clear();epBtn(false)}else playEp(ep)};
+ $('epRestart').onclick=()=>{epRun++;stopSpeech();G.clear();epIdx=0;playEp(ep)};playEp(ep)}
+function epBtn(onp){const b=$('epPlay');if(!b)return;b.innerHTML=onp?ICON.pause:ICON.play;if(onp)b.dataset.on=1;else delete b.dataset.on}
+async function playEp(ep){const run=++epRun;epBtn(true);let k=0;const ns=[196,247,294,247];G.iv(()=>{if(run===epRun)tone(ns[k++%4]/2,.9,'sine')},1800);
+ for(;epIdx<ep.lines.length;epIdx++){if(run!==epRun)return;const l=ep.lines[epIdx],el=$('epLines');if(!el)return;
+  el.querySelectorAll('p').forEach(p=>p.classList.toggle('now',+p.dataset.k===epIdx));const cur=el.querySelector('p.now');if(cur)cur.scrollIntoView({block:'nearest',behavior:'smooth'});
+  if(l.f&&FX[l.f])FX[l.f]();try{await sayAwait(l.t,l.r==='freund'?'freund':l.r)}catch(e){return}await new Promise(r=>setTimeout(r,250))}
+ if(run===epRun){G.clear();epBtn(false);epIdx=0;fanfare()}}
+
+/* ---------- Zauberstab ---------- */
+const SPELLS={kreis:['🌀','Kreis','Lumos! Das Licht geht an und aus.',()=>{L.on=!L.on;if(L.on&&L.b<40)L.b=80;renderLight();lightSync()}],
+ hoch:['⬆️','Nach oben schwingen','Heller! Und eine Fanfare.',()=>{L.on=true;L.b=Math.min(100,L.b+30);renderLight();lightSync();fanfare()}],
+ runter:['⬇️','Nach unten schwingen','Dunkler – psst, leise.',()=>{L.b=Math.max(5,L.b-30);renderLight();lightSync();if(S.vol>2){S.vol--;renderVol();save()}}],
+ schuetteln:['✨','Schütteln','Konfetti-Zauber! Dein Wesen tanzt.',()=>confetti()],
+ stoss:['🎯','Nach vorne stoßen','Hokuspokus! Ein Zufalls-Geräusch.',()=>pick(SOUNDS)[3]()]};
+function lightSync(){if(BOX&&BOX.ha)fetch('api/light',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({on:L.on,brightness:L.b,color:L.c})}).catch(()=>{})}
+function confetti(){const c=$('fxLayer');for(let i=0;i<46;i++){const s=document.createElement('span');s.textContent=pick(['✨','⭐','🎉','💫','🌟','🎈']);s.style.left=Math.random()*100+'%';s.style.animationDelay=Math.random()*.6+'s';s.style.fontSize=(18+Math.random()*26)+'px';c.append(s);setTimeout(()=>s.remove(),3200)}
+ if(on('pet')&&S.pet.name){const t=$('petToast');t.innerHTML=petSvg({mood:'froh'})+'<span>Hihi, ich tanze!</span>';t.classList.add('on','dance');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on','dance'),2800)}}
+function castSpell(id){const sp=SPELLS[id];if(!sp||!on('w.wand'))return;const f=$('spell');f.querySelector('b').textContent=sp[0];f.classList.remove('on');void f.offsetWidth;f.classList.add('on');
+ for(let i=0;i<6;i++)setTimeout(()=>tone(880+i*220,.12,'triangle'),i*60);sp[3]();setTimeout(()=>speak(sp[2].split('!')[0]+'!'),400)}
+function wWand(){$('vW').innerHTML=headW('Zauberbuch')+`<p class="note">Mit dem echten Zauberstab schwingst du – hier kannst du jeden Zauber antippen und ausprobieren.</p><div class="home" id="spGrid">${Object.entries(SPELLS).map(([k,s])=>`<button class="card" data-sp="${k}" aria-label="${s[1]}">${cover({ico:s[0],c:['#3b3486','#0b0a1d']})}<span class="ttl">${s[1]}<br><small style="font-weight:500">${s[2]}</small></span></button>`).join('')}</div>`;
+ $('spGrid').onclick=e=>{const b=e.target.closest('[data-sp]');if(b)castSpell(b.dataset.sp)}}
+
+/* ---------- Ereignisse vom Box-Backend (Zauberstab, Tasten, Durchsage, Klingel) ---------- */
+function boxEvent(e){if(!e||!e.type)return;
+ if(e.type==='wand')castSpell(e.spell);
+ else if(e.type==='key'){if(e.key==='up')$('vUp').click();else if(e.key==='down')$('vDown').click();else if(e.key==='home')$('homeBtn').click()}
+ else if(e.type==='announce'&&on('day.announce'))announce(String(e.text||'Durchsage'));
+ else if(e.type==='bell'&&on('day.announce'))bell();
+ else if(e.type==='share')renderLib();
+ else if(e.type==='player'&&window.onBoxPlayer)window.onBoxPlayer(e)}
+
+/* ---------- Anbindung an das Box-Backend (nur wenn die Seite vom Pi kommt) ---------- */
+let boxSaveT=null;
+function normalizeS(){S.ai=Object.assign({len:'kurz',tone:'ruhig',tabu:'',voice:'rounded',saved:[]},S.ai||{});S.pet=Object.assign({name:'',color:'#ff8fb1',earned:0,wear:[],greet:''},S.pet||{});
+ S.series=Object.assign({world:'',eps:[]},S.series||{});S.prog=S.prog||{};S.qlog=S.qlog||[];S.drawings=S.drawings||[];S.off=S.off||{};S.pos=S.pos||{};S.stick=S.stick||[];S.themes=S.themes||['std']}
+function boxSave(){clearTimeout(boxSaveT);boxSaveT=setTimeout(()=>{const st={...S};delete st.pin;delete st.pos;
+ fetch('api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({state:st,from:'kind'})}).catch(()=>{})},1500)}
+async function boxCmd(cmd,extra={}){try{const r=await fetch('api/player',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cmd,...extra})});if(!r.ok){const j=await r.json().catch(()=>({}));alertShow('😕','Das klappt gerade nicht',j.error||'Die Box konnte das Hörspiel nicht starten.')}}catch(e){}}
+async function boxLibrary(){try{const j=await (await fetch('api/library')).json();STORIES.length=0;
+ for(const it of j.items)STORIES.push({id:it.id,t:it.t,src:it.src,img:it.img,ico:it.ico||'🎧',c:it.c||['#ff5a4e','#8e1f3b'],ch:it.ch&&it.ch.length?it.ch:[0]});
+ for(const [id,p] of Object.entries(j.pos||{}))S.pos[id]={ci:p.chapter||0,t:p.pos||0};
+ if(cur)cur=STORIES.find(s=>s.id===cur.id)||null;renderLib();renderMini()}catch(e){}}
+async function boxRecs(){try{const a=await (await fetch('api/rec')).json(),b=await (await fetch('api/family')).json();
+ RECS.length=0;a.items.forEach((r,i)=>RECS.push({id:r.id,t:r.t,url:r.url,fx:r.fx,ico:['🦖','🐢','🦄','🐙'][i%4],c:['#7c6cf0','#2e2477']}));
+ FAM.length=0;b.items.forEach(r=>FAM.push({t:r.t,url:r.url}));renderLib()}catch(e){}}
+async function boxReloadState(){try{const st=await (await fetch('api/state')).json();Object.assign(S,st);normalizeS();applyMods();renderVol();renderPlayer()}catch(e){}}
+function onBoxPlayer(e){if(!e||!e.id)return;const o=STORIES.find(s=>s.id===e.id);if(!o)return;cur=o;playing=!!e.playing;if(e.chapters&&e.chapters.length)o.ch=e.chapters.map(x=>x||0);
+ const p=pos(o.id);p.ci=e.chapter||0;p.t=e.pos||0;if(view==='vPlayer'||view==='vLib'||$('mini').classList.contains('on')||cur)renderPlayer()}
+window.onBoxPlayer=onBoxPlayer;
+function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}
+ ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}
+  if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
+  else if(e.type==='state'){if(e.from==='eltern')boxReloadState();else if(e.from==='volume'&&e.state){S.vol=e.state.vol;S.max=e.state.max;renderVol()}}
+  else boxEvent(e)};
+ ws.onclose=()=>setTimeout(boxWs,3000)}
+async function boxInit(info){BOX=info;S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);
+ try{const st=await (await fetch('api/state')).json();Object.assign(S,st)}catch(e){}
+ normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
+function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
+let boxRec=null,boxRecChunks=[];
+async function boxMic(){if(boxRec){boxRec.stop();return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});boxRecChunks=[];const r=new MediaRecorder(st);boxRec=r;$('askMic').classList.add('on');$('askQ').textContent='Ich höre zu … tipp nochmal, wenn du fertig bist.';
+  r.ondataavailable=e=>boxRecChunks.push(e.data);
+  r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());boxRec=null;if($('askMic'))$('askMic').classList.remove('on');if($('askQ'))$('askQ').textContent='Moment …';
+   try{const res=await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(boxRecChunks,{type:r.mimeType})});const j=await res.json();if(j.text)askBox(j.text);else if($('askQ'))$('askQ').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){}};
+  r.start();setTimeout(()=>{if(boxRec===r)r.stop()},12000)}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
+
+/* ---------- Takt ---------- */
+let lastPart='';
+const clk=()=>{const n=new Date(),pt=part();$('clock').textContent={morgen:'🌅',tag:'☀️',abend:'🌇',nacht:'🌙'}[pt]+' '+n.getHours()+':'+String(n.getMinutes()).padStart(2,'0');
+ if(pt!==lastPart){lastPart=pt;if(view==='vHome')renderHome();if(view==='vHub')renderHub()}return n};
+setInterval(()=>{const n=clk();
+ if(cur&&playing&&!BOX){const p=pos(cur.id);p.t++;if(p.t>=cur.ch[p.ci]){if(p.ci<cur.ch.length-1){p.ci++;p.t=0}else{p.ci=0;p.t=0;playing=false}}save();renderPlayer();if(view==='vLib'&&n.getSeconds()%5===0)renderLib()}
+ if(cur&&playing&&sleepLeft>0&&--sleepLeft===0){playing=false;if(BOX)boxCmd('pause');renderPlayer()}
+ renderNight();checkAlarm(n);
+ if(view==='vGame'&&S.gameLim){S.gameUsed++;save();if(S.gameUsed>=S.gameLim*60){renderGames();show('vGames')}}},1000);
+
+/* ---------- Lautstärke ---------- */
+function renderVol(){$('bars').innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<S.vol?'on':''}" style="height:${8+i*2}px;${i>=S.max?'opacity:.25':''}"></i>`).join('')}
+const boxVol=()=>{if(BOX)fetch('api/volume',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({vol:S.vol})}).catch(()=>{})};
+$('vUp').onclick=()=>{S.vol=Math.min(S.max,S.vol+1);save();renderVol();tone(660,.12);player.volume=S.vol/10;boxVol()};
+$('vDown').onclick=()=>{S.vol=Math.max(0,S.vol-1);save();renderVol();tone(440,.12);player.volume=S.vol/10;boxVol()};
+
+/* ---------- Elternbereich ---------- */
+let holdT;const lk=$('lock');
+let pinIn='',pinFail=0,pinLockUntil=0;
+function openPin(){pinIn='';pinDots();$('pinMsg').textContent='';$('pinOv').classList.add('on')}
+function pinDots(){$('pDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinIn.length))}
+lk.onclick=openPin;
+$('pKeys').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+ if(k==='x'){$('pinOv').classList.remove('on');return}if(k==='b'){pinIn=pinIn.slice(0,-1);pinDots();return}
+ if(Date.now()<pinLockUntil){$('pinMsg').textContent=`Zu viele Versuche. Bitte ${Math.ceil((pinLockUntil-Date.now())/1000)} s warten.`;return}
+ if(pinIn.length>=4)return;pinIn+=k;pinDots();if(pinIn.length<4)return;
+ if(BOX){const tryPin=pinIn;fetch('api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:tryPin})}).then(r=>{
+   if(r.ok){pinFail=0;$('pinOv').classList.remove('on');openParents()}else{pinIn='';pinDots();const bx=$('pinBox');bx.classList.remove('no');void bx.offsetWidth;bx.classList.add('no');$('pinMsg').textContent=r.status===429?'Zu viele Versuche. Bitte später nochmal.':'Falsche PIN.'}}).catch(()=>{});return}
+ if(pinIn===(S.pin||'0000')){pinFail=0;$('pinOv').classList.remove('on');openParents()}
+ else{pinFail++;const bx=$('pinBox');bx.classList.remove('no');void bx.offsetWidth;bx.classList.add('no');pinIn='';setTimeout(pinDots,300);
+  if(pinFail>=3){pinLockUntil=Date.now()+60000*Math.min(10,pinFail-2);$('pinMsg').textContent='Zu viele Versuche. Gesperrt für '+Math.min(10,pinFail-2)+' Minute(n).'}else $('pinMsg').textContent='Falsche PIN.'}};
+function ptab(k){['A','F','H','K'].forEach(x=>{$('p'+x).hidden=x!==k;$('pt'+x).setAttribute('aria-pressed',x===k)})}
+$('ptA').onclick=()=>ptab('A');$('ptF').onclick=()=>ptab('F');$('ptH').onclick=()=>ptab('H');$('ptK').onclick=()=>ptab('K');
+function openParents(){fillParents2();$('pVol').value=S.vol;$('pVolO').textContent=S.vol;$('pMax').value=S.max;$('pMaxO').textContent=S.max;$('pSleep').value=S.sleep;$('pGame').value=S.gameLim;$('pWake').value=S.wake||'07:00';$('pCdN').value=S.cdName||'';$('pCdD').value=S.cdDate||'';
+ const groups=[...new Set(MODS.map(m=>m[0]))];
+ $('pF').innerHTML=homeAdmin()+groups.map(g=>`<div class="pg"><h4>${g}<button data-ga="${g}" data-v="1">alle an</button><button data-ga="${g}" data-v="0">alle aus</button></h4>${MODS.filter(m=>m[0]===g).map(m=>`<label class="sw2"><span>${m[2]}</span><input type="checkbox" data-m="${m[1]}" ${on(m[1])?'checked':''}><i></i></label>`).join('')}</div>`).join('');
+ ptab('A');$('parents').classList.add('on')}
+$('pF').onclick=e=>{const b=e.target.closest('[data-ga]');if(!b)return;e.preventDefault();const g=b.dataset.ga;
+ MODS.filter(m=>m[0]===g).forEach(m=>{$('pF').querySelector(`[data-m="${m[1]}"]`).checked=b.dataset.v==='1'})};
+$('pMax').oninput=e=>$('pMaxO').textContent=e.target.value;
+$('pVol').oninput=e=>{S.vol=Math.min(+e.target.value,+$('pMax').value);$('pVolO').textContent=S.vol;save();renderVol();tone(600,.1);player.volume=S.vol/10;boxVol()};
+$('pStars').onclick=()=>{S.stars=(S.stars||0)+10;S.pet.earned=(S.pet.earned||0)+10;save();renderStars();$('pStars').textContent='+10 Teststerne ✓ ('+S.stars+')'};
+$('pDone').onclick=()=>{S.max=+$('pMax').value;S.vol=Math.min(S.vol,S.max);if(BOX)fetch('api/volume',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({vol:S.vol,max:S.max})}).catch(()=>{});S.sleep=+$('pSleep').value;sleepLeft=playing&&S.sleep?S.sleep*60:0;S.gameLim=+$('pGame').value;
+ S.wake=$('pWake').value||'07:00';S.cdName=$('pCdN').value.trim();S.cdDate=$('pCdD').value;readParents2();
+ const off={};$('pF').querySelectorAll('[data-m]').forEach(c=>{if(!c.checked)off[c.dataset.m]=true});
+ if(off['tab.day']&&off['tab.lib']&&off['tab.games']&&off['tab.world'])delete off['tab.lib'];
+ S.off=off;readHomeAdmin();save();renderVol();renderPlayer();applyMods();$('pStars').textContent='+10 Teststerne';$('parents').classList.remove('on')};
+
+/* ---------- Start ---------- */
+$('tabDay').onclick=()=>{renderDay();show('vDay')};$('tabLib').onclick=()=>{renderLib();show('vLib')};$('tabGames').onclick=()=>{renderGames();show('vGames')};$('tabWorld').onclick=()=>{renderWorld();show('vWorld')};
+if(window.claude&&typeof window.claude.use==='function'){
+ window.claude.use('sample').then(x=>{SAMPLE=x;aiState();renderWorld()}).catch(()=>{});
+ window.claude.use('dictation').then(x=>{DICT=x;if(x){initDict();if($('askMic'))$('askMic').hidden=false}}).catch(()=>{});
+ window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
+$('rPlay').innerHTML=ICON.play;
+clk();renderVol();applyMods();
+window.__kb={S:()=>S}; // für Tests und Fehlersuche
+fetch('api/info').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null).then(j=>{if(j&&j.kinderbox)boxInit(j)}).catch(()=>{});
+}
+</script>
+</body>
+</html>

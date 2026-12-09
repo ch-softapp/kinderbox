@@ -1,0 +1,13 @@
+[Unit]
+Description=Spotify Connect (go-librespot) für die Kinderbox
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+User=kinderbox
+ExecStart=/usr/local/bin/go-librespot --config_dir /var/lib/kinderbox/go-librespot
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

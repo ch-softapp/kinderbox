@@ -1,0 +1,15 @@
+# go-librespot: macht die Kinderbox in der Spotify-App als Lautsprecher sichtbar.
+# Einmal in der Spotify-App (gleiches WLAN, Premium) das Gerät „Kinderbox“ auswählen – danach merkt sich die Box die Anmeldung.
+device_name: Kinderbox
+device_type: speaker
+audio_device: default
+initial_volume: 100
+zeroconf_enabled: true
+credentials:
+  type: zeroconf
+  zeroconf:
+    persist_credentials: true
+server:
+  enabled: true
+  address: 127.0.0.1
+  port: 3678

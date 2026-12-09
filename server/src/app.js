@@ -1,0 +1,239 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { WebSocketServer } from 'ws';
+import { JsonStore, mergeState } from './store.js';
+import { Library } from './library.js';
+import { Player, MpvEngine, SpotifyEngine } from './player.js';
+import { AI, TTS, STT, HomeAssistant, Hardware } from './services.js';
+import { readBody, readJson, run } from './util.js';
+
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm' };
+const AUDIO_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'video/webm': '.webm' };
+const SPELLS = ['kreis', 'hoch', 'runter', 'schuetteln', 'stoss'];
+
+export function createApp(cfg, deps = {}) {
+  const dataDir = cfg.dataDir;
+  for (const d of ['rec', 'family', 'files']) fs.mkdirSync(path.join(dataDir, 'media', d), { recursive: true });
+  const stateStore = deps.stateStore || new JsonStore(path.join(dataDir, 'state.json'), { pin: '0000' });
+  const libStore = deps.libStore || new JsonStore(path.join(dataDir, 'library.json'), { items: [], pos: {} });
+  const recStore = deps.recStore || new JsonStore(path.join(dataDir, 'recordings.json'), { rec: [], family: [] });
+  if (!stateStore.data.pin) stateStore.data.pin = '0000';
+  const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch });
+  const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
+  const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });
+  const player = new Player({ library, store: libStore, mpv, spotify });
+  const ai = deps.ai || new AI(cfg.ai, deps.fetch);
+  const tts = deps.tts || new TTS(cfg.tts, dataDir);
+  const stt = deps.stt || new STT(cfg.stt, dataDir);
+  const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
+  const hw = deps.hw || new Hardware(cfg);
+
+  // ---- Sitzungen für den Elternbereich ----
+  const sessions = new Map(); // token -> Ablauf
+  let fails = 0, lockUntil = 0;
+  const cookieToken = req => (String(req.headers.cookie || '').match(/(?:^|;\s*)kb_session=([a-f0-9]{48})/) || [])[1];
+  const authed = req => { const t = cookieToken(req); const exp = t && sessions.get(t); return !!exp && exp > Date.now(); };
+
+  // ---- WebSocket ----
+  const server = http.createServer((req, res) => handle(req, res).catch(e => send(res, e.status || 500, { error: e.message || 'Fehler' })));
+  const wss = new WebSocketServer({ noServer: true });
+  server.on('upgrade', (req, sock, head) => {
+    if (new URL(req.url, 'http://x').pathname !== '/ws') { sock.destroy(); return; }
+    wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req));
+  });
+  const broadcast = msg => { const s = JSON.stringify(msg); for (const c of wss.clients) if (c.readyState === 1) c.send(s); };
+  let lastStatus = null;
+  player.on('status', st => { lastStatus = st; broadcast(st); });
+  hw.watchButtons(key => broadcast({ type: 'key', key }));
+
+  const publicState = () => { const { pin, ...rest } = stateStore.data; return rest; };
+  const publicRec = list => list.map(r => ({ id: r.id, t: r.title, fx: r.fx || 1, url: `media/${r.dir}/${r.file}`, added: r.added }));
+
+  function send(res, code, body, headers = {}) {
+    if (res.headersSent) return;
+    const isBuf = Buffer.isBuffer(body) || typeof body === 'string';
+    res.writeHead(code, { 'content-type': isBuf ? 'text/plain; charset=utf-8' : 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers });
+    res.end(isBuf ? body : JSON.stringify(body));
+  }
+  function sendFile(req, res, file, cache = 'no-cache') {
+    let st; try { st = fs.statSync(file); } catch { return send(res, 404, { error: 'Nicht gefunden' }); }
+    const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
+    const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    if (range) {
+      const start = range[1] ? Number(range[1]) : 0, end = range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${start}-${end}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1 });
+      fs.createReadStream(file, { start, end }).pipe(res); return;
+    }
+    res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'cache-control': cache });
+    fs.createReadStream(file).pipe(res);
+  }
+  const need = (req, ok) => { if (!ok) throw Object.assign(new Error('Bitte zuerst mit der PIN anmelden'), { status: 401 }); };
+  const tokenOk = (req, given, expected) => authed(req) || (!!expected && typeof given === 'string' && given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected)));
+
+  async function saveUpload(req, sub, url) {
+    const type = String(req.headers['content-type'] || '').split(';')[0].trim();
+    const ext = AUDIO_EXT[type]; if (!ext) throw Object.assign(new Error('Nur Audiodateien'), { status: 415 });
+    const buf = await readBody(req, 200e6);
+    if (!buf.length) throw Object.assign(new Error('Leere Datei'), { status: 400 });
+    const file = crypto.randomBytes(8).toString('hex') + ext;
+    fs.writeFileSync(path.join(dataDir, 'media', sub, file), buf);
+    return { file, title: String(url.searchParams.get('title') || url.searchParams.get('name') || '').slice(0, 80) };
+  }
+
+  async function handle(req, res) {
+    const url = new URL(req.url, 'http://box');
+    const p = url.pathname, m = req.method;
+
+    // ---- Seiten ----
+    if (m === 'GET' && (p === '/' || p === '/index.html')) return sendFile(req, res, cfg.uiFile);
+    if (m === 'GET' && (p === '/eltern' || p === '/eltern/')) return sendFile(req, res, cfg.elternFile);
+    if (m === 'GET' && p.startsWith('/media/')) {
+      const parts = p.split('/').filter(Boolean); // media, sub, file
+      if (parts.length !== 3 || !['covers', 'rec', 'family', 'files'].includes(parts[1]) || !/^[\w.-]+$/.test(parts[2])) return send(res, 404, { error: 'Nicht gefunden' });
+      const base = parts[1] === 'covers' ? path.join(dataDir, 'covers') : path.join(dataDir, 'media', parts[1]);
+      return sendFile(req, res, path.join(base, parts[2]), 'max-age=86400');
+    }
+    if (!p.startsWith('/api/')) return send(res, 404, { error: 'Nicht gefunden' });
+
+    // ---- Allgemein ----
+    if (m === 'GET' && p === '/api/info') return send(res, 200, { kinderbox: true, version: 1, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
+    if (m === 'POST' && p === '/api/auth') {
+      if (Date.now() < lockUntil) return send(res, 429, { error: 'Zu viele Versuche', wait: Math.ceil((lockUntil - Date.now()) / 1000) });
+      const { pin } = await readJson(req);
+      if (String(pin) !== String(stateStore.data.pin)) { fails++; if (fails >= 3) lockUntil = Date.now() + 60000 * Math.min(10, fails - 2); return send(res, 403, { error: 'Falsche PIN' }); }
+      fails = 0; const t = crypto.randomBytes(24).toString('hex'); sessions.set(t, Date.now() + 30 * 864e5);
+      return send(res, 200, { ok: true }, { 'set-cookie': `kb_session=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${30 * 86400}` });
+    }
+    if (m === 'POST' && p === '/api/logout') { sessions.delete(cookieToken(req)); return send(res, 200, { ok: true }, { 'set-cookie': 'kb_session=; Path=/; Max-Age=0' }); }
+    if (m === 'POST' && p === '/api/pin') {
+      need(req, authed(req)); const { pin } = await readJson(req);
+      if (!/^\d{4}$/.test(String(pin))) return send(res, 400, { error: 'Die PIN muss aus 4 Ziffern bestehen' });
+      stateStore.data.pin = String(pin); stateStore.save(); return send(res, 200, { ok: true });
+    }
+
+    // ---- Zustand der Kinder-Oberfläche ----
+    if (m === 'GET' && p === '/api/state') return send(res, 200, publicState());
+    if (m === 'PUT' && p === '/api/state') {
+      const { state, from, replace } = await readJson(req, 4e6);
+      if (!state || typeof state !== 'object') return send(res, 400, { error: 'state fehlt' });
+      if (from === 'eltern') need(req, authed(req));
+      stateStore.data = mergeState(stateStore.data, state);
+      stateStore.save();
+      broadcast({ type: 'state', from: from || 'kind', state: from === 'eltern' ? state : undefined });
+      if (state.vol != null || state.max != null) hw.setVolume(stateStore.data.vol ?? 5, stateStore.data.max ?? 10);
+      return send(res, 200, { ok: true });
+    }
+
+    // ---- Bibliothek ----
+    if (m === 'GET' && p === '/api/library') return send(res, 200, { items: library.publicList(), pos: libStore.data.pos || {} });
+    if (m === 'POST' && p === '/api/library') {
+      need(req, authed(req)); const { url: link, title } = await readJson(req);
+      const added = await library.add(link, { title }); broadcast({ type: 'library' });
+      return send(res, 200, { added: added.map(a => ({ id: a.id, t: a.title })) });
+    }
+    if (m === 'POST' && p === '/api/library/upload') {
+      need(req, authed(req)); const { file, title } = await saveUpload(req, 'files', url);
+      const it = library.addFile({ title: title || 'Hörspiel', file: path.join(dataDir, 'media', 'files', file) }); broadcast({ type: 'library' });
+      return send(res, 200, { id: it.id });
+    }
+    let mm;
+    if ((mm = p.match(/^\/api\/library\/([a-f0-9]{10})(\/move)?$/))) {
+      need(req, authed(req));
+      if (m === 'DELETE') { if (player.cur?.id === mm[1]) { await player.pause().catch(() => {}); player.cur = null; } library.remove(mm[1]); broadcast({ type: 'library' }); return send(res, 200, { ok: true }); }
+      if (m === 'PATCH') { const it = library.update(mm[1], await readJson(req)); broadcast({ type: 'library' }); return send(res, it ? 200 : 404, it ? { ok: true } : { error: 'Nicht gefunden' }); }
+      if (m === 'POST' && mm[2]) { const { dir } = await readJson(req); library.move(mm[1], dir); broadcast({ type: 'library' }); return send(res, 200, { ok: true }); }
+    }
+    if (m === 'GET' && p === '/api/search') { need(req, authed(req)); const q = String(url.searchParams.get('q') || '').slice(0, 100); if (!q) return send(res, 400, { error: 'Suchbegriff fehlt' }); return send(res, 200, { results: await library.search(q) }); }
+    if (m === 'POST' && p === '/api/share') {
+      const body = await readJson(req);
+      if (!tokenOk(req, body.token, cfg.shareToken)) return send(res, 403, { error: 'Falscher Token' });
+      const link = String(body.url || body.text || '').match(/https?:\/\/\S+/)?.[0];
+      const added = await library.add(link || '');
+      broadcast({ type: 'share' }); broadcast({ type: 'library' });
+      return send(res, 200, { ok: true, added: added.map(a => a.title) });
+    }
+
+    // ---- Wiedergabe ----
+    if (p === '/api/player') {
+      if (m === 'GET') return send(res, 200, lastStatus || { type: 'player', playing: false });
+      if (m === 'POST') {
+        const b = await readJson(req);
+        if (b.cmd === 'play') await player.play(String(b.id), b.chapter, b.pos);
+        else if (b.cmd === 'pause') await player.pause();
+        else if (b.cmd === 'resume') await player.resume();
+        else if (b.cmd === 'chapter') await player.chapter(Number(b.chapter) || 0);
+        else if (b.cmd === 'seek') await player.seek(Number(b.pos) || 0);
+        else return send(res, 400, { error: 'Unbekannter Befehl' });
+        return send(res, 200, { ok: true });
+      }
+    }
+    if (m === 'POST' && p === '/api/volume') {
+      const { vol, max } = await readJson(req);
+      const capped = Math.min(Number(vol), Number(max ?? stateStore.data.max ?? 10));
+      stateStore.data.vol = capped; if (max != null) { need(req, authed(req)); stateStore.data.max = Number(max); }
+      stateStore.save(); const pct = await hw.setVolume(capped, stateStore.data.max ?? 10);
+      broadcast({ type: 'state', from: 'volume', state: { vol: capped, max: stateStore.data.max } });
+      return send(res, 200, { ok: true, vol: capped, pct });
+    }
+
+    // ---- KI, Sprache, Haus ----
+    if (m === 'POST' && p === '/api/ai') { const { prompt } = await readJson(req, 1e5); return send(res, 200, { text: await ai.text(String(prompt || '')) }); }
+    if (m === 'GET' && p === '/api/tts') {
+      const f = await tts.file(url.searchParams.get('text') || '', url.searchParams.get('voice') || 'erzaehler');
+      return sendFile(req, res, f, 'max-age=604800');
+    }
+    if (m === 'POST' && p === '/api/stt') { const buf = await readBody(req, 20e6); return send(res, 200, { text: await stt.text(buf) }); }
+    if (m === 'POST' && p === '/api/light') { await ha.light(await readJson(req)); return send(res, 200, { ok: true }); }
+    if (m === 'POST' && p === '/api/wand') {
+      const { spell, token } = await readJson(req);
+      if (!tokenOk(req, token, cfg.wandToken)) return send(res, 403, { error: 'Falscher Token' });
+      if (!SPELLS.includes(spell)) return send(res, 400, { error: 'Unbekannter Zauber' });
+      broadcast({ type: 'wand', spell }); return send(res, 200, { ok: true });
+    }
+    if (m === 'POST' && p === '/api/event') {
+      const b = await readJson(req);
+      if (!tokenOk(req, b.token, cfg.shareToken)) return send(res, 403, { error: 'Falscher Token' });
+      if (b.type === 'announce') broadcast({ type: 'announce', text: String(b.text || 'Durchsage').slice(0, 200) });
+      else if (b.type === 'bell') broadcast({ type: 'bell' });
+      else return send(res, 400, { error: 'Unbekanntes Ereignis' });
+      return send(res, 200, { ok: true });
+    }
+
+    // ---- Aufnahmen ----
+    for (const [route, key, dir, guard] of [['/api/rec', 'rec', 'rec', false], ['/api/family', 'family', 'family', true]]) {
+      if (p === route && m === 'GET') return send(res, 200, { items: publicRec(recStore.data[key]) });
+      if (p === route && m === 'POST') {
+        if (guard) need(req, authed(req));
+        const { file, title } = await saveUpload(req, dir, url);
+        const r = { id: crypto.randomBytes(5).toString('hex'), title: title || (key === 'family' ? 'Oma liest vor' : 'Meine Geschichte'), fx: Number(url.searchParams.get('fx')) || 1, dir, file, added: Date.now() };
+        recStore.data[key].push(r); recStore.save(); broadcast({ type: key }); return send(res, 200, { id: r.id });
+      }
+      if ((mm = p.match(new RegExp('^' + route + '/([a-f0-9]{10})$'))) && m === 'DELETE') {
+        need(req, authed(req)); const i = recStore.data[key].findIndex(r => r.id === mm[1]);
+        if (i >= 0) { const [r] = recStore.data[key].splice(i, 1); fs.rm(path.join(dataDir, 'media', dir, r.file), () => {}); recStore.save(); broadcast({ type: key }); }
+        return send(res, 200, { ok: true });
+      }
+    }
+
+    // ---- System (nur Eltern) ----
+    if (m === 'GET' && p === '/api/system') {
+      need(req, authed(req));
+      const out = { ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, shareToken: cfg.shareToken ? true : false, spotify: null, ytdlp: null };
+      try { const s = await spotify.poll(); out.spotify = { ok: true, user: s?.username || '', device: s?.device_name || '' }; } catch { out.spotify = { ok: false }; }
+      try { out.ytdlp = (await run(cfg.ytdlp.bin, ['--version'], { timeout: 10000 })).trim(); } catch { out.ytdlp = ''; }
+      return send(res, 200, out);
+    }
+    if (m === 'POST' && p === '/api/system/update-ytdlp') { need(req, authed(req)); const o = await run(cfg.ytdlp.bin, ['-U'], { timeout: 180000 }).catch(e => e.message); return send(res, 200, { output: String(o).slice(-800) }); }
+    if (m === 'GET' && p === '/api/share-info') { need(req, authed(req)); return send(res, 200, { token: cfg.shareToken || '', url: `http://${req.headers.host}/api/share` }); }
+
+    return send(res, 404, { error: 'Unbekannter Pfad' });
+  }
+
+  return {
+    server, wss, player, library, stateStore, libStore, recStore, broadcast,
+    async start() { await mpv.start?.().catch(e => console.error('mpv:', e.message)); await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
+    async stop() { clearInterval(player.timer); hw.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); await new Promise(r => server.close(r)); }
+  };
+}

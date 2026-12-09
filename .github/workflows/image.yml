@@ -1,0 +1,49 @@
+name: Raspberry-Pi-Image
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Quelltext für das Abbild packen
+        run: tar --exclude=.git --exclude=node_modules --exclude=image -czf image/stage-kinderbox/00-kinderbox/files/kinderbox.tar.gz .
+      - name: Abbild bauen (pi-gen)
+        id: build
+        uses: usimd/pi-gen-action@v2
+        with:
+          image-name: kinderbox
+          release: trixie
+          pi-gen-version: arm64
+          stage-list: stage0 stage1 stage2 ./image/stage-kinderbox
+          hostname: kinderbox
+          username: eltern
+          password: ${{ secrets.PI_PASSWORD || 'kinderbox' }}
+          enable-ssh: 1
+          locale: de_DE.UTF-8
+          timezone: Europe/Berlin
+          keyboard-layout: German
+          wpa-country: DE
+          compression: xz
+          increase-runner-disk-size: true
+          verbose-output: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kinderbox-image
+          path: ${{ steps.build.outputs.image-path }}
+          retention-days: 14
+      - name: Release anlegen
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.build.outputs.image-path }}
+          body: |
+            Fertiges SD-Karten-Abbild für die Kinderbox (Raspberry Pi 3/4/5, 64 bit).
+            Mit dem Raspberry Pi Imager („Eigenes Image verwenden“) auf eine SD-Karte schreiben. Anleitung: README.

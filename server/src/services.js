@@ -1,0 +1,127 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
+import { run, fill } from './util.js';
+
+/** KI über die Anthropic-API. Der Schlüssel bleibt auf der Box. */
+export class AI {
+  constructor(cfg, fetchImpl = fetch) { this.cfg = cfg; this.fetch = fetchImpl; this.calls = []; }
+  get enabled() { return !!this.cfg.apiKey; }
+  async text(prompt) {
+    if (!this.enabled) throw Object.assign(new Error('Kein KI-Schlüssel eingerichtet'), { status: 501 });
+    const now = Date.now(); this.calls = this.calls.filter(t => now - t < 3600e3);
+    if (this.calls.length >= (this.cfg.perHour || 60)) throw Object.assign(new Error('Zu viele KI-Anfragen in dieser Stunde'), { status: 429 });
+    this.calls.push(now);
+    const r = await this.fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': this.cfg.apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: this.cfg.model, max_tokens: this.cfg.maxTokens || 4000, messages: [{ role: 'user', content: String(prompt).slice(0, 20000) }] })
+    });
+    if (!r.ok) throw Object.assign(new Error('KI-Fehler ' + r.status), { status: 502 });
+    const j = await r.json();
+    return (j.content || []).filter(c => c.type === 'text').map(c => c.text).join('');
+  }
+}
+
+/** Sprachausgabe mit Piper (oder espeak-ng als Ersatz), Ergebnisse werden zwischengespeichert. */
+export class TTS {
+  constructor(cfg, dataDir) {
+    this.cfg = cfg; this.dir = path.join(dataDir, 'tts-cache'); fs.mkdirSync(this.dir, { recursive: true });
+    this.queue = Promise.resolve();
+  }
+  get enabled() { return !!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length); }
+  modelFor(voice) { const v = this.cfg.voices || {}; return v[voice] || v.erzaehler; }
+  file(text, voice = 'erzaehler') {
+    text = String(text).replace(/\s+/g, ' ').trim().slice(0, 1500);
+    if (!text) throw Object.assign(new Error('Kein Text'), { status: 400 });
+    const key = crypto.createHash('sha1').update(voice + '|' + text).digest('hex');
+    const out = path.join(this.dir, key + '.wav');
+    if (fs.existsSync(out)) return Promise.resolve(out);
+    // nacheinander erzeugen, damit der Pi nicht überlastet
+    const job = this.queue.then(() => this.make(text, voice, out));
+    this.queue = job.catch(() => {});
+    return job;
+  }
+  async make(text, voice, out) {
+    if (fs.existsSync(out)) return out;
+    const model = this.modelFor(voice);
+    const tmp = out + '.tmp.wav';
+    try {
+      if (this.cfg.cmd?.length && model && fs.existsSync(model)) await run(this.cfg.cmd[0], fill(this.cfg.cmd.slice(1), { model, out: tmp }), { input: text, timeout: 120000 });
+      else throw new Error('Piper-Stimme fehlt');
+    } catch (e) {
+      if (!this.cfg.fallbackCmd?.length) throw e;
+      await run(this.cfg.fallbackCmd[0], fill(this.cfg.fallbackCmd.slice(1), { out: tmp, lang: voice === 'en' ? 'en' : 'de' }), { input: text, timeout: 60000 });
+    }
+    fs.renameSync(tmp, out);
+    this.prune();
+    return out;
+  }
+  prune() {
+    try {
+      const files = fs.readdirSync(this.dir).map(f => ({ f, t: fs.statSync(path.join(this.dir, f)).mtimeMs })).sort((a, b) => b.t - a.t);
+      for (const x of files.slice(800)) fs.rmSync(path.join(this.dir, x.f));
+    } catch {}
+  }
+}
+
+/** Spracherkennung (optional, z. B. whisper.cpp). */
+export class STT {
+  constructor(cfg, dataDir) { this.cfg = cfg; this.dir = path.join(dataDir, 'stt'); fs.mkdirSync(this.dir, { recursive: true }); }
+  get enabled() { return !!this.cfg.cmd?.length; }
+  async text(buf) {
+    if (!this.enabled) throw Object.assign(new Error('Keine Spracherkennung eingerichtet'), { status: 501 });
+    const src = path.join(this.dir, crypto.randomBytes(6).toString('hex'));
+    fs.writeFileSync(src + '.webm', buf);
+    try {
+      await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src + '.webm', '-ar', '16000', '-ac', '1', src + '.wav'], { timeout: 30000 });
+      const out = await run(this.cfg.cmd[0], fill(this.cfg.cmd.slice(1), { in: src + '.wav' }), { timeout: 90000 });
+      return out.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, ' ').trim();
+    } finally { for (const e of ['.webm', '.wav']) fs.rm(src + e, () => {}); }
+  }
+}
+
+/** Home Assistant: Licht im Kinderzimmer. */
+export class HomeAssistant {
+  constructor(cfg, fetchImpl = fetch) { this.cfg = cfg; this.fetch = fetchImpl; }
+  get enabled() { return !!(this.cfg.url && this.cfg.token && this.cfg.light); }
+  async light({ on, brightness, color }) {
+    if (!this.enabled) throw Object.assign(new Error('Home Assistant nicht eingerichtet'), { status: 501 });
+    const svc = on ? 'turn_on' : 'turn_off';
+    const body = { entity_id: this.cfg.light };
+    if (on) {
+      if (brightness != null) body.brightness_pct = Math.max(1, Math.min(100, Math.round(brightness)));
+      const m = /^#([0-9a-f]{6})$/i.exec(color || '');
+      if (m) body.rgb_color = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16));
+    }
+    const r = await this.fetch(this.cfg.url.replace(/\/$/, '') + '/api/services/light/' + svc, { method: 'POST', headers: { authorization: 'Bearer ' + this.cfg.token, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw Object.assign(new Error('Home Assistant: ' + r.status), { status: 502 });
+  }
+}
+
+/** Systemlautstärke und Tasten an der Kiste. */
+export class Hardware {
+  constructor(cfg) { this.cfg = cfg; this.procs = []; }
+  async setVolume(vol, max) {
+    const v = Math.max(0, Math.min(Number(max ?? 10), Number(vol)));
+    // Kinder-Skala 0–10 auf 0–100 % abbilden, leicht logarithmisch
+    const pct = v <= 0 ? 0 : Math.round(30 + v * 7);
+    if (!this.cfg.volume?.cmd?.length) return pct;
+    await run(this.cfg.volume.cmd[0], fill(this.cfg.volume.cmd.slice(1), { pct }), { timeout: 5000 }).catch(() => {});
+    return pct;
+  }
+  watchButtons(onKey) {
+    const g = this.cfg.gpio; if (!g || !g.chip) return;
+    const map = { [g.up]: 'up', [g.down]: 'down', [g.home]: 'home' };
+    const lines = Object.keys(map).filter(x => x !== 'undefined' && x !== 'null');
+    if (!lines.length) return;
+    let p;
+    try { p = spawn('gpiomon', ['--bias=pull-up', '--edges=falling', '--debounce-period=60ms', '--format=%o', '-c', g.chip, ...lines], { stdio: ['ignore', 'pipe', 'ignore'] }); }
+    catch { return; }
+    p.on('error', () => {});
+    p.stdout.on('data', d => { for (const l of String(d).split('\n')) { const k = map[l.trim()]; if (k) onKey(k); } });
+    this.procs.push(p);
+  }
+  stop() { for (const p of this.procs) p.kill(); }
+}
