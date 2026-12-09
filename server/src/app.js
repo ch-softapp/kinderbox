@@ -29,6 +29,21 @@ export function createApp(cfg, deps = {}) {
   const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
   const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });
   const player = new Player({ library, store: libStore, mpv, spotify });
+  // Schlüssel aus dem Eltern-Menü (überschreiben die Werte aus config.json)
+  const keysFile = path.join(dataDir, 'keys.json');
+  let keys = {}; try { keys = JSON.parse(fs.readFileSync(keysFile, 'utf8')) || {}; } catch {}
+  cfg.tts.azure = cfg.tts.azure || {}; cfg.update = cfg.update || {};
+  const base = { azure: cfg.tts.azure.key || '', region: cfg.tts.azure.region || 'westeurope', ai: cfg.ai.apiKey || '', openai: cfg.stt.openaiKey || '', github: cfg.update.token || '' };
+  const applyKeys = () => {
+    cfg.tts.azure.key = keys.azure || base.azure; cfg.tts.azure.region = keys.region || base.region;
+    cfg.ai.apiKey = keys.ai || base.ai; cfg.stt.openaiKey = keys.openai || base.openai; cfg.update.token = keys.github || base.github;
+  };
+  applyKeys();
+  const keyInfo = () => Object.fromEntries(['azure', 'ai', 'openai', 'github'].map(k => {
+    const v = keys[k] || base[k];
+    return [k, { set: !!v, hint: v ? '…' + v.slice(-4) : '', src: keys[k] ? 'eltern' : base[k] ? 'config' : '' }];
+  }).concat([['region', keys.region || base.region]]));
+  const saveKeys = () => { const tmp = keysFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(keys), { mode: 0o600 }); fs.renameSync(tmp, keysFile); applyKeys(); };
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
   const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
   const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch);
@@ -237,6 +252,40 @@ export function createApp(cfg, deps = {}) {
     if (m === 'GET' && p === '/api/tts') {
       const f = await tts.file(url.searchParams.get('text') || '', url.searchParams.get('voice') || 'erzaehler');
       return sendFile(req, res, f, 'max-age=604800');
+    }
+    if (p === '/api/keys' && m === 'GET') { need(req, authed(req)); return send(res, 200, keyInfo()); }
+    if (p === '/api/keys' && m === 'PUT') {
+      need(req, authed(req)); const b = await readJson(req, 1e4);
+      for (const k of ['azure', 'ai', 'openai', 'github']) {
+        if (b[k] === undefined) continue;
+        const v = String(b[k] || '').trim();
+        if (v && !/^[\w\-.:]{8,300}$/.test(v)) return send(res, 400, { error: 'Der Schlüssel enthält ungültige Zeichen. Bitte nur den Schlüssel selbst einfügen.' });
+        if (v) keys[k] = v; else delete keys[k];
+      }
+      if (b.region !== undefined) { const r = String(b.region || '').trim().toLowerCase(); if (r && !/^[a-z0-9]{3,40}$/.test(r)) return send(res, 400, { error: 'Unbekannte Region.' }); if (r) keys.region = r; else delete keys.region; }
+      saveKeys(); broadcast({ type: 'keys' }); return send(res, 200, keyInfo());
+    }
+    if (p === '/api/keys/test' && m === 'POST') {
+      need(req, authed(req)); const { which } = await readJson(req, 1e3); const f = deps.fetch || fetch;
+      try {
+        if (which === 'azure') {
+          if (!cfg.tts.azure.key) return send(res, 200, { ok: false, msg: 'Noch kein Schlüssel eingetragen.' });
+          const r = await f(`https://${cfg.tts.azure.region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': cfg.tts.azure.key, 'content-length': '0' } });
+          return send(res, 200, r.ok ? { ok: true, msg: 'Schlüssel funktioniert. Die Box spricht jetzt mit den natürlichen Stimmen.' } : { ok: false, msg: r.status === 401 ? 'Schlüssel oder Region passt nicht (Fehler 401). Prüfe, ob die Region zur Ressource gehört.' : 'Azure antwortet mit Fehler ' + r.status + '.' });
+        }
+        if (which === 'ai') {
+          if (!cfg.ai.apiKey) return send(res, 200, { ok: false, msg: 'Noch kein Schlüssel eingetragen.' });
+          await ai.text('Antworte nur mit dem Wort: OK');
+          return send(res, 200, { ok: true, msg: 'Schlüssel funktioniert. Geschichten, Serie und Antworten kommen jetzt von der KI.' });
+        }
+        if (which === 'openai') {
+          if (!cfg.stt.openaiKey) return send(res, 200, { ok: false, msg: 'Noch kein Schlüssel eingetragen.' });
+          const r = await f('https://api.openai.com/v1/models', { headers: { authorization: 'Bearer ' + cfg.stt.openaiKey } });
+          return send(res, 200, r.ok ? { ok: true, msg: 'Schlüssel funktioniert. Die Box versteht jetzt gesprochene Fragen.' } : { ok: false, msg: 'OpenAI antwortet mit Fehler ' + r.status + '.' });
+        }
+        if (which === 'github') { const r = await updater.check(); return send(res, 200, r && !r.error ? { ok: true, msg: 'Zugriff auf GitHub klappt.' } : { ok: false, msg: (r && r.error) || 'GitHub antwortet nicht.' }); }
+        return send(res, 400, { error: 'unbekannt' });
+      } catch (e) { return send(res, 200, { ok: false, msg: /fetch failed|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT/.test(e.message + (e.cause?.code || '')) ? 'Die Box kommt gerade nicht ins Internet. Der Schlüssel ist gespeichert und wird benutzt, sobald sie wieder online ist.' : 'Fehler: ' + e.message }); }
     }
     if (m === 'GET' && p === '/api/voices') return send(res, 200, { azure: tts.azure, voices: AZURE_VOICES, defaults: AZURE_DEFAULT, chosen: stateStore.data.boxVoices || {} });
     if (m === 'POST' && p === '/api/stt') { const buf = await readBody(req, 20e6); return send(res, 200, { text: await stt.text(buf) }); }

@@ -22,7 +22,7 @@ export class Updater {
 
   async check() {
     const r = await this.fetch(`https://api.github.com/repos/${this.cfg.repo}/commits/${encodeURIComponent(this.cfg.branch)}`, { headers: this.headers() });
-    if (r.status === 404) throw Object.assign(new Error('Repository nicht gefunden – bei einem privaten Repository in der Konfiguration unter update.token einen Lesezugriff-Token eintragen.'), { status: 502 });
+    if (r.status === 404) throw Object.assign(new Error('Repository nicht gefunden – bei einem privaten Repository auf der Eltern-Seite unter System → Schlüssel einen GitHub-Token eintragen.'), { status: 502 });
     if (!r.ok) throw Object.assign(new Error('GitHub antwortet nicht (' + r.status + ')'), { status: 502 });
     const j = await r.json();
     this.lastCheck = { sha: j.sha, short: j.sha.slice(0, 7), message: String(j.commit?.message || '').split('\n')[0], date: j.commit?.committer?.date || '', available: j.sha !== this.current, checked: Date.now() };

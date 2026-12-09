@@ -92,10 +92,13 @@ Nach Änderungen: `sudo systemctl restart kinderbox`.
 
 Die eingebaute Piper-Stimme läuft ohne Internet, klingt aber eher technisch. Viel schöner klingen die Azure-Stimmen von Microsoft – bis 500.000 Zeichen im Monat kostenlos, und jeder Satz wird nur einmal erzeugt und dann auf der Box gespeichert.
 
-1. Auf portal.azure.com einen kostenlosen Account anlegen und eine Ressource **„Speech service“** erstellen (Tarif *Free F0*, Region z. B. *West Europe*).
-2. Unter *Schlüssel und Endpunkt* den Schlüssel kopieren.
-3. In `/etc/kinderbox/config.json` eintragen: `"tts": { "azure": { "key": "…", "region": "westeurope" } }` und `sudo systemctl restart kinderbox`.
-4. Auf der Eltern-Seite unter *KI → Stimmen der Box* jede Stimme mit ▶ anhören und auswählen.
+Den Schlüssel trägst du auf der Eltern-Seite ein: **KI → Schlüssel für Stimme und KI → Natürliche Stimme**. Dort steht die Anleitung Schritt für Schritt, und mit **Testen** siehst du sofort, ob alles passt. Ein Neustart ist nicht nötig.
+Genauso trägst du dort den KI-Schlüssel (Anthropic) und optional den für die Spracherkennung (OpenAI) ein, den GitHub-Token für Updates unter **System**.
+
+Kurz: portal.azure.com → *Ressource erstellen* → „Speech-Dienst“ (direkt, nicht über Microsoft Foundry) → Region *West Europe*, Tarif *Free F0* → *Schlüssel und Endpunkt* → Schlüssel 1 kopieren.
+Danach unter *KI → Stimmen der Box* jede Stimme mit ▶ anhören und auswählen.
+
+Die Schlüssel liegen nur auf der Box (`/var/lib/kinderbox/keys.json`, nur für den Dienst lesbar) und werden nie wieder angezeigt. Werte in `config.json` gelten weiterhin, die Eingabe auf der Eltern-Seite hat Vorrang.
 
 Ohne Internet spricht die Box automatisch mit Piper weiter. Eine Roboterstimme (espeak-ng) gibt es nur noch, wenn du sie ausdrücklich einträgst.
 
@@ -106,7 +109,7 @@ Sie lädt dazu den Stand des Zweigs `release` von GitHub, installiert ihn neben 
 
 Weil das Repository privat ist, braucht die Box einen Token mit Lesezugriff:
 GitHub → *Settings → Developer settings → Fine-grained tokens* → nur dieses Repository, Berechtigung *Contents: Read-only*.
-Den Token in `/etc/kinderbox/config.json` unter `"update": { "token": "…" }` eintragen.
+Den Token auf der Eltern-Seite unter *System → Schlüssel für Updates* eintragen.
 
 Neue Versionen veröffentlichst du, indem du `main` auf `release` schiebst (`git push origin main:release`). Dabei entsteht auch automatisch ein neues SD-Karten-Abbild.
 

@@ -1398,6 +1398,7 @@ var boxSock=null;
 function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}boxSock=ws;
  ws.onopen=()=>{fetch('api/info').then(r=>r.json()).then(j=>{if(BOX&&j.version&&BOX.version&&j.version!==BOX.version)location.reload()}).catch(()=>{})};
  ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}
+  if(e.type==='keys'){fetch('api/info').then(r=>r.json()).then(j=>{Object.assign(BOX,j);try{aiState()}catch(x){}}).catch(()=>{});return}
   if(e.type==='duo')duoMsg(e);else if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
   else if(e.type==='state'){if(e.from==='eltern')boxReloadState();else if(e.from==='volume'&&e.state){S.vol=e.state.vol;S.max=e.state.max;renderVol()}}
   else boxEvent(e)};

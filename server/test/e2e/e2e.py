@@ -24,6 +24,18 @@ async def main():
             await el.fill('#addUrl', 'https://youtu.be/dQw4w9WgXcQ'); await el.click('#addBtn')
             await el.wait_for_function("document.querySelectorAll('#lib .item').length===2"); ok.append('YouTube-Link angelegt')
             await el.screenshot(path='/tmp/e2e_eltern.png', full_page=True)
+            await el.click('[data-t=ki]'); await el.wait_for_selector('#keyList [data-k=azure] details[open]')
+            await el.fill('#k_azure', 'abcdefgh12345678'); await el.select_option('#k_region', 'germanywestcentral')
+            await el.click('#keyList [data-k=azure] [data-a=save]')
+            await el.wait_for_function("document.querySelector('#keyList [data-k=azure] .kst').textContent.includes('5678')")
+            await el.wait_for_function("document.querySelector('#keyList [data-k=azure] .kres').textContent.length>3")
+            await el.screenshot(path='/tmp/e2e_keys.png', full_page=True)
+            r = json.loads(urllib.request.urlopen(B + '/api/info').read()); assert r['tts']
+            ok.append('Azure-Schlüssel im Eltern-Menü eingetragen: ' + await el.text_content('#keyList [data-k=azure] .kres'))
+            el.once('dialog', lambda d: asyncio.ensure_future(d.accept()))
+            await el.click('#keyList [data-k=azure] [data-a=del]')
+            await el.wait_for_function("document.querySelector('#keyList [data-k=azure] .kst').textContent.includes('nicht')")
+            await el.click('[data-t=lib]')
             # --- Kinder-Oberfläche ---
             k = await b.new_page(viewport={'width': 800, 'height': 480})
             k.on('pageerror', lambda e: errs.append('KIND ' + str(e)))

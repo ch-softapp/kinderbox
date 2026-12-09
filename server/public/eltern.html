@@ -36,6 +36,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .msg.on{display:block}
 #login{max-width:340px;margin:12vh auto;text-align:center}
 code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.key{border-top:1px solid var(--line);padding:12px 0}.key:first-of-type{border-top:0}.key h3{margin:0 0 4px;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.kst{font-size:12px;font-weight:700;padding:2px 10px;border-radius:999px;background:#e9e3ee}.kst.ok{background:#d6f5e6;color:#0b5a37}
+.key details{margin:8px 0;background:#f7f3fa;border-radius:12px;padding:8px 12px}.key summary{cursor:pointer;font-weight:700}.key ol{margin:8px 0 4px;padding-left:22px}.key li{margin:4px 0}
+.kres{font-weight:600;margin:6px 0 0;font-size:14px}.kres.ok{color:#0b7a4a}.kres.no{color:#b3261e}
 .grp{margin-top:14px;font-weight:700;color:var(--mute);font-size:14px}
 </style>
 </head>
@@ -108,6 +112,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-ki">
+  <div class="card" id="keysKi"><h2>Schlüssel für Stimme und KI</h2><p class="note">Hier trägst du die Zugangsschlüssel ein. Sie werden nur auf der Box gespeichert und nie angezeigt. Jeder Dienst ist optional: Ohne Schlüssel funktioniert die Box trotzdem, nur mit einfacheren Stimmen und Geschichten.</p><div id="keyList"></div></div>
   <div class="card"><h2>Geschichten</h2><p class="note" id="aiState"></p>
     <label for="aiLen">Länge</label><select id="aiLen"><option value="kurz">Kurz</option><option value="mittel">Mittel</option><option value="lang">Lang</option></select>
     <label for="aiTone">Stimmung</label><select id="aiTone"><option value="ruhig">Ruhig, zum Einschlafen</option><option value="lustig">Lustig</option><option value="spannend">Spannend, aber nie gruselig</option></select>
@@ -134,6 +139,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-sys">
+  <div class="card"><h2>Schlüssel für Updates</h2><div id="keyListSys"></div></div>
   <div class="card"><h2>Software-Update</h2><div id="upd" class="note">Lädt …</div>
     <div class="row" style="margin-top:10px"><button class="b" id="updBtn" hidden>Jetzt aktualisieren</button><button class="b s" id="updCheck">Nach Updates suchen</button><button class="b d" id="updBack">Zur vorigen Version</button></div></div>
   <div class="card"><h2>Status</h2><div id="sys">Lädt …</div><div class="row" style="margin-top:10px"><button class="b s" id="ytdlpBtn">yt-dlp aktualisieren</button></div><pre id="ytdlpOut" class="note" style="white-space:pre-wrap"></pre></div>
@@ -154,7 +160,7 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki')loadVoices()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys')loadKeys()};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
@@ -225,8 +231,43 @@ $('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null,hunt:$('hunt
 /* ---------- Stimmen ---------- */
 const ROLES=[['erzaehler','Erzähler (liest vor, Ansagen)','Hallo! Ich lese dir heute eine Geschichte vor. Mach es dir gemütlich.'],['held','Held in der Serie (gern die Kinderstimme)','Komm, wir schauen mal, was hinter dem Hügel ist!'],['freund','Freund / Box-Wesen','Hihi, das kitzelt! Spielst du mit mir?'],['andere','Andere Figuren','Herzlich willkommen, ihr kleinen Entdecker.']];
 let VOICES=null;
+const REGIONS=[['westeurope','Westeuropa (West Europe)'],['germanywestcentral','Deutschland, Mitte-West'],['northeurope','Nordeuropa'],['swedencentral','Schweden'],['switzerlandnorth','Schweiz Nord'],['francecentral','Frankreich'],['uksouth','Großbritannien Süd'],['eastus','USA Ost']];
+const KEYS=[
+ {id:'azure',box:'keyList',t:'🗣️ Natürliche Stimme (Microsoft Azure)',what:'Damit spricht die Box mit warmen, echten Stimmen statt der eingebauten Piper-Stimme. Kostenlos bis 500.000 Zeichen im Monat, das reicht für sehr viele Geschichten. Ist das Monatskontingent einmal aufgebraucht, spricht die Box bis zum Monatsende mit Piper weiter. Es entstehen keine Kosten.',
+  steps:['Öffne <b>portal.azure.com</b> und melde dich mit einem Microsoft-Konto an. Wenn du noch kein Azure-Konto hast, leg ein kostenloses an. Microsoft fragt dabei eine Kreditkarte zur Prüfung ab, der Gratis-Tarif kostet aber nichts.',
+   'Tippe oben auf <b>„Ressource erstellen“</b>, suche nach <b>„Speech“</b> und wähle <b>„Speech-Dienst“</b> (Speech service) → <b>Erstellen</b>. Wichtig: die Ressource direkt so anlegen, <b>nicht über Microsoft Foundry</b>. Nur dann gibt es den Gratis-Tarif.',
+   'Ausfüllen: Ressourcengruppe <b>„Neu erstellen“</b> → z. B. „kinderbox“. Region: <b>West Europe</b>. Name: z. B. „kinderbox-stimme“. Tarif: <b>Free F0</b>. Dann <b>„Überprüfen und erstellen“</b> → <b>„Erstellen“</b>.',
+   'Nach ein bis zwei Minuten auf <b>„Zur Ressource wechseln“</b>. Links unter <b>„Ressourcenverwaltung“ → „Schlüssel und Endpunkt“</b> findest du <b>Schlüssel 1</b> und darunter <b>Standort/Region</b>.',
+   'Schlüssel 1 mit dem Kopieren-Symbol kopieren, unten einfügen, die gleiche Region auswählen, <b>Speichern</b> und dann <b>Testen</b>.',
+   'Zum Schluss unten bei <b>„Stimmen der Box“</b> die Stimmen mit ▶ anhören und auswählen.'],region:true},
+ {id:'ai',box:'keyList',t:'✨ KI für Geschichten und Antworten (Anthropic Claude)',what:'Damit erfindet die Box immer neue Geschichten, Folgen der Hörspiel-Serie, Abenteuer und beantwortet Fragen. Ohne Schlüssel nimmt sie die eingebauten Geschichten und Antworten. Kostet pro Geschichte etwa einen Cent.',
+  steps:['Öffne <b>platform.claude.com</b> (früher console.anthropic.com) und leg ein Konto an.',
+   'Unter <b>Billing</b> etwas Guthaben aufladen, 5 € reichen für sehr viele Geschichten. Unter <b>Limits</b> kannst du zusätzlich ein Monatslimit setzen, dann kann nie mehr ausgegeben werden.',
+   'Links <b>„API Keys“</b> → <b>„Create Key“</b>, als Namen z. B. „Kinderbox“ eingeben.',
+   'Den Schlüssel sofort kopieren (er beginnt mit <code>sk-ant-</code> und wird nur einmal angezeigt), unten einfügen, <b>Speichern</b> und <b>Testen</b>.']},
+ {id:'openai',box:'keyList',t:'🎤 Spracherkennung (OpenAI, optional)',what:'Nur nötig, wenn er auf der Box per Mikrofon Fragen stellen oder dem Lese-Paten vorlesen soll. Kostet pro Minute Sprache weniger als einen Cent.',
+  steps:['Öffne <b>platform.openai.com</b> und leg ein Konto an.','Unter <b>Settings → Billing</b> etwas Guthaben aufladen.','Unter <b>API keys</b> → <b>„Create new secret key“</b>, Name z. B. „Kinderbox“.','Den Schlüssel (beginnt mit <code>sk-</code>) kopieren, unten einfügen, <b>Speichern</b> und <b>Testen</b>.']},
+ {id:'github',box:'keyListSys',t:'⬇️ Updates von GitHub',what:'Weil das Repository privat ist, braucht die Box einen Lese-Schlüssel (Token), um neue Versionen zu laden.',
+  steps:['Auf <b>github.com</b> oben rechts auf dein Bild → <b>Settings</b> → ganz unten <b>Developer settings</b>.','<b>Personal access tokens → Fine-grained tokens</b> → <b>„Generate new token“</b>.','Name: „Kinderbox“, Ablauf: z. B. 1 Jahr. Bei <b>Repository access</b>: „Only select repositories“ → <b>kinderbox</b>.','Unter <b>Permissions → Repository permissions</b> nur <b>Contents: Read-only</b> setzen → <b>„Generate token“</b>.','Den Token (beginnt mit <code>github_pat_</code>) kopieren, unten einfügen, <b>Speichern</b> und <b>Testen</b>.']}];
+async function loadKeys(){let K;try{K=await api('api/keys')}catch(e){return}
+ for(const k of KEYS){const box=$(k.box);if(!box)continue;let d=box.querySelector(`[data-k="${k.id}"]`);
+  if(!d){d=el('div',{className:'key'});d.dataset.k=k.id;box.append(d)}const i=K[k.id]||{};
+  d.innerHTML=`<h3>${k.t} <span class="kst${i.set?' ok':''}">${i.set?'eingerichtet '+i.hint+(i.src==='config'?' (aus config.json)':''):'nicht eingerichtet'}</span></h3><p class="note">${k.what}</p>
+   <details${i.set?'':' open'}><summary>Anleitung: so bekommst du den Schlüssel</summary><ol>${k.steps.map(x=>`<li>${x}</li>`).join('')}</ol></details>
+   <label for="k_${k.id}">${i.set?'Neuen Schlüssel einfügen, um den alten zu ersetzen':'Schlüssel einfügen'}</label><input id="k_${k.id}" type="password" autocomplete="off" spellcheck="false" placeholder="${i.set?i.hint+' gespeichert':'hier einfügen'}">
+   ${k.region?`<label for="k_region">Region</label><select id="k_region">${REGIONS.map(r=>`<option value="${r[0]}"${r[0]===K.region?' selected':''}>${r[1]}</option>`).join('')}${REGIONS.some(r=>r[0]===K.region)?'':`<option value="${K.region}" selected>${K.region}</option>`}</select>`:''}
+   <div class="row" style="margin-top:10px"><button class="b" data-a="save">Speichern</button><button class="b s" data-a="test"${i.set?'':' disabled'}>Testen</button>${i.src==='eltern'?'<button class="b d" data-a="del">Entfernen</button>':''}</div><p class="kres"></p>`;
+  const res=d.querySelector('.kres'),show=(ok,t)=>{res.className='kres '+(ok?'ok':'no');res.textContent=(ok?'✅ ':'⚠️ ')+t};
+  d.querySelector('.row').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;b.disabled=true;
+   try{if(b.dataset.a==='save'){const v=$('k_'+k.id).value.trim(),body={};if(v)body[k.id]=v;if(k.region)body.region=$('k_region').value;
+     if(!Object.keys(body).length||(!v&&!k.region)){show(false,'Bitte zuerst den Schlüssel einfügen.');return}
+     await api('api/keys',{method:'PUT',body:JSON.stringify(body)});msg('Gespeichert');await loadKeys();
+     const r=await post('api/keys/test',{which:k.id});const nd=$(k.box).querySelector(`[data-k="${k.id}"] .kres`);nd.className='kres '+(r.ok?'ok':'no');nd.textContent=(r.ok?'✅ ':'⚠️ ')+r.msg;if(k.id==='azure')loadVoices();return}
+    if(b.dataset.a==='test'){res.textContent='Teste …';res.className='kres';const r=await post('api/keys/test',{which:k.id});show(r.ok,r.msg);return}
+    if(b.dataset.a==='del'){if(!confirm('Schlüssel wirklich entfernen?'))return;await api('api/keys',{method:'PUT',body:JSON.stringify({[k.id]:''})});msg('Entfernt');await loadKeys();if(k.id==='azure')loadVoices()}}
+   catch(err){show(false,err.message)}finally{b.disabled=false}}}}
 async function loadVoices(){try{VOICES=await api('api/voices')}catch(e){return}const box=$('vRoles');box.innerHTML='';
- $('vState').textContent=VOICES.azure?'Natürliche Azure-Stimmen sind eingerichtet. Jeder Satz wird nur einmal erzeugt und dann gespeichert.':'Gerade spricht die Box mit der eingebauten Piper-Stimme. Für warme, natürliche Stimmen einen kostenlosen Azure-Schlüssel eintragen (siehe README, bis 500.000 Zeichen im Monat gratis). Ohne Schlüssel kannst du hier nur testen.';
+ $('vState').textContent=VOICES.azure?'Natürliche Azure-Stimmen sind eingerichtet. Jeder Satz wird nur einmal erzeugt und dann gespeichert.':'Gerade spricht die Box mit der eingebauten Piper-Stimme. Für warme, natürliche Stimmen oben bei „Natürliche Stimme“ einen kostenlosen Azure-Schlüssel eintragen. Ohne Schlüssel kannst du hier nur testen.';
  for(const [role,label,sample] of ROLES){const sel=el('select');sel.dataset.role=role;for(const [id,n] of Object.entries(VOICES.voices))sel.append(el('option',{value:id,textContent:n}));sel.value=(VOICES.chosen||{})[role]||VOICES.defaults[role];
   const t=el('button',{className:'b s fix',textContent:'▶ Testen'});t.onclick=()=>{const a=new Audio('api/tts?voice='+encodeURIComponent(VOICES.azure?'az:'+sel.value:role)+'&text='+encodeURIComponent(sample));a.play().catch(()=>msg('Abspielen nicht möglich'))};
   box.append(el('label',{textContent:label}),el('div',{className:'row'},sel,t))}}
