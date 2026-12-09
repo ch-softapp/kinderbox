@@ -50,7 +50,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </div>
 <div id="app" hidden>
 <nav id="tabs">
-  <button data-t="lib" aria-pressed="true">Hörspiele</button><button data-t="set">Einstellungen</button><button data-t="fun">Funktionen</button><button data-t="fam">Familie &amp; Haus</button><button data-t="ki">KI</button><button data-t="sys">System</button>
+  <button data-t="lib" aria-pressed="true">Hörspiele</button><button data-t="set">Einstellungen</button><button data-t="fun">Funktionen</button><button data-t="fam">Familie &amp; Haus</button><button data-t="use">Nutzung</button><button data-t="mem">Erinnerungen</button><button data-t="ki">KI</button><button data-t="sys">System</button>
 </nav>
 <main>
 <section id="t-lib" class="on">
@@ -116,7 +116,23 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Fragen an die Box</h2><div id="qlog"></div></div>
 </section>
 
+<section id="t-use">
+  <div class="card"><h2>Bildschirmzeit der letzten 7 Tage</h2><div id="useDays"></div><p class="note">Gezählt wird nur, wenn er das Display auch bedient. Hören läuft extra mit.</p></div>
+  <div class="card"><h2>Am meisten genutzt (7 Tage)</h2><div id="useTop"></div></div>
+  <div class="card"><h2>Seit 14 Tagen nicht genutzt</h2><p class="note">Ausblenden macht die Box übersichtlicher. Du kannst alles unter „Funktionen“ wieder einschalten.</p><div id="useNone"></div></div>
+  <div class="card"><h2>Lernstand</h2><div id="useLearn"></div></div>
+</section>
+
+<section id="t-mem">
+  <div class="card"><h2>Erinnerungsschatz</h2><div class="row"><select id="memYear" class="fix" style="width:120px"></select><a id="yb" class="b" style="text-decoration:none;text-align:center;padding:12px 16px;border-radius:10px;background:var(--acc);color:#fff" target="_blank">📖 Jahrbuch öffnen</a></div>
+    <div id="memSum" class="note" style="margin-top:10px"></div><p class="note">Das Jahrbuch öffnet sich als Seite zum Drucken oder „Als PDF speichern“. Die QR-Codes führen im WLAN zu seinen Aufnahmen.</p></div>
+  <div class="card"><h2>Seine Bilder</h2><div id="memPics" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px"></div></div>
+  <div class="card"><h2>Sicherung aufs NAS</h2><div id="bk" class="note"></div><div class="row" style="margin-top:8px"><button class="b" id="bkBtn">Jetzt sichern</button></div></div>
+</section>
+
 <section id="t-sys">
+  <div class="card"><h2>Software-Update</h2><div id="upd" class="note">Lädt …</div>
+    <div class="row" style="margin-top:10px"><button class="b" id="updBtn" hidden>Jetzt aktualisieren</button><button class="b s" id="updCheck">Nach Updates suchen</button><button class="b d" id="updBack">Zur vorigen Version</button></div></div>
   <div class="card"><h2>Status</h2><div id="sys">Lädt …</div><div class="row" style="margin-top:10px"><button class="b s" id="ytdlpBtn">yt-dlp aktualisieren</button></div><pre id="ytdlpOut" class="note" style="white-space:pre-wrap"></pre></div>
 </section>
 </main>
@@ -135,7 +151,7 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys')loadSys()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem()};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
@@ -207,6 +223,52 @@ $('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null,hunt:$('hunt
 $('saveKi').onclick=()=>saveState({ai:{...(S.ai||{}),len:$('aiLen').value,tone:$('aiTone').value,tabu:$('aiTabu').value.trim()}}).catch(e=>msg(e.message));
 function renderLog(){const b=$('qlog');b.innerHTML='';const q=S.qlog||[];if(!q.length){b.append(el('p',{className:'note',textContent:'Noch keine Fragen.'}));return}
  q.forEach(x=>b.append(el('div',{className:'item'},el('div',{className:'t'},el('small',{textContent:x[0]}),el('b',{textContent:x[1]}),el('div',{textContent:x[2]})))))}
+
+/* ---------- Nutzung ---------- */
+const DAYN={wRout:'Aufgaben',wWx:'Anziehen',wCal:'Heute',wLight:'Licht',wTeeth:'Zähneputzen',wNight:'Gute Nacht'};
+const BASIC={start:'Startseite','hoeren':'Hörspiele hören','hoeren-liste':'Hörspiele aussuchen',aufnehmen:'Aufnehmen',wesen:'Box-Wesen',sticker:'Sticker-Album',tag:'Mein Tag','spiele-liste':'Spiele aussuchen','entdecken-liste':'Entdecken'};
+function actName(k){const g=Object.fromEntries((S.__games||[]).map(x=>[x[0],x[2]+' '+x[1]])),w=Object.fromEntries((S.__world||[]).map(x=>[x[0],x[2]+' '+x[1]]));
+ if(k.startsWith('spiel:'))return g[k.slice(6)]||k;if(k.startsWith('entdecken:'))return w[k.slice(10)]||k;if(k.startsWith('tag:'))return DAYN[k.slice(4)]||'Mein Tag';return BASIC[k]||k}
+function actMod(k){if(k.startsWith('spiel:'))return 'game.'+k.slice(6);if(k.startsWith('entdecken:'))return 'w.'+k.slice(10);
+ const d={'tag:wRout':'day.rout','tag:wWx':'day.wx','tag:wCal':'day.cal','tag:wLight':'day.light',wesen:'pet',aufnehmen:'lib.rec',sticker:'stars'};return d[k]||''}
+const mins=s=>s<60?'< 1 min':Math.round(s/60)+' min';
+function renderUse(){const u=S.usage||{},days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;days.push([d,u[k]||{}])}
+ const max=Math.max(60,...days.map(([,x])=>Math.max(x._bild||0,x._hoeren||0)));const box=$('useDays');box.innerHTML='';
+ for(const [d,x] of days){const row=el('div',{className:'item'});const lab=el('div',{textContent:d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric'})});lab.style.width='58px';
+  const bars=el('div',{className:'t'});for(const [k,c,n] of [['_bild','#2e2477','Bildschirm'],['_hoeren','#2fb47c','Hören']]){const b=el('div');b.style.cssText=`height:10px;border-radius:5px;background:${c};width:${Math.max(1,(x[k]||0)/max*100)}%;margin:3px 0`;b.title=n;bars.append(b)}
+  row.append(lab,bars,el('small',{textContent:mins(x._bild||0)+' · 🎧 '+mins(x._hoeren||0)}));box.append(row)}
+ const tot={};for(const [,x] of days)for(const [k,v] of Object.entries(x))if(!k.startsWith('_'))tot[k]=(tot[k]||0)+v;
+ const top=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,10);$('useTop').innerHTML='';
+ if(!top.length)$('useTop').append(el('p',{className:'note',textContent:'Noch keine Daten.'}));
+ top.forEach(([k,v])=>$('useTop').append(el('div',{className:'item'},el('div',{className:'t',textContent:actName(k)}),el('b',{textContent:mins(v)}))));
+ const used=new Set();const keys=Object.keys(u).sort().slice(-14);for(const k of keys)for(const a of Object.keys(u[k]))used.add(actMod(a));
+ const none=(S.__mods||[]).filter(m=>(m[1].startsWith('game.')||m[1].startsWith('w.'))&&!(S.off||{})[m[1]]&&!used.has(m[1]));$('useNone').innerHTML='';
+ if(keys.length<7){$('useNone').append(el('p',{className:'note',textContent:'Aussagekräftig erst nach einer Woche Nutzung.'}))}
+ else if(!none.length)$('useNone').append(el('p',{className:'note',textContent:'Alles wird genutzt.'}));
+ else none.forEach(m=>{const b=el('button',{className:'b s',textContent:'Ausblenden'});b.onclick=async()=>{await saveState({off:{...(S.off||{}),[m[1]]:true}});b.disabled=true;b.textContent='Ausgeblendet'};$('useNone').append(el('div',{className:'item'},el('div',{className:'t',textContent:m[2]}),b))});
+ const L=$('useLearn');L.innerHTML='';const r=S.read||{lvl:1};L.append(el('div',{className:'item'},el('div',{className:'t',textContent:'📖 Lesen'}),el('b',{textContent:['','Silben','Wörter','Sätze','Geschichten'][r.lvl||1]+' · '+(r.total||0)+' gelesen'})));
+ for(const [g,n] of [['anlaute','🔤 Buchstaben'],['zaehlen','🔢 Zahlen'],['silben','👏 Silben'],['uhr','🕒 Uhr'],['englisch','💬 Englisch'],['notenlesen','🎼 Noten']])L.append(el('div',{className:'item'},el('div',{className:'t',textContent:n}),el('b',{textContent:((S.prog||{})[g]||0)+' richtig'})))}
+
+/* ---------- Erinnerungen ---------- */
+async function loadMem(){const ys=$('memYear');if(!ys.options.length){const y=new Date().getFullYear();for(let i=0;i<5;i++)ys.append(el('option',{value:y-i,textContent:y-i}));ys.onchange=loadMem}
+ const y=ys.value;$('yb').href='jahrbuch?year='+y;
+ try{const m=await api('api/memories?year='+y);$('memSum').textContent=`${m.recordings.length} Aufnahmen · ${m.drawings.length} Bilder · ${m.stories.length} Geschichten · ${m.episodes.length} Serien-Folgen · ${m.adventures.length} Abenteuer · ${m.questions.length} Fragen`}catch(e){$('memSum').textContent=e.message}
+ const d=await api('api/drawings');const box=$('memPics');box.innerHTML='';if(!d.items.length)box.append(el('p',{className:'note',textContent:'Noch keine Bilder. In „Malen“ auf „💾 Behalten“ tippen.'}));
+ d.items.slice().reverse().forEach(x=>{const del=el('button',{textContent:'🗑'});del.setAttribute('aria-label','Bild löschen');del.style.cssText='position:absolute;top:4px;right:4px;border:0;border-radius:8px;min-width:36px;min-height:36px';
+  del.onclick=async()=>{if(window.confirm('Bild löschen?')){await api('api/drawings/'+x.id,{method:'DELETE'});loadMem()}};const w=el('div',{},el('img',{src:x.url,alt:''}),del);w.style.position='relative';w.querySelector('img').style.cssText='width:100%;border-radius:10px;border:1px solid #ddd';box.append(w)});
+ try{const b=await api('api/backup');$('bk').textContent=!b.dir?'Kein Sicherungsordner eingerichtet. In /etc/kinderbox/config.json unter backup.dir den Pfad zum NAS eintragen (siehe README).':(b.last&&b.last.at?`Ordner: ${b.dir} · letzte Sicherung: ${new Date(b.last.at).toLocaleString('de-DE')}${b.last.error?' – Fehler: '+b.last.error:''}`:`Ordner: ${b.dir} · noch keine Sicherung (läuft jede Nacht um 3 Uhr)`);$('bkBtn').disabled=!b.dir}catch(e){$('bk').textContent=e.message}}
+$('bkBtn').onclick=async()=>{$('bkBtn').disabled=true;try{const r=await post('api/backup',{});msg(`Gesichert (${r.files} Dateien)`)}catch(e){msg(e.message)}loadMem()};
+
+/* ---------- Update ---------- */
+async function loadUpd(){const u=$('upd');u.textContent='Suche nach Updates …';$('updBtn').hidden=true;
+ try{const j=await api('api/update');const cur=j.current==='dev'?'Entwicklungsversion':j.current.slice(0,7);
+  if(j.error){u.textContent=`Installiert: ${cur}. ${j.error}`;return}
+  const l=j.last;u.textContent=l.available?`Neue Version ${l.short} vom ${new Date(l.date).toLocaleString('de-DE')}: „${l.message}“ (installiert: ${cur})`:`Aktuell – Version ${cur} ist die neueste auf dem Zweig „${j.branch}“.`;
+  $('updBtn').hidden=!l.available||!j.supported;if(l.available&&!j.supported)u.textContent+=' Updates gehen nur auf der installierten Box.'}catch(e){u.textContent=e.message}}
+$('updCheck').onclick=loadUpd;
+$('updBtn').onclick=async()=>{$('updBtn').disabled=true;$('upd').textContent='Update wird geladen und installiert … das kann auf dem Pi ein paar Minuten dauern.';
+ try{const r=await post('api/update',{});$('upd').textContent=r.updated?'Fertig! Die Box startet neu und lädt die neue Version.':'Schon aktuell.';setTimeout(()=>location.reload(),15000)}catch(e){$('upd').textContent=e.message}$('updBtn').disabled=false};
+$('updBack').onclick=async()=>{if(!window.confirm('Zur vorigen Version zurück?'))return;try{await post('api/update/rollback',{});msg('Box startet mit der vorigen Version neu');setTimeout(()=>location.reload(),15000)}catch(e){msg(e.message)}};
 
 /* ---------- System ---------- */
 async function loadSys(){try{const j=await api('api/system');const s=$('sys');s.innerHTML='';const row=(k,v)=>s.append(el('div',{className:'item'},el('div',{className:'t',textContent:k}),el('b',{textContent:v})));

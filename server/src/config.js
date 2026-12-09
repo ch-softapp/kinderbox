@@ -27,13 +27,15 @@ export const DEFAULTS = {
     },
     fallbackCmd: ['espeak-ng', '-v', '{lang}', '-s', '150', '-w', '{out}', '--stdin']
   },
-  stt: { cmd: [] }, // z. B. ["/opt/whisper/main","-m","/opt/whisper/ggml-tiny.bin","-l","de","-nt","-f","{in}"]
+  stt: { cmd: [], openaiKey: '', model: 'whisper-1' }, // z. B. ["/opt/whisper/main","-m","/opt/whisper/ggml-tiny.bin","-l","de","-nt","-f","{in}"]
   mpv: { bin: 'mpv', socket: '/run/kinderbox/mpv.sock', extraArgs: ['--audio-device=auto'] },
   ytdlp: { bin: 'yt-dlp' },
   spotify: { api: 'http://127.0.0.1:3678' },
   ha: { url: '', token: '', light: '' },
   volume: { cmd: ['amixer', '-q', 'sset', 'Master', '{pct}%'] },
-  gpio: { chip: 'gpiochip0', up: 17, down: 27, home: 22 }
+  gpio: { chip: 'gpiochip0', up: 17, down: 27, home: 22 },
+  update: { repo: 'ch-softapp/kinderbox', branch: 'release', token: '', base: '/opt/kinderbox', auto: false },
+  backup: { dir: '', auto: true }
 };
 
 function merge(a, b) {

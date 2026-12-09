@@ -68,10 +68,18 @@ export class TTS {
 
 /** Spracherkennung (optional, z. B. whisper.cpp). */
 export class STT {
-  constructor(cfg, dataDir) { this.cfg = cfg; this.dir = path.join(dataDir, 'stt'); fs.mkdirSync(this.dir, { recursive: true }); }
-  get enabled() { return !!this.cfg.cmd?.length; }
+  constructor(cfg, dataDir, fetchImpl) { this.cfg = cfg; this.fetch = fetchImpl; this.dir = path.join(dataDir, 'stt'); fs.mkdirSync(this.dir, { recursive: true }); }
+  get enabled() { return !!(this.cfg.cmd?.length || this.cfg.openaiKey); }
   async text(buf) {
     if (!this.enabled) throw Object.assign(new Error('Keine Spracherkennung eingerichtet'), { status: 501 });
+    if (this.cfg.openaiKey) {
+      const fd = new FormData();
+      fd.append('file', new Blob([buf], { type: 'audio/webm' }), 'frage.webm');
+      fd.append('model', this.cfg.model || 'whisper-1'); fd.append('language', 'de');
+      const r = await (this.fetch || fetch)('https://api.openai.com/v1/audio/transcriptions', { method: 'POST', headers: { authorization: 'Bearer ' + this.cfg.openaiKey }, body: fd });
+      if (!r.ok) throw Object.assign(new Error('Spracherkennung: ' + r.status), { status: 502 });
+      return String((await r.json()).text || '').trim();
+    }
     const src = path.join(this.dir, crypto.randomBytes(6).toString('hex'));
     fs.writeFileSync(src + '.webm', buf);
     try {

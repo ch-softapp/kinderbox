@@ -110,6 +110,11 @@ main{overflow:auto;padding:4px 14px 14px;position:relative}
 .script{background:var(--panel);border-radius:20px;padding:8px 14px;max-height:46vh;overflow:auto}.script p{margin:6px 0;padding:6px 10px;border-radius:12px;color:var(--mute);font-size:17px}
 .script p.now{background:#3a3245;color:var(--ink);font-weight:700}.script .r-held b,.script .r-freund b{filter:none}
 .npet{width:120px;margin:0 auto}
+.readbox{background:#fffdf8;border-radius:24px;padding:18px 14px;text-align:center;font:800 clamp(40px,8vw,72px)/1.25 "Baloo 2",system-ui,sans-serif;color:#2a2433;margin-bottom:6px}
+.sy{cursor:pointer;border-radius:10px;padding:0 2px}.sy.s0{color:#1b5fa6}.sy.s1{color:#c62828}.sy:active{background:#ffe9a8}
+.duo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center}.qrbox{background:#fff;border-radius:18px;padding:12px;text-align:center;color:#2a2433}.qrbox img{width:200px;height:200px;display:block}
+.score2{text-align:center;font-weight:800;color:var(--sun);font-size:20px;margin-bottom:4px}
+@media(max-width:600px){.duo{grid-template-columns:1fr}.qrbox img{width:160px;height:160px;margin:0 auto}}
 .card.hl{box-shadow:0 0 0 5px var(--sun),0 6px 0 rgba(0,0,0,.35);animation:glow 1.4s infinite alternate}
 @keyframes glow{to{box-shadow:0 0 0 5px var(--sun),0 0 28px 6px rgba(255,201,60,.55)}}
 .card.armed{outline:6px solid var(--sun);outline-offset:-6px;animation:bob .45s infinite alternate}
@@ -161,7 +166,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
     <div class="dgrid">
       <div class="pn wide" id="wRout"><h3>Meine Aufgaben <button class="pill" id="rtM">☀️ Morgen</button><button class="pill" id="rtA">🌙 Abend</button></h3><div class="rts" id="dayRout"></div></div>
       <div class="pn" id="wCd"><h3>⏳ Wie oft noch schlafen?</h3><p class="cdt" id="cdTxt"></p><div class="moons" id="cdMoons"></div></div>
-      <div class="pn" id="wWx"><h3>Was ziehe ich an?</h3><p class="note" style="margin:0 0 8px">Heute: 3° und Regen (Beispielwetter)</p><div class="cls" id="wx"></div></div>
+      <div class="pn" id="wWx"><h3>Was ziehe ich an?</h3><p class="note" style="margin:0 0 8px" id="wxT">Heute: 3° und Regen (Beispielwetter)</p><div class="cls" id="wx"></div></div>
       <div class="pn" id="wJoke"><h3>😄 Witz &amp; Rätsel <button class="pill" id="jNext">Noch einer</button></h3><p class="cdt" id="jQ"></p><button class="pill" id="jA" style="background:#3a3245">Auflösung</button><p class="ans" id="jAns"></p></div>
       <div class="pn" id="wLight"><h3>Mein Zimmerlicht</h3><div class="light"><div id="bulb"></div><div class="lctl"><button class="pill" id="lOn" style="background:#3a3245">Licht an</button><input type="range" id="lB" min="5" max="100" aria-label="Helligkeit"><div class="lcs" id="lcs"></div></div></div></div>
       <div class="pn" id="wCal"><h3>📅 Was ist los?</h3><div class="cal" id="calL"></div></div>
@@ -506,6 +511,7 @@ const GAMES=[
  {id:'malen',cat:'Kreativ',t:'Malen & Stempeln',ico:'🖍️',c:['#3ddc97','#118a6a']}];
 const WORLD=[{id:'story',t:'Geschichten-Erfinder',ico:'🪄',c:['#7c6cf0','#2e2477']},{id:'ask',t:'Frag die Box',ico:'💬',c:['#4cb6ff','#1b5fa6']},{id:'journey',t:'Lernreise',ico:'🗺️',c:['#3ddc97','#118a6a']},
  {id:'serie',t:'Meine Hörspiel-Serie',ico:'🎭',c:['#ff8fb1','#c2366b']},{id:'wand',t:'Zauberbuch',ico:'🪄',c:['#3b3486','#0b0a1d']},
+ {id:'adv',t:'Abenteuer',ico:'🌳',c:['#3ddc97','#118a6a']},{id:'read',t:'Lesen üben',ico:'📖',c:['#4cb6ff','#1b5fa6']},{id:'duo',t:'Zusammen spielen',ico:'👨‍👦',c:['#ffc93c','#d9821b']},
  {id:'hunt',t:'Schatzsuche',ico:'🧭',c:['#ffc93c','#d9821b']},{id:'move',t:'Mach mit!',ico:'🤸',c:['#ff5a4e','#8e1f3b']},{id:'sky',t:'Himmel heute',ico:'🌌',c:['#3b3486','#0b0a1d']}];
 const MODS=[
  ['Startseite','tab.day','Mein Tag (Aufgaben, Anziehen, Heute, Licht)'],['Startseite','tab.lib','Hören'],['Startseite','tab.games','Spielen'],['Startseite','tab.world','Entdecken'],
@@ -558,7 +564,7 @@ function speak(t,lang='de'){if(!t)return;if(!TTS){if(BOX&&BOX.tts){sayAwait(t,la
 /* ---------- Navigation ---------- */
 const TABV={tabDay:['vDay','vHub','vPet'],tabLib:['vLib','vPlayer','vRec'],tabGames:['vGames','vGame'],tabWorld:['vWorld','vW']};
 const TABM={tabDay:'tab.day',tabLib:'tab.lib',tabGames:'tab.games',tabWorld:'tab.world'};
-function show(v){G.clear();if(v!=='vGame')game=null;view=v;
+function show(v){G.clear();if(v!=='vGame')game=null;view=v;act=ACTMAP[v]||v;if(v!=='vW'&&typeof duo!=='undefined')duo.mode='';
  document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id===v));
  for(const t in TABV)$(t).setAttribute('aria-pressed',TABV[t].includes(v));
  renderMini();document.querySelector('main').scrollTop=0}
@@ -642,9 +648,9 @@ let jI=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,1))/864e5)%JOK
 function nights(){const t=new Date();t.setHours(0,0,0,0);let d;
  if(S.cdDate){const [y,m,dd]=S.cdDate.split('-').map(Number);d=new Date(y,m-1,dd)}else{d=new Date(t.getFullYear(),11,24);if(d<t)d.setFullYear(d.getFullYear()+1)}
  return Math.max(0,Math.round((d-t)/864e5))}
-function clothes(){const c=[];if(WX.t<8)c.push(['🧥','Winterjacke'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke']);else c.push(['👕','T-Shirt'],['🧢','Sonnenhut']);
+function clothes(){const c=[];if(WX.snow)c.push(['⛄','Schneehose']);if(WX.sun&&WX.t>=18)c.push(['🧴','Sonnencreme']);if(WX.t<8)c.push(['🧥','Winterjacke'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke']);else c.push(['👕','T-Shirt'],['🧢','Sonnenhut']);
  if(WX.rain)c.push(['🥾','Gummistiefel'],['☂️','Schirm']);return c}
-function renderDay(){if(!S.rt||S.rt.day!==today)S.rt={day:today,morgen:{},abend:{}};const done=S.rt[rtMode],n=nights();
+function renderDay(){loadWeather();if(!S.rt||S.rt.day!==today)S.rt={day:today,morgen:{},abend:{}};const done=S.rt[rtMode],n=nights();
  $('dayRout').innerHTML=ROUT[rtMode].map((it,i)=>`<button class="rt${done[i]?' ok':''}" data-i="${i}"><b>${it[0]}</b><span>${it[1]}</span></button>`).join('');
  $('rtM').setAttribute('aria-pressed',rtMode==='morgen');$('rtA').setAttribute('aria-pressed',rtMode==='abend');
  $('cdTxt').textContent=n?`Noch ${n} mal schlafen bis ${S.cdName||'Weihnachten'}`:`Heute ist ${S.cdName||'Weihnachten'}!`;
@@ -689,7 +695,7 @@ function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
 $('gameGrid').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled&&armed(b))startGame(b.dataset.g)};
 const RUN={memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
-function startGame(id,fromJ){backTo=fromJ?'journey':null;show('vGame');game=id;RUN[id]()}
+function startGame(id,fromJ){backTo=fromJ?'journey':null;show('vGame');game=id;act='spiel:'+id;RUN[id]()}
 const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${extra}</div>`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').textContent=t;$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
@@ -851,7 +857,7 @@ function mixer(){$('vGame').innerHTML=head('Geräusche-Mixer')+`<div class="mix"
 
 /* Malen & Stempeln */
 function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0','#ff8fb1','#6b4a2b','#1c1822','#fffdf8'],stamps=['⭐','❤️','🌸','🐶','🦋','🌈'];let col=colors[0],size=14,stamp=null;
- $('vGame').innerHTML=head('Malen & Stempeln','<button class="pill" id="pSize">Dicker Pinsel</button><button class="pill" id="pClr">Neues Blatt</button>'+(on('w.serie')?'<button class="pill" id="pCov">🖼️ Als Cover</button>':'')+(on('fam.send')?'<button class="pill" id="pSend" style="background:var(--red)">📨 An Oma</button>':''))+
+ $('vGame').innerHTML=head('Malen & Stempeln','<button class="pill" id="pSize">Dicker Pinsel</button><button class="pill" id="pClr">Neues Blatt</button>'+'<button class="pill" id="pCov">💾 Behalten</button>'+(on('fam.send')?'<button class="pill" id="pSend" style="background:var(--red)">📨 An Oma</button>':''))+
   `<div class="paint"><div class="pal">${colors.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="${i===8?'Radierer':'Farbe'}"></button>`).join('')}${stamps.map(s=>`<button class="sw" data-st="${s}" style="background:#3a3245" aria-label="Stempel">${s}</button>`).join('')}</div><canvas id="cv"></canvas></div>`;
  const cv=$('cv'),cx=cv.getContext('2d'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);cx.lineCap=cx.lineJoin='round';
  let last=null;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
@@ -865,7 +871,10 @@ function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0'
  $('pSize').onclick=e=>{size=size===14?30:size===30?6:14;e.target.textContent=size===14?'Dicker Pinsel':size===30?'Dünner Pinsel':'Normaler Pinsel'};
  $('pClr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sweep(400,900,.2)};
  if($('pCov'))$('pCov').onclick=()=>{const t=document.createElement('canvas');t.width=t.height=240;const x=t.getContext('2d');x.fillStyle='#fffdf8';x.fillRect(0,0,240,240);const w=cv.width,h=cv.height,m=Math.min(w,h);x.drawImage(cv,(w-m)/2,(h-m)/2,m,m,0,0,240,240);
-  S.drawings.unshift(t.toDataURL('image/jpeg',.8));S.drawings=S.drawings.slice(0,8);save();fanfare();alertShow('🖼️','Gespeichert!','Dein Bild kann jetzt Cover einer Hörspiel-Folge werden.')};
+  const done=u=>{S.drawings.unshift(u);S.drawings=S.drawings.slice(0,12);save();fanfare();alertShow('🖼️','Gespeichert!','Dein Bild ist jetzt in deiner Schatzkiste und kann Cover einer Hörspiel-Folge werden.')};
+  if(BOX){const big=document.createElement('canvas');big.width=cv.width;big.height=cv.height;const bx=big.getContext('2d');bx.fillStyle='#fffdf8';bx.fillRect(0,0,big.width,big.height);bx.drawImage(cv,0,0);
+   big.toBlob(b=>fetch('api/drawings',{method:'POST',headers:{'content-type':'image/png'},body:b}).then(r=>r.json()).then(j=>done(j.url)).catch(()=>done(t.toDataURL('image/jpeg',.8))),'image/png')}
+  else done(t.toDataURL('image/jpeg',.8))};
  if($('pSend'))$('pSend').onclick=()=>{fanfare();alertShow('📨','Ab zu Oma!','Im Prototyp wird nichts verschickt. Auf der Box ginge dein Bild jetzt an Omas Handy.')}}
 
 /* ---------- Hilfen ---------- */
@@ -951,7 +960,7 @@ function renderWorld(){const ws=WORLD.filter(w=>on('w.'+w.id));
  $('worldGrid').innerHTML=ws.map(w=>`<button class="card" data-w="${w.id}" aria-label="${w.t}">${cover(w)}<span class="ttl">${w.t}</span></button>`).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>';
  $('worldNote').textContent=hasAI()?'Geschichten und Antworten erfindet die KI live.':'Ohne KI-Verbindung nutzt die Box eingebaute Geschichten und Antworten.'}
 $('worldGrid').onclick=e=>{const b=e.target.closest('[data-w]');if(b&&armed(b))openWorld(b.dataset.w)};
-function openWorld(id){show('vW');({story:wStory,ask:wAsk,journey:wJourney,hunt:wHunt,move:wMove,sky:wSky,serie:wSerie,wand:wWand})[id]()}
+function openWorld(id){show('vW');act='entdecken:'+id;({adv:wAdv,read:wRead,duo:wDuo,story:wStory,ask:wAsk,journey:wJourney,hunt:wHunt,move:wMove,sky:wSky,serie:wSerie,wand:wWand})[id]()}
 
 /* Geschichten-Erfinder */
 const HEROES=[['🦖','ein kleiner Dinosaurier','der kleine Dinosaurier'],['🧚','eine Fee','die Fee'],['🤖','ein Roboter','der Roboter'],['🦸','ein Superheld','der Superheld'],['🐉','ein Drache','der Drache'],['👦','ein mutiger Junge','der mutige Junge']];
@@ -992,13 +1001,13 @@ const PRESET=[['🌈','Warum gibt es einen Regenbogen?','🌈 Wenn die Sonne sch
  ['🐝','Warum summen Bienen?','🐝 Bienen schlagen ihre Flügel ganz, ganz schnell, über zweihundert Mal in einer Sekunde. Dabei bewegt sich die Luft so schnell, dass wir ein Summen hören.'],
  ['🌋','Was ist ein Vulkan?','🌋 Ein Vulkan ist ein Berg, aus dem heißes, flüssiges Gestein aus dem Inneren der Erde kommen kann. Das nennt man Lava. Die meisten Vulkane schlafen aber die meiste Zeit.']];
 let dBuf='',dOn=false;
-function wAsk(){$('vW').innerHTML=headW('Frag die Box')+`<button class="mic" id="askMic" aria-label="Frage stellen" ${DICT?'':'hidden'}>🎤</button><p class="prompt" id="askQ" style="font-size:22px">${DICT?'Tipp auf das Mikrofon und frag!':'Tipp auf eine Frage:'}</p><div class="qs" id="askP">${PRESET.map((q,i)=>`<button class="qb" data-q="${i}">${q[0]} ${q[1]}</button>`).join('')}</div><div class="story" id="askA" hidden></div>`;
+function wAsk(){dictSink=null;$('vW').innerHTML=headW('Frag die Box')+`<button class="mic" id="askMic" aria-label="Frage stellen" ${DICT?'':'hidden'}>🎤</button><p class="prompt" id="askQ" style="font-size:22px">${DICT?'Tipp auf das Mikrofon und frag!':'Tipp auf eine Frage:'}</p><div class="qs" id="askP">${PRESET.map((q,i)=>`<button class="qb" data-q="${i}">${q[0]} ${q[1]}</button>`).join('')}</div><div class="story" id="askA" hidden></div>`;
  $('askP').onclick=e=>{const b=e.target.closest('[data-q]');if(b)askBox(PRESET[+b.dataset.q][1],+b.dataset.q)};
  if(!DICT&&BOX&&BOX.stt){$('askMic').hidden=false;$('askQ').textContent='Tipp auf das Mikrofon und frag!';$('askMic').onclick=boxMic;return}
  $('askMic').onclick=()=>{if(!DICT)return;if(dOn){DICT.stop().catch(()=>{});return}dBuf='';DICT.start().catch(()=>{})}}
-function initDict(){DICT.onPartial(({text})=>{const q=$('askQ');if(q)q.textContent=(dBuf+' '+text).trim()+' …'});
- DICT.onFinal(({text})=>{dBuf=(dBuf+' '+text).trim();const q=$('askQ');if(q)q.textContent=dBuf});
- DICT.onState(({state})=>{dOn=state==='listening';const m=$('askMic');if(m)m.classList.toggle('on',dOn);if(!dOn&&dBuf&&$('askQ')){const q=dBuf;dBuf='';askBox(q)}})}
+function initDict(){DICT.onPartial(({text})=>{if(dictSink){dictSink.partial(text);return}const q=$('askQ');if(q)q.textContent=(dBuf+' '+text).trim()+' …'});
+ DICT.onFinal(({text})=>{if(dictSink){dictSink.final(text);return}dBuf=(dBuf+' '+text).trim();const q=$('askQ');if(q)q.textContent=dBuf});
+ DICT.onState(({state})=>{dOn=state==='listening';if(dictSink){dictSink.state(state);return}const m=$('askMic');if(m)m.classList.toggle('on',dOn);if(!dOn&&dBuf&&$('askQ')){const q=dBuf;dBuf='';askBox(q)}})}
 async function askBox(q,pi){const a=$('askA');if(!a)return;a.hidden=false;$('askQ').textContent=q;let ans='';
  const canned=pi!=null?PRESET[pi][2]:'🤔 Da muss ich passen. Frag doch Mama oder Papa!';
  if(hasAI()){a.textContent='Die Box überlegt …';
@@ -1076,7 +1085,7 @@ $('pFamF').onchange=e=>{const f=e.target.files[0];if(!f)return;const n=($('pFamN
 
 /* ---------- Startseite ---------- */
 const DAYP=['wRout','wCd','wWx','wJoke','wLight','wNight','wCal','wTeeth','wGarden'],DAYM={wRout:'day.rout',wCd:'day.cd',wWx:'day.wx',wJoke:'day.joke',wLight:'day.light',wNight:'day.night',wCal:'day.cal',wTeeth:'day.teeth',wGarden:'day.garden'};
-function openDay(ids){renderDay();DAYP.forEach(id=>$(id).hidden=!ids.includes(id)||!on(DAYM[id]));show('vDay')}
+function openDay(ids){renderDay();DAYP.forEach(id=>$(id).hidden=!ids.includes(id)||!on(DAYM[id]));show('vDay');act='tag:'+ids[0]}
 const TILES={
  rout:{t:'Meine Aufgaben',ico:'✅',c:['#3ddc97','#118a6a'],m:['tab.day','day.rout'],go:()=>openDay(['wRout'])},
  dress:{t:'Was ziehe ich an?',ico:'👕',c:['#4cb6ff','#1b5fa6'],m:['tab.day','day.wx'],go:()=>openDay(['wWx','wGarden'])},
@@ -1206,7 +1215,7 @@ async function makeEpisode(coverIdx){const n=S.series.eps.length+1,box=$('seMsg'
  if(hasAI()){box.textContent='Die Box schreibt Folge '+n+' …';
   const len={kurz:'etwa 20',mittel:'etwa 32',lang:'etwa 45'}[S.ai.len]||'etwa 20',mood={ruhig:'gemütlich, mit ruhigem Ende',lustig:'lustig und albern',spannend:'spannend, aber nie gruselig'}[S.ai.tone]||'gemütlich';
   const prev=S.series.eps.slice(-6).map(e=>`Folge ${e.n} „${e.t}“: ${e.sum}`).join('\n')||'Dies ist die erste Folge.';
-  const prompt=`Du schreibst Folge ${n} einer Hörspiel-Serie für ein sechsjähriges Kind.\nHeld: ${S.kidName||'ein Kind'}${S.kidPron?' (Pronomen: '+S.kidPron+')':''}\nBester Freund: ${S.pet.name||'Pip'}, ein kleines, freundliches Fantasiewesen\nWelt: ${S.series.world}\nBisher passiert:\n${prev}\nStimmung: ${mood}. Keine Gewalt, keine Angst, keine Verletzungen.${S.ai.tabu?' Diese Themen dürfen nicht vorkommen: '+S.ai.tabu+'.':''}\nKnüpfe an die letzte Folge an und ende mit einem kleinen, freundlichen Ausblick auf die nächste.\nGib NUR JSON zurück, ohne Markdown, in genau dieser Form:\n{"titel":"…","zusammenfassung":"zwei Sätze, was in dieser Folge passiert","szenen":[{"sprecher":"erzaehler|held|freund|andere","text":"höchstens zwei kurze Sätze","geraeusch":"wind|regen|tuer|schritte|magie|vogel|wasser|lachen|glocke|trommel|"}]}\nSchreibe ${len} Szenen. "freund" ist ${S.pet.name||'Pip'}, "andere" sind Nebenfiguren.`;
+  const prompt=`Du schreibst Folge ${n} einer Hörspiel-Serie für ein sechsjähriges Kind.\nHeld: ${S.kidName||'ein Kind'}${S.kidPron?' (Pronomen: '+S.kidPron+')':''}\nBester Freund: ${S.pet.name||'Pip'}, ein kleines, freundliches Fantasiewesen\nWelt: ${S.series.world}\nBisher passiert:\n${prev}\nStimmung: ${mood}. Keine Gewalt, keine Angst, keine Verletzungen.${S.ai.tabu?' Diese Themen dürfen nicht vorkommen: '+S.ai.tabu+'.':''}\n${S.adv&&S.adv.done.length?'Das hat der Held kürzlich in echt erlebt – bau es gern als kleines Detail ein: '+S.adv.done.slice(-3).map(a=>a.t).join(' / ')+'\n':''}Knüpfe an die letzte Folge an und ende mit einem kleinen, freundlichen Ausblick auf die nächste.\nGib NUR JSON zurück, ohne Markdown, in genau dieser Form:\n{"titel":"…","zusammenfassung":"zwei Sätze, was in dieser Folge passiert","szenen":[{"sprecher":"erzaehler|held|freund|andere","text":"höchstens zwei kurze Sätze","geraeusch":"wind|regen|tuer|schritte|magie|vogel|wasser|lachen|glocke|trommel|"}]}\nSchreibe ${len} Szenen. "freund" ist ${S.pet.name||'Pip'}, "andere" sind Nebenfiguren.`;
   try{const t=await aiText(prompt,x=>{box.textContent='Die Box schreibt … '+Math.min(99,Math.round(x.length/30))+' %'});const j=parseJSON(t);
    ep={t:String(j.titel||'Folge '+n).slice(0,80),sum:String(j.zusammenfassung||'').slice(0,400),lines:(j.szenen||[]).filter(x=>x&&x.text).slice(0,80).map(x=>({r:['erzaehler','held','freund','andere'].includes(x.sprecher)?x.sprecher:'erzaehler',t:String(x.text).slice(0,400),f:FX[x.geraeusch]?x.geraeusch:''}))};
    if(!ep.lines.length)throw new Error('leer')}catch(e){ep=fallbackEpisode(n)}}
@@ -1217,14 +1226,14 @@ function wSerie(){const el=$('vW');
   el.querySelector('.qs').onclick=e=>{const b=e.target.closest('[data-sw]');if(!b)return;S.series.world=b.dataset.sw;save();tone(880,.2,'triangle');wSerie()};return}
  let cov=null;
  el.innerHTML=headW(esc(seriesTitle()),'<button class="pill" id="seNewS">Neue Serie</button>')+
-  (S.drawings.length?`<p class="note">Cover für die neue Folge (deine Bilder aus „Malen“):</p><div class="covs" id="seCov">${S.drawings.map((d,i)=>`<button class="cov" data-c="${i}"><img src="${d}" alt="Bild ${i+1}"></button>`).join('')}</div>`:'<p class="note">Tipp: In „Malen“ kannst du ein Bild als Cover speichern.</p>')+
+  (S.drawings.length?`<p class="note">Cover für die neue Folge (deine Bilder aus „Malen“):</p><div class="covs" id="seCov">${S.drawings.filter(d=>/^(data:image\/|media\/drawings\/)/.test(d)).map((d,i)=>`<button class="cov" data-c="${i}"><img src="${d}" alt="Bild ${i+1}"></button>`).join('')}</div>`:'<p class="note">Tipp: In „Malen“ kannst du ein Bild als Cover speichern.</p>')+
   `<div class="ctl" style="justify-content:flex-start"><button class="pill" id="seGo" style="background:var(--red)">✨ Neue Folge</button><span class="note" id="seMsg"></span></div>
   <div class="home" id="seEps" style="margin-top:12px">${S.series.eps.map((e,i)=>`<button class="card" data-ep="${i}" aria-label="Folge ${e.n}: ${esc(e.t)}">${epCover(e)}<span class="badge">Folge ${e.n}</span><span class="ttl">${esc(e.t)}</span></button>`).reverse().join('')}</div>`;
  if($('seCov'))$('seCov').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cov=+b.dataset.c;el.querySelectorAll('.cov').forEach(x=>x.classList.toggle('on',x===b))};
  $('seGo').onclick=()=>{$('seGo').disabled=true;makeEpisode(cov)};
  $('seEps').onclick=e=>{const b=e.target.closest('[data-ep]');if(b)openEpisode(+b.dataset.ep)};
  $('seNewS').onclick=()=>{if($('seNewS').dataset.ok){S.series={world:'',eps:[]};save();renderLib();wSerie()}else{$('seNewS').dataset.ok=1;$('seNewS').textContent='Wirklich? Nochmal tippen'}}}
-const epCover=e=>e.cover&&/^data:image\//.test(e.cover)?`<div class="cv"><img src="${e.cover}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:cover({ico:'🎭',c:['#7c6cf0','#2e2477']});
+const epCover=e=>e.cover&&/^(data:image\/|media\/drawings\/[\w.-]+$)/.test(e.cover)?`<div class="cv"><img src="${e.cover}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:cover({ico:'🎭',c:['#7c6cf0','#2e2477']});
 let epRun=0,epIdx=0,epCur=-1;
 function openEpisode(i){const ep=S.series.eps[i];if(!ep)return;epCur=i;epIdx=0;epRun++;stopSpeech();show('vW');stopMain();renderMini();
  $('vW').innerHTML=`<button class="back" id="epBack" aria-label="Zurück zur Serie">Zurück</button><div class="ep"><div class="epcov">${epCover(ep)}</div><div><p class="note" style="margin:0">Folge ${ep.n}</p><h2 style="margin:0 0 8px;font-size:28px;line-height:1.1">${esc(ep.t)}</h2><div class="ctl" style="justify-content:flex-start;margin:0"><button class="cb play" id="epPlay" aria-label="Abspielen">${ICON.play}</button><button class="pill" id="epRestart">⏮ Von vorn</button></div></div></div><div class="script" id="epLines">${ep.lines.map((l,k)=>`<p data-k="${k}" class="r-${l.r}"><b>${{erzaehler:'📖',held:'🦸',freund:'🐣',andere:'🎭'}[l.r]}</b> ${esc(l.t)}</p>`).join('')}</div>`;
@@ -1264,7 +1273,7 @@ function boxEvent(e){if(!e||!e.type)return;
 /* ---------- Anbindung an das Box-Backend (nur wenn die Seite vom Pi kommt) ---------- */
 let boxSaveT=null;
 function normalizeS(){S.ai=Object.assign({len:'kurz',tone:'ruhig',tabu:'',voice:'rounded',saved:[]},S.ai||{});S.pet=Object.assign({name:'',color:'#ff8fb1',earned:0,wear:[],greet:''},S.pet||{});
- S.series=Object.assign({world:'',eps:[]},S.series||{});S.prog=S.prog||{};S.qlog=S.qlog||[];S.drawings=S.drawings||[];S.off=S.off||{};S.pos=S.pos||{};S.stick=S.stick||[];S.themes=S.themes||['std']}
+ S.series=Object.assign({world:'',eps:[]},S.series||{});S.prog=S.prog||{};S.qlog=S.qlog||[];S.drawings=S.drawings||[];S.off=S.off||{};S.pos=S.pos||{};S.stick=S.stick||[];S.themes=S.themes||['std'];S.usage=S.usage||{};S.adv=Object.assign({done:[]},S.adv||{});S.read=Object.assign({lvl:1,ok:0,total:0},S.read||{})}
 function boxSave(){clearTimeout(boxSaveT);boxSaveT=setTimeout(()=>{const st={...S};delete st.pin;delete st.pos;
  fetch('api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({state:st,from:'kind'})}).catch(()=>{})},1500)}
 async function boxCmd(cmd,extra={}){try{const r=await fetch('api/player',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cmd,...extra})});if(!r.ok){const j=await r.json().catch(()=>({}));alertShow('😕','Das klappt gerade nicht',j.error||'Die Box konnte das Hörspiel nicht starten.')}}catch(e){}}
@@ -1279,15 +1288,17 @@ async function boxReloadState(){try{const st=await (await fetch('api/state')).js
 function onBoxPlayer(e){if(!e||!e.id)return;const o=STORIES.find(s=>s.id===e.id);if(!o)return;cur=o;playing=!!e.playing;if(e.chapters&&e.chapters.length)o.ch=e.chapters.map(x=>x||0);
  const p=pos(o.id);p.ci=e.chapter||0;p.t=e.pos||0;if(view==='vPlayer'||view==='vLib'||$('mini').classList.contains('on')||cur)renderPlayer()}
 window.onBoxPlayer=onBoxPlayer;
-function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}
+var boxSock=null;
+function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}boxSock=ws;
+ ws.onopen=()=>{fetch('api/info').then(r=>r.json()).then(j=>{if(BOX&&j.version&&BOX.version&&j.version!==BOX.version)location.reload()}).catch(()=>{})};
  ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}
-  if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
+  if(e.type==='duo')duoMsg(e);else if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
   else if(e.type==='state'){if(e.from==='eltern')boxReloadState();else if(e.from==='volume'&&e.state){S.vol=e.state.vol;S.max=e.state.max;renderVol()}}
   else boxEvent(e)};
  ws.onclose=()=>setTimeout(boxWs,3000)}
 async function boxInit(info){BOX=info;S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);
  try{const st=await (await fetch('api/state')).json();Object.assign(S,st)}catch(e){}
- normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];
@@ -1298,6 +1309,138 @@ async function boxMic(){if(boxRec){boxRec.stop();return}
    try{const res=await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(boxRecChunks,{type:r.mimeType})});const j=await res.json();if(j.text)askBox(j.text);else if($('askQ'))$('askQ').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){}};
   r.start();setTimeout(()=>{if(boxRec===r)r.stop()},12000)}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
 
+/* ---------- Nutzung mitzählen (für die Eltern-Seite) ---------- */
+S.usage=S.usage||{};let act='start',lastTouch=Date.now(),usageN=0;
+document.addEventListener('pointerdown',()=>{lastTouch=Date.now()},true);
+const ACTMAP={vHome:'start',vHub:'tag',vLib:'hoeren-liste',vPlayer:'hoeren',vRec:'aufnehmen',vGames:'spiele-liste',vWorld:'entdecken-liste',vPet:'wesen',vAlbum:'sticker',vDay:'tag'};
+function trackUsage(){if(document.hidden)return;const d=ymd(new Date()),u=S.usage[d]||(S.usage[d]={});
+ if(Date.now()-lastTouch<120000){u[act]=(u[act]||0)+1;u._bild=(u._bild||0)+1}
+ if(playing)u._hoeren=(u._hoeren||0)+1;
+ if(++usageN%30===0){const keys=Object.keys(S.usage).sort();while(keys.length>60)delete S.usage[keys.shift()];save()}}
+
+/* ---------- Echtes Wetter vom Box-Server ---------- */
+let wxAt=0;
+async function loadWeather(){if(!BOX||Date.now()-wxAt<20*60e3)return;wxAt=Date.now();
+ try{const w=await (await fetch('api/weather')).json();if(w.t==null)return;Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,tmax:w.tmax});
+  const el=$('wxT');if(el)el.textContent=`Heute: ${w.t}°${w.tmax!=null?' (bis '+w.tmax+'°)':''}${w.snow?', Schnee':w.rain?', Regen':w.sun?', Sonne':''}`;renderDay()}catch(e){}}
+
+/* ---------- Abenteuer-Aufträge ---------- */
+S.adv=Object.assign({done:[]},S.adv||{});
+const ADV=[ // [Emoji, Auftrag, Jahreszeiten (f s h w oder *), Wetter (trocken, regen, schnee, *), draußen?]
+ ['🍂','Finde drei verschiedene Blätter und bring sie mit.','fsh','trocken',1],['🪨','Such einen Stein, der aussieht wie ein Tier.','*','trocken',1],
+ ['🐦','Zähl alle Vögel, die du in fünf Minuten siehst.','*','trocken',1],['🐞','Bau ein kleines Haus für einen Käfer.','fs','trocken',1],
+ ['🌈','Finde draußen etwas Rotes, etwas Gelbes und etwas Blaues.','*','trocken',1],['🌳','Lauf so schnell du kannst bis zum nächsten Baum und zurück.','*','trocken',1],
+ ['👂','Sei draußen eine Minute ganz still. Was hörst du alles?','*','*',1],['🪵','Sammle fünf Stöcke und leg damit ein Bild auf den Boden.','fsh','trocken',1],
+ ['💦','Spring in drei Pfützen – aber nur mit Gummistiefeln!','*','regen',1],['🐌','Such eine Schnecke und schau ihr eine Minute zu.','fsh','regen',1],
+ ['⛵','Falte mit Mama oder Papa ein Papierschiff und lass es schwimmen.','fsh','regen',1],['👅','Fang drei Regentropfen mit der Zunge.','fs','regen',1],
+ ['☃️','Bau einen kleinen Schneemann.','w','schnee',1],['😇','Mach einen Schneeengel.','w','schnee',1],['🐾','Finde Tierspuren im Schnee.','w','schnee',1],
+ ['🌰','Sammle Kastanien oder Eicheln.','h','*',1],['🍁','Finde das schönste bunte Blatt.','h','*',1],['🌼','Finde die erste Blume im Garten.','f','*',1],
+ ['🐝','Beobachte eine Biene, aber ganz vorsichtig aus der Ferne.','fs','trocken',1],['🪶','Finde eine Feder.','*','trocken',1],['🚿','Gieß eine Pflanze im Garten.','s','trocken',1],
+ ['🏕️','Bau eine Höhle aus Decken und Kissen.','*','*',0],['👨‍👩‍👦','Mal ein Bild von deiner Familie.','*','*',0],['🍽️','Hilf beim Tischdecken.','*','*',0],
+ ['🧸','Stell deine Kuscheltiere der Größe nach in eine Reihe.','*','*',0],['🧱','Bau den höchsten Turm, den du schaffst.','*','*',0],['💃','Mach eine Tanz-Party mit deinem Lieblingslied.','*','*',0],
+ ['🥕','Hilf beim Gemüse waschen.','*','*',0],['📚','Such dir drei Bücher aus und stapel sie wie eine Treppe.','*','*',0]];
+const season=()=>{const m=new Date().getMonth();return m<2||m===11?'w':m<5?'f':m<8?'s':'h'};
+function advPool(){const se=season(),w=WX.snow?'schnee':WX.rain?'regen':'trocken',night=part()==='nacht'||part()==='abend';
+ return ADV.filter(a=>(a[2]==='*'||a[2].includes(se))&&(a[3]==='*'||a[3]===w)&&!(night&&a[4]))}
+let advCur=null,advRec=null,advChunks=[];
+function wAdv(){loadWeather();const pool=advPool();if(!advCur||!pool.includes(advCur))advCur=pick(pool);
+ $('vW').innerHTML=headW('Abenteuer',hasAI()?'<button class="pill" id="advAi">✨ Auftrag von der KI</button>':'')+`<div class="move"><b id="advE"></b><p class="prompt" id="advT"></p><p class="note" id="advN" style="text-align:center"></p>
+  <div class="ctl"><button class="pill" id="advNew">🔄 Anderer Auftrag</button><button class="pill" id="advSay">🔊</button><button class="pill" id="advOk" style="background:var(--mint);color:#06301e">✅ Geschafft!</button></div>
+  <div id="advDone" hidden><p class="prompt">Toll! Erzähl mir, wie es war!</p><div class="ctl"><button class="recb" id="advMic" aria-label="Erzählen" style="width:110px;height:110px;margin:0"></button><button class="pill" id="advSkip">Ohne Erzählen fertig</button></div></div></div>`;
+ const showA=()=>{$('advE').textContent=advCur[0];$('advT').textContent=advCur[1];$('advN').textContent=advCur[4]?'Frag vorher Mama oder Papa, ob du rausgehen darfst.':'';speak(advCur[1])};showA();
+ $('advNew').onclick=()=>{const p=advPool().filter(a=>a!==advCur);advCur=pick(p.length?p:ADV);showA()};$('advSay').onclick=()=>speak(advCur[1]);
+ if($('advAi'))$('advAi').onclick=async()=>{$('advT').textContent='Die Box überlegt sich ein Abenteuer …';
+  try{const t=await aiText(`Denk dir einen kleinen, sicheren Auftrag für ein sechsjähriges Kind aus. Jahreszeit: ${({w:'Winter',f:'Frühling',s:'Sommer',h:'Herbst'})[season()]}, Wetter: ${WX.snow?'Schnee':WX.rain?'Regen':'trocken'}, ${WX.t}°. ${part()==='abend'||part()==='nacht'?'Es ist Abend, also etwas für drinnen.':'Gern draußen im Garten, aber ohne Gefahr.'} Antworte NUR mit JSON: {"emoji":"…","auftrag":"ein kurzer Satz","draussen":true}`);
+   const j=parseJSON(t);advCur=[String(j.emoji||'⭐').slice(0,4),String(j.auftrag||'Mach etwas Schönes!').slice(0,140),'*','*',j.draussen?1:0];showA()}catch(e){showA()}};
+ const finish=async blob=>{S.adv.done.push({t:advCur[1],e:advCur[0],at:Date.now()});S.adv.done=S.adv.done.slice(-200);addStar(2);fanfare();
+  if(blob&&BOX)fetch('api/rec?kind=abenteuer&title='+encodeURIComponent(advCur[0]+' '+advCur[1].slice(0,60)),{method:'POST',headers:{'content-type':blob.type||'audio/webm'},body:blob}).then(()=>boxRecs()).catch(()=>{});
+  save();win('Abenteuer geschafft!','Zwei Sterne für dich – und vielleicht kommt es in deiner Hörspiel-Serie vor.',wAdv,'Noch ein Abenteuer')};
+ $('advOk').onclick=()=>{$('advDone').hidden=false;$('advOk').hidden=true;speak('Toll! Erzähl mir, wie es war!')};
+ $('advSkip').onclick=()=>finish(null);
+ $('advMic').onclick=async()=>{if(advRec){advRec.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});advChunks=[];const r=new MediaRecorder(st);advRec=r;$('advMic').classList.add('on');
+   r.ondataavailable=e=>advChunks.push(e.data);r.onstop=()=>{st.getTracks().forEach(t=>t.stop());advRec=null;finish(new Blob(advChunks,{type:r.mimeType}))};r.start();setTimeout(()=>{if(advRec===r)r.stop()},60000)}
+  catch(e){finish(null)}}}
+
+/* ---------- Lese-Pate ---------- */
+S.read=Object.assign({lvl:1,ok:0,total:0},S.read||{});
+const READ={1:['MA','MO','MI','MU','LA','LO','LI','SO','SA','NA','NO','RA','RO','TO','PA','BO','FI','HU','KA','DA'],
+ 2:['Ma-ma','Pa-pa','O-ma','O-pa','Au-to','So-fa','Na-se','Ro-se','Ha-se','Lo-ko','Ta-fel','Mu-sik','Ba-na-ne','To-ma-te','Ka-me-ra','Sa-la-mi','Li-mo','Ki-no','Pi-rat','Ro-bo-ter'],
+ 3:['Ma-ma ist da.','O-pa hat ein Au-to.','Der Ha-se ist weiß.','Ich mag Mu-sik.','Die Son-ne lacht.','O-ma liest vor.','Das So-fa ist rot.','Le-o malt ein Bild.','Der Hund ist mü-de.','Wir es-sen To-ma-ten.']};
+const READ_N=['','Silben','Wörter','Sätze','Geschichten'];
+let readItem='',readStory=[],readIdx=0,readRec=null,readChunks=[];
+const syl=t=>t.split(' ').map(w=>w.split('-').map((s,i)=>`<span class="sy s${i%2}" data-sy="${esc(s.replace(/[.,!?]/g,''))}">${esc(s)}</span>`).join('')).join(' ');
+const normRead=t=>String(t).toLowerCase().replace(/-/g,'').replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim();
+function similar(a,b){a=normRead(a);b=normRead(b);if(!a||!b)return 0;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let prev=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return 1-m[b.length]/Math.max(a.length,b.length)}
+async function nextRead(){const l=S.read.lvl;
+ if(l<4){readItem=pick(READ[l]);return}
+ if(readIdx<readStory.length-1){readIdx++;readItem=readStory[readIdx];return}
+ readIdx=0;readStory=[];
+ if(hasAI()){try{const t=await aiText(`Schreibe drei sehr kurze, einfache Sätze (je höchstens 6 Wörter) für ein Kind, das gerade lesen lernt. Es geht um ${S.pet.name||'Pip'}, ein kleines Fantasiewesen${S.kidName?', und '+S.kidName:''}. Trenne JEDES Wort mit Bindestrichen in Silben (z. B. "Pip spielt im Gar-ten."). Nur leichte Wörter. Antworte NUR mit JSON: {"saetze":["…","…","…"]}`);
+  readStory=(parseJSON(t).saetze||[]).map(x=>String(x).slice(0,80)).filter(Boolean).slice(0,4)}catch(e){}}
+ if(!readStory.length){const n=S.pet.name||'Pip';readStory=pick([[`${n} ist klein.`,`${n} hat ei-nen Hut.`,`Der Hut ist rot.`],[`${n} geht in den Wald.`,`Da ist ein Igel.`,`Sie spie-len zu-sam-men.`],[`${n} ist mü-de.`,`Der Mond ist da.`,`Gu-te Nacht, ${n}!`]])}
+ readItem=readStory[0]}
+async function wRead(){if(!readItem)await nextRead();const canListen=!!DICT||!!(BOX&&BOX.stt);
+ $('vW').innerHTML=headW('Lesen üben',`<span class="score">Stufe ${S.read.lvl}: ${READ_N[S.read.lvl]}</span>`)+
+ `<div class="readbox" id="rdTxt"></div><p class="note" style="text-align:center">Tipp auf eine Silbe, dann sagt die Box sie dir.</p>
+ <div class="ctl">${canListen?'<button class="mic" id="rdMic" aria-label="Vorlesen" style="width:100px;height:100px;font-size:44px;margin:0">🎤</button>':''}<button class="pill" id="rdHelp">🔊 Hilf mir</button><button class="pill" id="rdDone" style="background:var(--mint);color:#06301e">✅ Ich hab's gelesen</button><button class="pill" id="rdSkip">⏭️ Anderes</button></div>
+ <p class="prompt" id="rdMsg" style="font-size:22px"></p><div class="bar2"><i style="width:${S.read.ok/8*100}%"></i></div>`;
+ $('rdTxt').innerHTML=syl(readItem);$('rdMsg').textContent=canListen?'Lies laut vor und tipp dabei aufs Mikrofon!':'Lies laut vor!';
+ $('rdTxt').onclick=e=>{const s=e.target.closest('[data-sy]');if(s)speak(s.dataset.sy.toLowerCase())};
+ $('rdHelp').onclick=()=>speak(readItem.split(' ').map(w=>w.split('-').join(' - ')).join(' ... ').toLowerCase());
+ $('rdSkip').onclick=async()=>{readItem='';await nextRead();wRead()};
+ $('rdDone').onclick=()=>readOk(true);
+ if($('rdMic'))$('rdMic').onclick=readListen}
+function readCheck(heard){const s=similar(heard,readItem);
+ if(s>=.72)readOk(false);else{$('rdMsg').textContent=`Fast! Ich habe „${heard}“ gehört. Hör mal:`;speak(readItem.replace(/-/g,'').toLowerCase())}}
+async function readOk(self){S.read.ok++;S.read.total++;$('rdMsg').textContent=pick(['Super gelesen!','Toll!','Klasse, weiter so!','Wow, richtig gut!']);
+ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle'),i*90));speak(pick(['Super gelesen!','Toll!','Klasse!']));
+ if(S.read.ok%4===0)addStar();
+ if(S.read.ok>=8&&S.read.lvl<4){S.read.lvl++;S.read.ok=0;save();readItem='';await nextRead();win('Neue Stufe!',`Jetzt kommen ${READ_N[S.read.lvl]}.`,wRead,'Weiter');return}
+ if(S.read.ok>=8)S.read.ok=0;save();readItem='';await nextRead();setTimeout(()=>{if($('rdTxt'))wRead()},1300)}
+let dictSink=null;
+function readListen(){const btn=$('rdMic');
+ if(DICT){if(dOn){DICT.stop().catch(()=>{});return}let heard='';dictSink={partial:t=>{$('rdMsg').textContent=(heard+' '+t).trim()+' …'},final:t=>{heard=(heard+' '+t).trim()},state:st=>{btn.classList.toggle('on',st==='listening');if(st!=='listening'&&heard){const h=heard;heard='';readCheck(h)}}};DICT.start().catch(()=>{});return}
+ if(readRec){readRec.stop();return}
+ navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{readChunks=[];const r=new MediaRecorder(st);readRec=r;btn.classList.add('on');$('rdMsg').textContent='Ich höre zu … tipp nochmal, wenn du fertig bist.';
+  r.ondataavailable=e=>readChunks.push(e.data);r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());readRec=null;btn.classList.remove('on');$('rdMsg').textContent='Moment …';
+   try{const j=await (await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(readChunks,{type:r.mimeType})})).json();if(j.text)readCheck(j.text);else $('rdMsg').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){$('rdMsg').textContent='Das hat nicht geklappt.'}};
+  r.start();setTimeout(()=>{if(readRec===r)r.stop()},10000)}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.'})}
+
+/* ---------- Zusammen spielen (Handy der Eltern als Mitspieler) ---------- */
+let duo={mode:'',players:{},q:null,round:0,scores:{}};
+function duoSend(m){if(boxSock&&boxSock.readyState===1)boxSock.send(JSON.stringify({type:'duo',...m}))}
+function wDuo(){duo.mode='';const url=location.protocol+'//'+location.host+'/mitspielen';
+ $('vW').innerHTML=headW('Zusammen spielen')+(BOX?`<div class="duo"><div class="qrbox"><img src="api/qr?text=${encodeURIComponent(url)}" alt="QR-Code"><small>${esc(url.replace(/^https?:\/\//,''))}</small></div>
+  <div><p class="prompt" style="text-align:left;margin:0 0 8px">Papa oder Mama scannen den Code mit dem Handy.</p><div class="qs" id="duoP" style="justify-content:flex-start"></div>
+  <div class="ctl" style="justify-content:flex-start"><button class="pill" id="duoJam" style="background:var(--sun);color:#2a1b00">🎵 Musik-Jam</button><button class="pill" id="duoQuiz" style="background:var(--sky);color:#00213a">❓ Quiz-Duell</button></div></div></div>`
+  :'<p class="prompt">Das geht nur auf der echten Box: Dort spielt Papa oder Mama mit dem Handy mit.</p>');
+ if(!BOX)return;duoPlayers();duoSend({act:'who'});duoSend({act:'mode',mode:''});
+ $('duoJam').onclick=duoJam;$('duoQuiz').onclick=duoQuiz}
+function duoPlayers(){const el=$('duoP');if(!el)return;const n=Object.keys(duo.players);el.innerHTML=n.length?n.map(x=>`<span class="qb">📱 ${esc(x)}</span>`).join(''):'<span class="note">Noch niemand verbunden …</span>'}
+function duoJam(){duo.mode='jam';duoSend({act:'mode',mode:'jam'});
+ $('vW').innerHTML=headW('Musik-Jam','<span class="score" id="jamWho"></span>')+`<div class="xy" id="jamXy">${XF.map((f,i)=>`<button class="bar" data-x="${i}" style="background:${XC[i]};height:${240-i*18}px">${XN[i]}</button>`).join('')}</div>`;
+ $('jamXy').onpointerdown=e=>{const b=e.target.closest('.bar');if(!b)return;tone(XF[+b.dataset.x],.6,'triangle');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
+const DUOQ=()=>{const r=Math.random();
+ if(r<.4){const g=pick(ANIM),o=shuffle([g,...shuffle(ANIM.filter(a=>a!==g)).slice(0,3)]);return {text:`Wer macht „${g[2]}“?`,opts:o.map(a=>a[1]),c:o.indexOf(g)}}
+ if(r<.7){const it=pick(ITEMS),n=2+(Math.random()*7|0),os=new Set([n]);while(os.size<4)os.add(Math.max(1,n+(Math.random()*7|0)-3));const o=shuffle([...os]);return {text:`Wie viele? ${it[0].repeat(n)}`,opts:o.map(String),c:o.indexOf(n)}}
+ const g=pick(WORDS),L=g[0][0],oth=shuffle(WORDS.filter(w=>w[0][0]!==L)).slice(0,3),o=shuffle([g,...oth]);return {text:`Was fängt mit ${L} an?`,opts:o.map(w=>w[1]),c:o.indexOf(g)}};
+function duoQuiz(){duo.mode='quiz';duo.round=0;duo.scores={[S.kidName||'Ich']:0};Object.keys(duo.players).forEach(p=>duo.scores[p]=0);duoSend({act:'mode',mode:'quiz'});setTimeout(duoNext,800)}
+function duoNext(){if(duo.mode!=='quiz')return;if(duo.round>=7){const best=Object.entries(duo.scores).sort((a,b)=>b[1]-a[1]);const txt=best[0][1]===(best[1]||[0,-1])[1]?'Unentschieden!':best[0][0]+' gewinnt!';
+  duoSend({act:'end',text:txt,scores:duo.scores});fanfare();addStar();win(txt,Object.entries(duo.scores).map(([n,s])=>n+': '+s).join(' · '),duoQuiz,'Nochmal');return}
+ duo.round++;const q=DUOQ();q.id=Date.now()+'';q.done=false;duo.q=q;duoSend({act:'q',id:q.id,text:q.text,opts:q.opts});speak(q.text.replace(/[^\p{L}\p{N}?„“ ]/gu,''));
+ $('vW').innerHTML=headW('Quiz-Duell',`<span class="score">Frage ${duo.round}/7</span>`)+`<div class="score2" id="duoS"></div><p class="prompt">${esc(q.text)}</p><div class="opts" id="duoO">${q.opts.map((o,i)=>`<button class="op" data-i="${i}"><b class="${/^\d+$/.test(o)?'num':'emo'}">${esc(o)}</b></button>`).join('')}</div>`;duoScore();
+ $('duoO').onclick=e=>{const b=e.target.closest('.op');if(b)duoAnswer(S.kidName||'Ich',+b.dataset.i,b)}}
+function duoScore(){const el=$('duoS');if(el)el.textContent=Object.entries(duo.scores).map(([n,s])=>`${n}: ${s}`).join('   ·   ')}
+function duoAnswer(who,i,btn){const q=duo.q;if(!q||q.done)return;
+ if(i===q.c){q.done=true;duo.scores[who]=(duo.scores[who]||0)+1;if(btn)btn.classList.add('ok');else{const b=$('duoO')&&$('duoO').children[q.c];if(b)b.classList.add('ok')}
+  tone(880,.25,'triangle');speak(who+' war schneller!');duoSend({act:'result',id:q.id,correct:q.c,winner:who});duoScore();setTimeout(duoNext,2200)}
+ else if(btn){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');tone(180,.3,'square')}}
+function duoMsg(m){if(m.act==='hello'&&m.name){duo.players[String(m.name).slice(0,20)]=Date.now();duoPlayers();if(duo.mode)duoSend({act:'mode',mode:duo.mode})}
+ else if(m.act==='jam'&&duo.mode==='jam'){if(m.inst==='drum')[kick,snare,hat,tom][m.k|0]?.();else{tone(XF[m.k|0]||440,.6,'triangle');const b=$('jamXy')&&$('jamXy').children[m.k|0];if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
+  if($('jamWho'))$('jamWho').textContent='📱 '+String(m.name||'').slice(0,20)+' spielt mit'}
+ else if(m.act==='ans'&&duo.mode==='quiz'&&duo.q&&m.id===duo.q.id)duoAnswer(String(m.name||'Papa').slice(0,20),m.i|0,null)}
+
 /* ---------- Takt ---------- */
 let lastPart='';
 const clk=()=>{const n=new Date(),pt=part();$('clock').textContent={morgen:'🌅',tag:'☀️',abend:'🌇',nacht:'🌙'}[pt]+' '+n.getHours()+':'+String(n.getMinutes()).padStart(2,'0');
@@ -1305,7 +1448,7 @@ const clk=()=>{const n=new Date(),pt=part();$('clock').textContent={morgen:'🌅
 setInterval(()=>{const n=clk();
  if(cur&&playing&&!BOX){const p=pos(cur.id);p.t++;if(p.t>=cur.ch[p.ci]){if(p.ci<cur.ch.length-1){p.ci++;p.t=0}else{p.ci=0;p.t=0;playing=false}}save();renderPlayer();if(view==='vLib'&&n.getSeconds()%5===0)renderLib()}
  if(cur&&playing&&sleepLeft>0&&--sleepLeft===0){playing=false;if(BOX)boxCmd('pause');renderPlayer()}
- renderNight();checkAlarm(n);
+ renderNight();checkAlarm(n);trackUsage();
  if(view==='vGame'&&S.gameLim){S.gameUsed++;save();if(S.gameUsed>=S.gameLim*60){renderGames();show('vGames')}}},1000);
 
 /* ---------- Lautstärke ---------- */
@@ -1354,7 +1497,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={S:()=>S}; // für Tests und Fehlersuche
+window.__kb={S:()=>S,duo:()=>duo}; // für Tests und Fehlersuche
 fetch('api/info').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null).then(j=>{if(j&&j.kinderbox)boxInit(j)}).catch(()=>{});
 }
 </script>

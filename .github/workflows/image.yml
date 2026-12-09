@@ -18,6 +18,7 @@ jobs:
       - name: Quelltext für das Abbild packen
         run: |
           mkdir -p image/stage-kinderbox/00-kinderbox/files
+          echo "$GITHUB_SHA" > VERSION
           tar --exclude=.git --exclude=node_modules --exclude=image -czf image/stage-kinderbox/00-kinderbox/files/kinderbox.tar.gz .
       - name: Abbild bauen (pi-gen)
         id: build

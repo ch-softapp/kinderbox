@@ -11,7 +11,8 @@ for a in "$@"; do case "$a" in --image) IMAGE=1;; --amp=*) AMP="${a#--amp=}";; -
 [ "$(id -u)" = 0 ] || { echo "Bitte mit sudo ausführen."; exit 1; }
 
 SRC="$(cd "$(dirname "$0")/.." && pwd)"
-APP=/opt/kinderbox/app
+APP=/opt/kinderbox/app          # Verweis auf die aktive Version (für Updates übers Netz)
+REL=/opt/kinderbox/releases/installiert-$(date +%Y%m%d-%H%M%S)
 ARCH="$(dpkg --print-architecture)"   # arm64 erwartet
 log(){ echo -e "\n\033[1;35m▶ $*\033[0m"; }
 
@@ -24,7 +25,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
   nodejs npm mpv ffmpeg espeak-ng alsa-utils gpiod avahi-daemon curl ca-certificates unzip \
-  cage chromium fonts-noto-color-emoji python3-venv seatd
+  cage chromium fonts-noto-color-emoji python3-venv seatd cifs-utils
 
 log "Benutzer kinderbox anlegen"
 id kinderbox >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/kinderbox-home --shell /usr/sbin/nologin kinderbox
@@ -33,10 +34,14 @@ install -d -o kinderbox -g kinderbox /var/lib/kinderbox /run/kinderbox
 install -d /etc/kinderbox /opt/kinderbox
 
 log "Programm kopieren"
-rm -rf "$APP"; mkdir -p "$APP"
-cp -r "$SRC/ui" "$SRC/server" "$SRC/deploy" "$APP/"
-rm -rf "$APP/server/node_modules" "$APP/server/test"
-(cd "$APP/server" && npm install --omit=dev --no-audit --no-fund)
+mkdir -p "$REL"
+cp -r "$SRC/ui" "$SRC/server" "$SRC/deploy" "$REL/"
+[ -f "$SRC/VERSION" ] && cp "$SRC/VERSION" "$REL/VERSION" || echo dev > "$REL/VERSION"
+rm -rf "$REL/server/node_modules" "$REL/server/test"
+(cd "$REL/server" && npm install --omit=dev --no-audit --no-fund)
+if [ -L "$APP" ]; then readlink "$APP" > /opt/kinderbox/previous; fi
+rm -rf "$APP"; ln -sfn "$REL" "$APP"
+chown -R kinderbox:kinderbox /opt/kinderbox
 
 log "yt-dlp und Deno (für YouTube)"
 case "$ARCH" in arm64) YT_RE='yt-dlp_linux_aarch64$'; DENO_RE='deno-aarch64-unknown-linux-gnu.zip$'; GL_RE='linux_(arm64|aarch64)';;

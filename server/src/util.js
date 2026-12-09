@@ -1,11 +1,11 @@
 import { spawn } from 'node:child_process';
 
 /** Startet ein Programm und gibt stdout zurück. Wirft bei Fehlercode oder Zeitüberschreitung. */
-export function run(bin, args, { timeout = 30000, input } = {}) {
+export function run(bin, args, { timeout = 30000, input, cwd } = {}) {
   return new Promise((resolve, reject) => {
     let out = '', err = '';
     let p;
-    try { p = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'] }); } catch (e) { reject(e); return; }
+    try { p = spawn(bin, args, { stdio: ['pipe', 'pipe', 'pipe'], cwd }); } catch (e) { reject(e); return; }
     const t = setTimeout(() => { p.kill('SIGKILL'); reject(new Error(`${bin}: Zeitüberschreitung`)); }, timeout);
     p.stdout.on('data', d => { out += d; });
     p.stderr.on('data', d => { err += d; });

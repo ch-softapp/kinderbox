@@ -4,12 +4,15 @@
   "description": "Backend der Kinderbox: Hörspiele (Spotify/YouTube/Dateien), Einstellungen, Eltern-Seite, KI, Sprache, Zauberstab",
   "type": "module",
   "main": "src/index.js",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node src/index.js",
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
+    "qrcode": "1.5.4",
     "ws": "8.18.3"
   },
   "license": "MIT"

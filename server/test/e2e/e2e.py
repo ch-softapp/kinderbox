@@ -67,6 +67,37 @@ async def main():
             await k.evaluate("fetch('api/rec?title=Meine%20Geschichte%201',{method:'POST',headers:{'content-type':'audio/mpeg'},body:new Blob(['x'])})")
             await k.wait_for_timeout(600); await k.click('#homeBtn'); await k.click('[data-h="hear"]', force=True)
             assert await k.query_selector('[data-r]'), 'Aufnahme fehlt'; ok.append('Aufnahme erscheint in Hören')
+            # Echtes Wetter (hier Ersatz) bei „Was ziehe ich an?“
+            await k.click('#homeBtn'); await k.click('[data-h="day"]', force=True); await k.click('[data-h="dress"]', force=True); await k.wait_for_timeout(600)
+            assert 'Heute: 4°' in await k.text_content('#wxT'); ok.append('Wetter kommt vom Server')
+            # Bild behalten -> Erinnerungen
+            await k.click('#homeBtn'); await k.click('[data-h="paint"]', force=True); await k.wait_for_timeout(300)
+            await k.mouse.move(400, 300); await k.mouse.down(); await k.mouse.move(500, 350); await k.mouse.up()
+            await k.click('#pCov'); await k.wait_for_timeout(800); await k.click('#alOk')
+            # Abenteuer geschafft
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="adv"]', force=True); await k.wait_for_timeout(300)
+            await k.click('#advOk'); await k.click('#advSkip'); await k.wait_for_timeout(300); await k.click('#winBtn')
+            # Lesen
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="read"]', force=True); await k.wait_for_timeout(300)
+            await k.click('#rdDone'); await k.wait_for_timeout(500)
+            assert await k.evaluate('__kb.S().read.ok') == 1; ok.append('Lese-Pate zählt')
+            await k.wait_for_timeout(3500)  # Zustand wird gespeichert
+            await el.click('[data-t="mem"]'); await el.wait_for_function("document.getElementById('memSum').textContent.includes('Bilder')")
+            summ = await el.text_content('#memSum'); assert '1 Bilder' in summ and '1 Abenteuer' in summ, summ; ok.append('Erinnerungen: ' + summ)
+            await el.wait_for_selector('#memPics img'); ok.append('Bild erscheint auf der Eltern-Seite')
+            yb = await el.evaluate("fetch('jahrbuch').then(r=>r.text())"); assert 'Meine Abenteuer' in yb and 'Meine Bilder' in yb and 'Meine Aufnahmen' in yb and '<svg' in yb, yb[:300]; ok.append('Jahrbuch mit Bildern, Aufnahmen (QR) und Abenteuern')
+            await el.click('[data-t="use"]'); await el.wait_for_selector('#useDays .item'); top = await el.text_content('#useTop'); assert 'min' in top, top; ok.append('Nutzung wird angezeigt')
+            await el.click('[data-t="sys"]'); await el.wait_for_function("!/Lädt|Suche nach/.test(document.getElementById('upd').textContent)", timeout=20000); ok.append('Update-Bereich: ' + (await el.text_content('#upd'))[:70])
+            # Familienmodus: Handy spielt mit
+            ph = await b.new_page(viewport={'width': 390, 'height': 800}); ph.on('pageerror', lambda e: errs.append('HANDY ' + str(e)))
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True)
+            await k.wait_for_function("document.querySelector('.qrbox img') && document.querySelector('.qrbox img').naturalWidth>0"); ok.append('QR-Code für das Handy')
+            await ph.goto(B + '/mitspielen'); await ph.wait_for_selector('#st.on'); await k.wait_for_function("document.getElementById('duoP').textContent.includes('Papa')"); ok.append('Handy verbunden')
+            await k.click('#duoJam'); await ph.wait_for_selector('.pad'); await ph.click('.pad >> nth=0')
+            await k.wait_for_function("document.getElementById('jamWho') && document.getElementById('jamWho').textContent.includes('Papa')"); ok.append('Musik-Jam: Handy trommelt auf der Box')
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True); await k.wait_for_timeout(300); await k.click('#duoQuiz')
+            await ph.wait_for_selector('.opts button'); c = await k.evaluate('__kb.duo().q.c'); await ph.click(f'.opts button >> nth={c}')
+            await k.wait_for_function("__kb.duo().scores.Papa===1"); ok.append('Quiz-Duell: Papa punktet vom Handy')
             # Sprachausgabe vom Server
             r = urllib.request.urlopen(B + '/api/tts?voice=erzaehler&text=Hallo'); assert r.headers['content-type'] == 'audio/wav'; ok.append('Sprachausgabe (espeak-ng) vom Server')
             await b.close()

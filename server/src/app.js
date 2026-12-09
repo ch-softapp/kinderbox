@@ -8,17 +8,22 @@ import { Library } from './library.js';
 import { Player, MpvEngine, SpotifyEngine } from './player.js';
 import { AI, TTS, STT, HomeAssistant, Hardware } from './services.js';
 import { readBody, readJson, run } from './util.js';
+import { Updater } from './updater.js';
+import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
+import QRCode from 'qrcode';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm' };
 const AUDIO_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'video/webm': '.webm' };
+const IMG_EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 const SPELLS = ['kreis', 'hoch', 'runter', 'schuetteln', 'stoss'];
 
 export function createApp(cfg, deps = {}) {
   const dataDir = cfg.dataDir;
-  for (const d of ['rec', 'family', 'files']) fs.mkdirSync(path.join(dataDir, 'media', d), { recursive: true });
+  for (const d of ['rec', 'family', 'files', 'drawings']) fs.mkdirSync(path.join(dataDir, 'media', d), { recursive: true });
   const stateStore = deps.stateStore || new JsonStore(path.join(dataDir, 'state.json'), { pin: '0000' });
   const libStore = deps.libStore || new JsonStore(path.join(dataDir, 'library.json'), { items: [], pos: {} });
-  const recStore = deps.recStore || new JsonStore(path.join(dataDir, 'recordings.json'), { rec: [], family: [] });
+  const recStore = deps.recStore || new JsonStore(path.join(dataDir, 'recordings.json'), { rec: [], family: [], drawings: [] });
+  if (!Array.isArray(recStore.data.drawings)) recStore.data.drawings = [];
   if (!stateStore.data.pin) stateStore.data.pin = '0000';
   const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch });
   const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
@@ -26,9 +31,16 @@ export function createApp(cfg, deps = {}) {
   const player = new Player({ library, store: libStore, mpv, spotify });
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
   const tts = deps.tts || new TTS(cfg.tts, dataDir);
-  const stt = deps.stt || new STT(cfg.stt, dataDir);
+  const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch);
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
   const hw = deps.hw || new Hardware(cfg);
+  const updater = deps.updater || new Updater(cfg.update, { fetchImpl: deps.fetch });
+  const weather = deps.weather || new Weather(deps.fetch);
+  let lastBackup = null;
+  const doBackup = () => { stateStore.flush(); libStore.flush(); recStore.flush(); lastBackup = backup(dataDir, cfg.backup?.dir); return lastBackup; };
+  const nightly = setInterval(() => { const d = new Date(); if (cfg.backup?.dir && cfg.backup.auto !== false && d.getHours() === 3 && d.getMinutes() < 15) { try { doBackup(); } catch (e) { lastBackup = { error: e.message, at: Date.now() }; } } }, 15 * 60e3);
+  nightly.unref?.();
+  updater.startAuto?.();
 
   // ---- Sitzungen für den Elternbereich ----
   const sessions = new Map(); // token -> Ablauf
@@ -44,12 +56,18 @@ export function createApp(cfg, deps = {}) {
     wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req));
   });
   const broadcast = msg => { const s = JSON.stringify(msg); for (const c of wss.clients) if (c.readyState === 1) c.send(s); };
+  // Familienmodus: Nachrichten zwischen Box und Handys weiterreichen
+  wss.on('connection', ws => ws.on('message', d => {
+    if (d.length > 4000) return;
+    let m; try { m = JSON.parse(d); } catch { return; }
+    if (m && m.type === 'duo') { const s = JSON.stringify(m); for (const c of wss.clients) if (c !== ws && c.readyState === 1) c.send(s); }
+  }));
   let lastStatus = null;
   player.on('status', st => { lastStatus = st; broadcast(st); });
   hw.watchButtons(key => broadcast({ type: 'key', key }));
 
   const publicState = () => { const { pin, ...rest } = stateStore.data; return rest; };
-  const publicRec = list => list.map(r => ({ id: r.id, t: r.title, fx: r.fx || 1, url: `media/${r.dir}/${r.file}`, added: r.added }));
+  const publicRec = list => list.map(r => ({ id: r.id, t: r.title, fx: r.fx || 1, url: `media/${r.dir}/${r.file}`, added: r.added, kind: r.kind || '' }));
 
   function send(res, code, body, headers = {}) {
     if (res.headersSent) return;
@@ -83,22 +101,58 @@ export function createApp(cfg, deps = {}) {
   }
 
   async function handle(req, res) {
+    let mm0;
     const url = new URL(req.url, 'http://box');
     const p = url.pathname, m = req.method;
 
     // ---- Seiten ----
     if (m === 'GET' && (p === '/' || p === '/index.html')) return sendFile(req, res, cfg.uiFile);
     if (m === 'GET' && (p === '/eltern' || p === '/eltern/')) return sendFile(req, res, cfg.elternFile);
+    if (m === 'GET' && (p === '/mitspielen' || p === '/mitspielen/')) return sendFile(req, res, path.join(path.dirname(cfg.elternFile), 'mitspielen.html'));
+    if (m === 'GET' && p === '/jahrbuch') {
+      if (!authed(req)) { res.writeHead(302, { location: '/eltern' }); res.end(); return; }
+      const year = Number(url.searchParams.get('year')) || new Date().getFullYear();
+      const html = await renderYearbook({ memories: collectMemories({ state: stateStore.data, rec: recStore.data, year }), year, host: req.headers.host || 'kinderbox.local' });
+      return send(res, 200, html, { 'content-type': 'text/html; charset=utf-8' });
+    }
     if (m === 'GET' && p.startsWith('/media/')) {
       const parts = p.split('/').filter(Boolean); // media, sub, file
-      if (parts.length !== 3 || !['covers', 'rec', 'family', 'files'].includes(parts[1]) || !/^[\w.-]+$/.test(parts[2])) return send(res, 404, { error: 'Nicht gefunden' });
+      if (parts.length !== 3 || !['covers', 'rec', 'family', 'files', 'drawings'].includes(parts[1]) || !/^[\w.-]+$/.test(parts[2])) return send(res, 404, { error: 'Nicht gefunden' });
       const base = parts[1] === 'covers' ? path.join(dataDir, 'covers') : path.join(dataDir, 'media', parts[1]);
       return sendFile(req, res, path.join(base, parts[2]), 'max-age=86400');
     }
     if (!p.startsWith('/api/')) return send(res, 404, { error: 'Nicht gefunden' });
 
     // ---- Allgemein ----
-    if (m === 'GET' && p === '/api/info') return send(res, 200, { kinderbox: true, version: 1, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
+    if (m === 'GET' && p === '/api/info') return send(res, 200, { kinderbox: true, version: updater.current, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
+    if (m === 'GET' && p === '/api/weather') return send(res, 200, await weather.get(stateStore.data.lat || 47.78, stateStore.data.lon || 9.61));
+    if (m === 'GET' && p === '/api/qr') { const t = String(url.searchParams.get('text') || '').slice(0, 300); if (!t) return send(res, 400, { error: 'text fehlt' }); return send(res, 200, await QRCode.toString(t, { type: 'svg', margin: 1 }), { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' }); }
+    if (p === '/api/update') {
+      need(req, authed(req));
+      if (m === 'GET') { let last = null, error = ''; try { last = await updater.check(); } catch (e) { error = e.message; } return send(res, 200, { current: updater.current, supported: updater.supported, branch: updater.cfg.branch, auto: !!updater.cfg.auto, last, error }); }
+      if (m === 'POST') { const r = await updater.apply(); if (r.updated) broadcast({ type: 'update' }); return send(res, 200, r); }
+    }
+    if (m === 'POST' && p === '/api/update/rollback') { need(req, authed(req)); const r = updater.rollback(); broadcast({ type: 'update' }); return send(res, 200, r); }
+    if (p === '/api/backup') {
+      need(req, authed(req));
+      if (m === 'GET') { let file = null; try { file = JSON.parse(fs.readFileSync(path.join(cfg.backup?.dir || '/nonexistent', 'kinderbox', 'letzte-sicherung.json'), 'utf8')); } catch {} return send(res, 200, { dir: cfg.backup?.dir || '', last: lastBackup || file }); }
+      if (m === 'POST') return send(res, 200, doBackup());
+    }
+    if (m === 'GET' && p === '/api/memories') { need(req, authed(req)); const year = Number(url.searchParams.get('year')) || 0; return send(res, 200, collectMemories({ state: stateStore.data, rec: recStore.data, year })); }
+    if (p === '/api/drawings' && m === 'GET') return send(res, 200, { items: recStore.data.drawings.map(d => ({ id: d.id, url: `media/drawings/${d.file}`, added: d.added })) });
+    if (p === '/api/drawings' && m === 'POST') {
+      const type = String(req.headers['content-type'] || '').split(';')[0].trim(); const ext = IMG_EXT[type];
+      if (!ext) return send(res, 415, { error: 'Nur Bilder' });
+      const buf = await readBody(req, 8e6); if (!buf.length) return send(res, 400, { error: 'Leer' });
+      const d = { id: crypto.randomBytes(5).toString('hex'), file: crypto.randomBytes(8).toString('hex') + ext, added: Date.now() };
+      fs.writeFileSync(path.join(dataDir, 'media', 'drawings', d.file), buf); recStore.data.drawings.push(d); recStore.save(); broadcast({ type: 'drawings' });
+      return send(res, 200, { id: d.id, url: `media/drawings/${d.file}` });
+    }
+    if ((mm0 = p.match(/^\/api\/drawings\/([a-f0-9]{10})$/)) && m === 'DELETE') {
+      need(req, authed(req)); const i = recStore.data.drawings.findIndex(d => d.id === mm0[1]);
+      if (i >= 0) { const [d] = recStore.data.drawings.splice(i, 1); fs.rm(path.join(dataDir, 'media', 'drawings', d.file), () => {}); recStore.save(); }
+      return send(res, 200, { ok: true });
+    }
     if (m === 'POST' && p === '/api/auth') {
       if (Date.now() < lockUntil) return send(res, 429, { error: 'Zu viele Versuche', wait: Math.ceil((lockUntil - Date.now()) / 1000) });
       const { pin } = await readJson(req);
@@ -207,7 +261,8 @@ export function createApp(cfg, deps = {}) {
       if (p === route && m === 'POST') {
         if (guard) need(req, authed(req));
         const { file, title } = await saveUpload(req, dir, url);
-        const r = { id: crypto.randomBytes(5).toString('hex'), title: title || (key === 'family' ? 'Oma liest vor' : 'Meine Geschichte'), fx: Number(url.searchParams.get('fx')) || 1, dir, file, added: Date.now() };
+        const kind = String(url.searchParams.get('kind') || '').replace(/[^a-z]/g, '').slice(0, 20);
+        const r = { id: crypto.randomBytes(5).toString('hex'), title: title || (key === 'family' ? 'Oma liest vor' : 'Meine Geschichte'), fx: Number(url.searchParams.get('fx')) || 1, dir, file, added: Date.now(), ...(kind ? { kind } : {}) };
         recStore.data[key].push(r); recStore.save(); broadcast({ type: key }); return send(res, 200, { id: r.id });
       }
       if ((mm = p.match(new RegExp('^' + route + '/([a-f0-9]{10})$'))) && m === 'DELETE') {
@@ -232,8 +287,8 @@ export function createApp(cfg, deps = {}) {
   }
 
   return {
-    server, wss, player, library, stateStore, libStore, recStore, broadcast,
+    server, wss, player, updater, library, stateStore, libStore, recStore, broadcast,
     async start() { await mpv.start?.().catch(e => console.error('mpv:', e.message)); await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
-    async stop() { clearInterval(player.timer); hw.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); await new Promise(r => server.close(r)); }
+    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); await new Promise(r => server.close(r)); }
   };
 }

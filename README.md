@@ -80,7 +80,34 @@ sudo ./deploy/install.sh                 # mit --amp=max98357a für den I2S-Vers
 | `gpio` | Tasten an der Kiste (BCM-Nummern). |
 | `stt.cmd` | Optional Spracherkennung, z. B. whisper.cpp: `["/opt/whisper/main","-m","/opt/whisper/ggml-tiny.bin","-l","de","-nt","-f","{in}"]` |
 
+| `update.token` | Lesezugriff auf das (private) GitHub-Repository für Updates übers Netz, siehe unten. |
+| `update.auto` | `true` = jede Nacht zwischen 3 und 4 Uhr automatisch aktualisieren. |
+| `backup.dir` | Ordner auf dem NAS für die nächtliche Sicherung, z. B. `/mnt/nas/Kinderbox`. |
+| `stt.openaiKey` | Optional: Spracherkennung über OpenAI (für „Frag die Box“ und den Lese-Paten auf der Box). |
+
 Nach Änderungen: `sudo systemctl restart kinderbox`.
+
+### Updates übers Netz
+
+Auf der Eltern-Seite unter *System → Software-Update* zeigt die Box, ob es eine neue Version gibt, und installiert sie mit einem Tipp.
+Sie lädt dazu den Stand des Zweigs `release` von GitHub, installiert ihn neben der alten Version und startet neu. Mit „Zur vorigen Version“ geht es zurück.
+
+Weil das Repository privat ist, braucht die Box einen Token mit Lesezugriff:
+GitHub → *Settings → Developer settings → Fine-grained tokens* → nur dieses Repository, Berechtigung *Contents: Read-only*.
+Den Token in `/etc/kinderbox/config.json` unter `"update": { "token": "…" }` eintragen.
+
+Neue Versionen veröffentlichst du, indem du `main` auf `release` schiebst (`git push origin main:release`). Dabei entsteht auch automatisch ein neues SD-Karten-Abbild.
+
+### Sicherung aufs NAS
+
+```bash
+sudo mkdir -p /mnt/nas
+echo '//NAS-IP/Freigabe /mnt/nas cifs credentials=/etc/kinderbox/nas.cred,uid=kinderbox,gid=kinderbox,_netdev,nofail 0 0' | sudo tee -a /etc/fstab
+printf 'username=…\npassword=…\n' | sudo tee /etc/kinderbox/nas.cred && sudo chmod 600 /etc/kinderbox/nas.cred
+sudo mount -a
+```
+
+Dann `"backup": { "dir": "/mnt/nas/Kinderbox" }` eintragen. Gesichert werden Aufnahmen, Bilder, Bibliothek und alle Einstellungen, jede Nacht um 3 Uhr oder per Knopf auf der Eltern-Seite (*Erinnerungen*). Dort öffnet sich auch das **Jahrbuch** zum Drucken oder als PDF.
 
 ### Durchsage und Türklingel aus Home Assistant
 
@@ -97,6 +124,12 @@ rest_command:
     content_type: application/json
     payload: '{"type":"bell","token":"DEIN_SHARE_TOKEN"}'
 ```
+
+## Familienmodus
+
+In *Entdecken → Zusammen spielen* zeigt die Box einen QR-Code. Mit dem Handy scannen (im WLAN der Box), Namen wählen – dann:
+- **Musik-Jam:** Am Handy trommeln, an der Box Xylophon spielen.
+- **Quiz-Duell:** Gleiche Frage auf Box und Handy, wer zuerst richtig tippt, bekommt den Punkt.
 
 ## Zauberstab
 
