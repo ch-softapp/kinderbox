@@ -47,7 +47,7 @@ Danach in `/boot/firmware/config.txt` die Zeile `dtoverlay=max98357a` ergänzen 
 
 ### A) Fertiges Abbild (empfohlen)
 
-1. Unter **Releases** die neueste `kinderbox-…img.xz` herunterladen. (Gebaut wird sie automatisch, sobald ein Tag wie `v1.0.0` gepusht wird – oder von Hand unter *Actions → Raspberry-Pi-Image → Run workflow*.)
+1. Unter **Releases** die neueste `kinderbox-…img.xz` herunterladen. (Gebaut wird sie automatisch bei jedem Push auf den Zweig `release`, bei einem Tag wie `v1.0.0` oder von Hand unter *Actions → Raspberry-Pi-Image → Run workflow*. Der Bau dauert etwa eine bis zwei Stunden.)
 2. Mit dem **Raspberry Pi Imager** → „Eigenes Image verwenden“ auf die SD-Karte schreiben.
    Wenn der Imager anbietet, Einstellungen anzupassen: WLAN eintragen. Sonst beim ersten Start ein LAN-Kabel stecken und per SSH `sudo nmtui` ausführen.
 3. Anmeldung per SSH: Benutzer `eltern`, Passwort `kinderbox` (oder das Passwort aus dem Repo-Secret `PI_PASSWORD`). **Bitte gleich mit `passwd` ändern.**
