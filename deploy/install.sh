@@ -42,21 +42,22 @@ log "yt-dlp und Deno (für YouTube)"
 case "$ARCH" in arm64) YT_RE='yt-dlp_linux_aarch64$'; DENO_RE='deno-aarch64-unknown-linux-gnu.zip$'; GL_RE='linux_(arm64|aarch64)';;
                 amd64) YT_RE='yt-dlp_linux$'; DENO_RE='deno-x86_64-unknown-linux-gnu.zip$'; GL_RE='linux_(x86_64|amd64)';;
                 *) YT_RE='/yt-dlp$'; DENO_RE=''; GL_RE='linux_armv6';; esac
-curl -fsSL -o /usr/local/bin/yt-dlp "$(gh_asset yt-dlp/yt-dlp "$YT_RE")" && chmod 755 /usr/local/bin/yt-dlp
+warn(){ echo -e "\033[1;33mWARNUNG: $*\033[0m"; WARN="$WARN\n- $*"; }
+WARN=""
+{ curl -fsSL -o /usr/local/bin/yt-dlp "$(gh_asset yt-dlp/yt-dlp "$YT_RE")" && chmod 755 /usr/local/bin/yt-dlp; } || warn "yt-dlp konnte nicht geladen werden (YouTube geht dann nicht)"
 if [ -n "$DENO_RE" ]; then
-  curl -fsSL -o /tmp/deno.zip "$(gh_asset denoland/deno "$DENO_RE")" && unzip -o -q /tmp/deno.zip -d /usr/local/bin && chmod 755 /usr/local/bin/deno && rm /tmp/deno.zip
+  { curl -fsSL -o /tmp/deno.zip "$(gh_asset denoland/deno "$DENO_RE")" && unzip -o -q /tmp/deno.zip -d /usr/local/bin && chmod 755 /usr/local/bin/deno && rm /tmp/deno.zip; } || warn "Deno fehlt (manche YouTube-Videos gehen dann nicht)"
 fi
 
 log "go-librespot (Spotify Connect)"
 URL="$(gh_asset devgianlu/go-librespot "$GL_RE")"
-curl -fsSL -o /tmp/gl.tgz "$URL" && tar -xzf /tmp/gl.tgz -C /tmp && install -m 755 "$(find /tmp -maxdepth 2 -type f -name go-librespot | head -n1)" /usr/local/bin/go-librespot && rm -f /tmp/gl.tgz
+{ [ -n "$URL" ] && curl -fsSL -o /tmp/gl.tgz "$URL" && mkdir -p /tmp/gl && tar -xzf /tmp/gl.tgz -C /tmp/gl && install -m 755 "$(find /tmp/gl -type f -name go-librespot | head -n1)" /usr/local/bin/go-librespot && rm -rf /tmp/gl.tgz /tmp/gl; } || warn "go-librespot konnte nicht installiert werden (Spotify geht dann nicht)"
 install -d -o kinderbox -g kinderbox /var/lib/kinderbox/go-librespot
 [ -f /var/lib/kinderbox/go-librespot/config.yml ] || install -o kinderbox -g kinderbox -m 644 "$APP/deploy/go-librespot.yml" /var/lib/kinderbox/go-librespot/config.yml
 
 if [ "$PIPER" = 1 ]; then
   log "Piper-Stimmen (kann dauern)"
-  python3 -m venv /opt/kinderbox/venv
-  /opt/kinderbox/venv/bin/pip install --no-cache-dir -q piper-tts
+  { python3 -m venv /opt/kinderbox/venv && /opt/kinderbox/venv/bin/pip install --no-cache-dir -q piper-tts; } || warn "Piper konnte nicht installiert werden – die Box spricht dann mit espeak-ng"
   install -d /opt/kinderbox/voices
   HF=https://huggingface.co/rhasspy/piper-voices/resolve/main
   for v in de/de_DE/thorsten/medium/de_DE-thorsten-medium de/de_DE/kerstin/low/de_DE-kerstin-low de/de_DE/eva_k/x_low/de_DE-eva_k-x_low de/de_DE/karlsson/low/de_DE-karlsson-low en/en_US/amy/low/en_US-amy-low; do
@@ -87,5 +88,6 @@ fi
 if [ "$IMAGE" = 0 ]; then
   systemctl daemon-reload
   systemctl restart go-librespot kinderbox kinderbox-kiosk || true
+  [ -n "$WARN" ] && echo -e "\nHinweise:$WARN"
   echo -e "\nFertig. Eltern-Seite: http://$(hostname).local/eltern  (Start-PIN 0000)"
 fi

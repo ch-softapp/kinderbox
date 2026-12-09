@@ -14,9 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Quelltext für das Abbild packen
-        run: tar --exclude=.git --exclude=node_modules --exclude=image -czf image/stage-kinderbox/00-kinderbox/files/kinderbox.tar.gz .
+        run: |
+          mkdir -p image/stage-kinderbox/00-kinderbox/files
+          tar --exclude=.git --exclude=node_modules --exclude=image -czf image/stage-kinderbox/00-kinderbox/files/kinderbox.tar.gz .
       - name: Abbild bauen (pi-gen)
         id: build
         uses: usimd/pi-gen-action@v2
