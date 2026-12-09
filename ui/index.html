@@ -757,30 +757,35 @@ function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt
   else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');if(o.w)speak(o.w,lang,true)}}}
 
 /* Memory */
-function memory(){const animals=freshN('memory',SPN,6);
- const deck=shuffle([...animals,...animals]);let up=[],lk=false,found=0,tries=0;
- $('vGame').innerHTML=head('Memory','<span class="score" id="mTry">Versuche: 0</span>')+`<div class="mem">${deck.map((a,i)=>`<button class="mc" data-i="${i}" aria-label="Karte"><span>${a}</span></button>`).join('')}</div>`;
+S.lv=Object.assign({memory:0,puzzle:0},S.lv||{});
+const MEM_LV=[[6,6],[9,6],[12,8],[15,10],[18,9]],PZ_LV=[2,3,4,5,6]; // [Paare, Spalten] bzw. Teile pro Seite
+function lvPills(g,max,label){const l=S.lv[g];return `<button class="pill" id="lvDn" ${l?'':'disabled'}>➖ Leichter</button><span class="score">${label}</span><button class="pill" id="lvUp" ${l<max?'':'disabled'}>➕ Schwerer</button>`}
+function lvWire(g,max,fn){$('lvDn').onclick=()=>{S.lv[g]=Math.max(0,S.lv[g]-1);save();fn()};$('lvUp').onclick=()=>{S.lv[g]=Math.min(max,S.lv[g]+1);save();fn()}}
+function lvWin(g,max){if(S.lv[g]<max){S.lv[g]++;save();return true}return false}
+function memory(){const L=Math.min(S.lv.memory,MEM_LV.length-1),[P,C]=MEM_LV[L],R=Math.ceil(P*2/C),animals=freshN('memory',SPN,P);
+ const deck=shuffle([...animals,...animals]);let up=[],lk=false,found=0,tries=0;const cell=`min(110px,(100vh - 220px - ${(R-1)*10}px)/${R},(100vw - 40px - ${(C-1)*10}px)/${C})`;
+ $('vGame').innerHTML=head('Memory',lvPills('memory',MEM_LV.length-1,P*2+' Karten')+'<span class="score" id="mTry">Versuche: 0</span>')+`<div class="mem" style="grid-template-columns:repeat(${C},minmax(0,1fr));max-width:calc(${C} * ${cell} + ${(C-1)*10}px);font-size:calc(${cell} * .55)">${deck.map((a,i)=>`<button class="mc" data-i="${i}" aria-label="Karte" style="font-size:inherit"><span>${a}</span></button>`).join('')}</div>`;
+ lvWire('memory',MEM_LV.length-1,memory);
  $('vGame').querySelector('.mem').onclick=e=>{const b=e.target.closest('.mc');if(!b||lk||b.classList.contains('up'))return;
   b.classList.add('up');tone(500,.1);up.push(b);if(up.length<2)return;tries++;$('mTry').textContent='Versuche: '+tries;
   const [x,y]=up;if(deck[x.dataset.i]===deck[y.dataset.i]){x.classList.add('ok');y.classList.add('ok');up=[];tone(880,.2,'triangle');
-   if(++found===6)G.to(()=>{addStar();win('Super!',`Alle Paare in ${tries} Versuchen gefunden.`,memory)},400)}
+   if(++found===P)G.to(()=>{addStar(1+(L>=2));const nx=lvWin('memory',MEM_LV.length-1);win('Super!',`Alle ${P} Paare in ${tries} Versuchen gefunden.`+(nx?` Nächste Runde: ${MEM_LV[L+1][0]*2} Karten!`:''),memory,nx?'Schwerer!':'Nochmal')},400)}
   else{lk=true;G.to(()=>{x.classList.remove('up');y.classList.remove('up');up=[];lk=false},850)}}}
 
 /* Puzzle */
-let pzN=3;
-function puzzle(){const em=fresh('puzzle',PUZ);
+function puzzle(){const em=fresh('puzzle',PUZ),PL=Math.min(S.lv.puzzle,PZ_LV.length-1);
  const c=document.createElement('canvas');c.width=c.height=360;const x=c.getContext('2d'),h=Math.random()*360|0;
  const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,`hsl(${h},80%,72%)`);g.addColorStop(1,`hsl(${(h+50)%360},70%,45%)`);x.fillStyle=g;x.fillRect(0,0,360,360);
  x.fillStyle='#ffd54a';x.beginPath();x.arc(300,62,36,0,7);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.ellipse(180,390,260,120,0,0,7);x.fill();
  x.fillStyle='rgba(255,255,255,.5)';[[60,70],[110,50],[150,80]].forEach(([a,b])=>{x.beginPath();x.arc(a,b,22,0,7);x.fill()});
  x.font='190px serif';x.textAlign='center';x.textBaseline='middle';x.fillText(em,180,205);
- const url=c.toDataURL(),N=pzN;let ord=shuffle([...Array(N*N).keys()]);while(ord.every((v,i)=>v===i))ord=shuffle(ord);let sel=null;
- $('vGame').innerHTML=head('Puzzle',`<button class="pill" id="pz2" aria-pressed="${N===2}">4 Teile</button><button class="pill" id="pz3" aria-pressed="${N===3}">9 Teile</button>`)+
+ const url=c.toDataURL(),N=PZ_LV[PL];let ord=shuffle([...Array(N*N).keys()]);while(ord.every((v,i)=>v===i))ord=shuffle(ord);let sel=null;
+ $('vGame').innerHTML=head('Puzzle',lvPills('puzzle',PZ_LV.length-1,N*N+' Teile'))+
   `<div class="pzw"><div class="pz" id="pz" style="--img:url(${url});grid-template-columns:repeat(${N},1fr)"></div><img class="pzp" src="${url}" alt="So soll es aussehen"></div>`;
  const draw=()=>{$('pz').innerHTML=ord.map((v,i)=>`<button class="pt${sel===i?' sel':''}" data-i="${i}" aria-label="Teil" style="background-size:${N*100}% ${N*100}%;background-position:${(v%N)/(N-1)*100}% ${Math.floor(v/N)/(N-1)*100}%"></button>`).join('')};draw();
- $('pz2').onclick=()=>{pzN=2;puzzle()};$('pz3').onclick=()=>{pzN=3;puzzle()};
+ lvWire('puzzle',PZ_LV.length-1,puzzle);
  $('pz').onclick=e=>{const b=e.target.closest('.pt');if(!b)return;const i=+b.dataset.i;if(sel===null){sel=i;tone(520,.08)}else{[ord[sel],ord[i]]=[ord[i],ord[sel]];sel=null;tone(700,.1,'triangle')}draw();
-  if(ord.every((v,k)=>v===k)){addStar();G.to(()=>win('Fertig!','Das Bild ist komplett.',puzzle),300)}}}
+  if(ord.every((v,k)=>v===k)){addStar(1+(PL>=2));const nx=lvWin('puzzle',PZ_LV.length-1);G.to(()=>win('Fertig!','Das Bild ist komplett.'+(nx?` Nächstes Puzzle: ${PZ_LV[PL+1]**2} Teile!`:''),puzzle,nx?'Schwerer!':'Nochmal'),300)}}}
 
 /* Maulwurf hauen */
 function maulwurf(){let score=0,left=30,last=-1,run=false;
@@ -1636,7 +1641,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={S:()=>S,duo:()=>duo,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
+window.__kb={S:()=>S,duo:()=>duo,start:startGame,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
 fetch('api/info').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null).then(j=>{if(j&&j.kinderbox)boxInit(j)}).catch(()=>{});
 }
 </script>
