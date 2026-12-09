@@ -25,7 +25,9 @@ export const DEFAULTS = {
       andere: '/opt/kinderbox/voices/de_DE-karlsson-low.onnx',
       en: '/opt/kinderbox/voices/en_US-amy-low.onnx'
     },
-    fallbackCmd: ['espeak-ng', '-v', '{lang}', '-s', '150', '-w', '{out}', '--stdin']
+    // Roboterstimme nur auf ausdrücklichen Wunsch: ["espeak-ng","-v","{lang}","-w","{out}","--stdin"]
+    fallbackCmd: [],
+    azure: { key: '', region: 'westeurope', rate: '-8%', voices: {} }
   },
   stt: { cmd: [], openaiKey: '', model: 'whisper-1' }, // z. B. ["/opt/whisper/main","-m","/opt/whisper/ggml-tiny.bin","-l","de","-nt","-f","{in}"]
   mpv: { bin: 'mpv', socket: '/run/kinderbox/mpv.sock', extraArgs: ['--audio-device=auto'] },

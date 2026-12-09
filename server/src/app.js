@@ -6,7 +6,7 @@ import { WebSocketServer } from 'ws';
 import { JsonStore, mergeState } from './store.js';
 import { Library } from './library.js';
 import { Player, MpvEngine, SpotifyEngine } from './player.js';
-import { AI, TTS, STT, HomeAssistant, Hardware } from './services.js';
+import { AI, TTS, STT, HomeAssistant, Hardware, AZURE_VOICES, AZURE_DEFAULT } from './services.js';
 import { readBody, readJson, run } from './util.js';
 import { Updater } from './updater.js';
 import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
@@ -30,7 +30,7 @@ export function createApp(cfg, deps = {}) {
   const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });
   const player = new Player({ library, store: libStore, mpv, spotify });
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
-  const tts = deps.tts || new TTS(cfg.tts, dataDir);
+  const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
   const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch);
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
   const hw = deps.hw || new Hardware(cfg);
@@ -238,6 +238,7 @@ export function createApp(cfg, deps = {}) {
       const f = await tts.file(url.searchParams.get('text') || '', url.searchParams.get('voice') || 'erzaehler');
       return sendFile(req, res, f, 'max-age=604800');
     }
+    if (m === 'GET' && p === '/api/voices') return send(res, 200, { azure: tts.azure, voices: AZURE_VOICES, defaults: AZURE_DEFAULT, chosen: stateStore.data.boxVoices || {} });
     if (m === 'POST' && p === '/api/stt') { const buf = await readBody(req, 20e6); return send(res, 200, { text: await stt.text(buf) }); }
     if (m === 'POST' && p === '/api/light') { await ha.light(await readJson(req)); return send(res, 200, { ok: true }); }
     if (m === 'POST' && p === '/api/wand') {

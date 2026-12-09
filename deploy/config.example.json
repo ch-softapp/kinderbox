@@ -3,6 +3,7 @@
   "dataDir": "/var/lib/kinderbox",
   "shareToken": "__SHARE_TOKEN__",
   "wandToken": "zauberstab",
+  "tts": { "azure": { "key": "", "region": "westeurope" } },
   "ai": { "apiKey": "", "model": "claude-haiku-5-5", "perHour": 40 },
   "ha": { "url": "", "token": "", "light": "" },
   "gpio": { "chip": "gpiochip0", "up": 17, "down": 27, "home": 22 },

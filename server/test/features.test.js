@@ -111,3 +111,23 @@ test('QR-Code, Update-Status und Familienmodus über WebSocket', async t => {
   const u = (await s.req('/api/update')).body;
   assert.equal(u.supported, false); assert.equal(u.current.length > 0, true);
 });
+
+test('Natürliche Azure-Stimme: SSML, gewählte Stimme, Zwischenspeicher', async t => {
+  const { TTS } = await import('../src/services.js');
+  const calls = [];
+  const f = async (url, o) => { calls.push({ url, o }); return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') }; };
+  const tts = new TTS({ azure: { key: 'k', region: 'westeurope', rate: '-8%' }, cmd: [], fallbackCmd: [] }, tmpDir(), { fetchImpl: f, voicesFor: () => ({ erzaehler: 'de-DE-ElkeNeural' }) });
+  const file = await tts.file('Hallo <Kind> & Freunde', 'erzaehler');
+  assert.equal(fs.readFileSync(file, 'utf8'), 'RIFFazure');
+  assert.match(calls[0].url, /westeurope\.tts\.speech\.microsoft\.com/);
+  assert.match(calls[0].o.body, /name="de-DE-ElkeNeural"/); assert.match(calls[0].o.body, /Hallo &lt;Kind&gt; &amp; Freunde/);
+  await tts.file('Hallo <Kind> & Freunde', 'erzaehler'); assert.equal(calls.length, 1, 'zweites Mal aus dem Speicher');
+  await tts.file('Test', 'az:de-DE-GiselaNeural'); assert.match(calls[1].o.body, /de-DE-GiselaNeural/);
+  await tts.file('Test2', 'az:boese<voice>'); assert.match(calls[2].o.body, /de-DE-ElkeNeural/, 'unbekannte Stimme fällt zurück');
+});
+
+test('Ohne Azure und ohne Piper gibt es keine Roboterstimme', async () => {
+  const { TTS } = await import('../src/services.js');
+  const tts = new TTS({ cmd: ['gibt-es-nicht'], voices: {}, fallbackCmd: [] }, tmpDir());
+  await assert.rejects(tts.file('Hallo', 'erzaehler'));
+});

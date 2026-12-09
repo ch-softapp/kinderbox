@@ -73,6 +73,7 @@ sudo ./deploy/install.sh                 # mit --amp=max98357a für den I2S-Vers
 
 | Schlüssel | Bedeutung |
 |---|---|
+| `tts.azure.key`, `tts.azure.region` | Natürliche, warme Stimmen (z. B. Katja, Seraphina, Kinderstimme Gisela). Ohne Schlüssel spricht die Box mit Piper. |
 | `ai.apiKey` | Anthropic-API-Schlüssel. Ohne Schlüssel nutzt die Box eingebaute Geschichten und Antworten. Jede Geschichte kostet ein paar Cent. `ai.perHour` begrenzt die Anfragen. |
 | `shareToken` | Geheimnis für den iOS-Kurzbefehl und für Home-Assistant-Ereignisse (wird bei der Installation erzeugt). |
 | `wandToken` | Muss zum Zauberstab passen (`WAND_TOKEN` in der Firmware). |
@@ -86,6 +87,17 @@ sudo ./deploy/install.sh                 # mit --amp=max98357a für den I2S-Vers
 | `stt.openaiKey` | Optional: Spracherkennung über OpenAI (für „Frag die Box“ und den Lese-Paten auf der Box). |
 
 Nach Änderungen: `sudo systemctl restart kinderbox`.
+
+### Natürliche Stimme einrichten (empfohlen)
+
+Die eingebaute Piper-Stimme läuft ohne Internet, klingt aber eher technisch. Viel schöner klingen die Azure-Stimmen von Microsoft – bis 500.000 Zeichen im Monat kostenlos, und jeder Satz wird nur einmal erzeugt und dann auf der Box gespeichert.
+
+1. Auf portal.azure.com einen kostenlosen Account anlegen und eine Ressource **„Speech service“** erstellen (Tarif *Free F0*, Region z. B. *West Europe*).
+2. Unter *Schlüssel und Endpunkt* den Schlüssel kopieren.
+3. In `/etc/kinderbox/config.json` eintragen: `"tts": { "azure": { "key": "…", "region": "westeurope" } }` und `sudo systemctl restart kinderbox`.
+4. Auf der Eltern-Seite unter *KI → Stimmen der Box* jede Stimme mit ▶ anhören und auswählen.
+
+Ohne Internet spricht die Box automatisch mit Piper weiter. Eine Roboterstimme (espeak-ng) gibt es nur noch, wenn du sie ausdrücklich einträgst.
 
 ### Updates übers Netz
 

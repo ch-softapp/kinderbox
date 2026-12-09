@@ -115,6 +115,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label for="speech">Die Box spricht</label><select id="speech"><option value="wenig">Nur bei Aufgaben, 🔊, Geschichten und Antworten</option><option value="an">Oft (auch Namen, Lob, Begrüßung)</option><option value="aus">Gar nicht</option></select>
     <label class="sw"><span>Verschiedene Stimmen in der Hörspiel-Serie</span><input type="checkbox" id="multi"></label>
     <button class="b" id="saveKi" style="margin-top:10px">Speichern</button></div>
+  <div class="card"><h2>Stimmen der Box</h2><p class="note" id="vState"></p><div id="vRoles"></div><button class="b" id="saveV" style="margin-top:10px">Stimmen speichern</button></div>
   <div class="card"><h2>Fragen an die Box</h2><div id="qlog"></div></div>
 </section>
 
@@ -153,7 +154,7 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki')loadVoices()};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
@@ -220,6 +221,16 @@ async function loadRecs(){for(const [route,box] of [['api/family','famL'],['api/
  j.items.forEach(r=>{const a=el('audio',{controls:true,src:r.url,preload:'none'});a.style.maxWidth='220px';const del=el('button',{textContent:'🗑'});del.setAttribute('aria-label','Löschen');del.onclick=()=>api(route+'/'+r.id,{method:'DELETE'}).then(()=>msg('Gelöscht'));
   b.append(el('div',{className:'item'},el('div',{className:'t',textContent:r.t}),a,del))})}}
 $('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null,hunt:$('hunt').value.trim()||null}).catch(e=>msg(e.message));
+
+/* ---------- Stimmen ---------- */
+const ROLES=[['erzaehler','Erzähler (liest vor, Ansagen)','Hallo! Ich lese dir heute eine Geschichte vor. Mach es dir gemütlich.'],['held','Held in der Serie (gern die Kinderstimme)','Komm, wir schauen mal, was hinter dem Hügel ist!'],['freund','Freund / Box-Wesen','Hihi, das kitzelt! Spielst du mit mir?'],['andere','Andere Figuren','Herzlich willkommen, ihr kleinen Entdecker.']];
+let VOICES=null;
+async function loadVoices(){try{VOICES=await api('api/voices')}catch(e){return}const box=$('vRoles');box.innerHTML='';
+ $('vState').textContent=VOICES.azure?'Natürliche Azure-Stimmen sind eingerichtet. Jeder Satz wird nur einmal erzeugt und dann gespeichert.':'Gerade spricht die Box mit der eingebauten Piper-Stimme. Für warme, natürliche Stimmen einen kostenlosen Azure-Schlüssel eintragen (siehe README, bis 500.000 Zeichen im Monat gratis). Ohne Schlüssel kannst du hier nur testen.';
+ for(const [role,label,sample] of ROLES){const sel=el('select');sel.dataset.role=role;for(const [id,n] of Object.entries(VOICES.voices))sel.append(el('option',{value:id,textContent:n}));sel.value=(VOICES.chosen||{})[role]||VOICES.defaults[role];
+  const t=el('button',{className:'b s fix',textContent:'▶ Testen'});t.onclick=()=>{const a=new Audio('api/tts?voice='+encodeURIComponent(VOICES.azure?'az:'+sel.value:role)+'&text='+encodeURIComponent(sample));a.play().catch(()=>msg('Abspielen nicht möglich'))};
+  box.append(el('label',{textContent:label}),el('div',{className:'row'},sel,t))}}
+$('saveV').onclick=()=>{const v={};document.querySelectorAll('#vRoles select').forEach(x=>v[x.dataset.role]=x.value);v.wesen=v.freund;saveState({boxVoices:v}).catch(e=>msg(e.message))};
 
 /* ---------- KI ---------- */
 $('saveKi').onclick=()=>saveState({speech:$('speech').value,multiVoice:$('multi').checked,ai:{...(S.ai||{}),len:$('aiLen').value,tone:$('aiTone').value,tabu:$('aiTabu').value.trim()}}).catch(e=>msg(e.message));

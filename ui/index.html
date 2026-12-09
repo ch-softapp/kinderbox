@@ -476,6 +476,11 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 {
 const $=id=>document.getElementById(id);
 const pick=a=>a[Math.random()*a.length|0];
+let SEEN={};try{SEEN=JSON.parse(localStorage.getItem('kinderbox-seen')||'{}')}catch(e){}
+function fresh(key,arr,idf=x=>typeof x==='string'?x:JSON.stringify(x).slice(0,80)){if(!arr.length)return undefined;const seen=SEEN[key]||(SEEN[key]=[]),win=Math.max(1,Math.floor(arr.length*.7));
+ let cand=arr.filter(x=>!seen.includes(idf(x)));if(!cand.length){SEEN[key]=[];cand=arr}const it=cand[Math.random()*cand.length|0];const s2=SEEN[key];s2.push(idf(it));while(s2.length>win)s2.shift();
+ try{localStorage.setItem('kinderbox-seen',JSON.stringify(SEEN))}catch(e){}return it}
+function freshN(key,arr,n,idf){const out=[];const pool=[...arr];for(let i=0;i<n&&pool.length;i++){const it=fresh(key,pool,idf);out.push(it);pool.splice(pool.indexOf(it),1)}return out}
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const ICON={play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',pause:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>'};
 
@@ -527,9 +532,34 @@ const MODS=[
 const STICKERS=['🦄','🐉','🦖','🐙','🦊','🐼','🦁','🐸','🦋','🐝','🐞','🐢','🦒','🐧','🦉','🐬','🚀','🚒','🚜','🏰','🌈','⚽','🎸','🍦','🍕','🎁','👑','💎','🌋','🛸'];
 const THEMES={std:['Nacht','#1c1822','#2a2433'],ozean:['Ozean','#0d2233','#173a52'],wald:['Wald','#13251b','#1f3c2b'],weltall:['Weltall','#0b0a1d','#1c1a3a'],abend:['Abendrot','#2a1420','#40202f']};
 const JOKES=[['Was ist grün und klopft an die Tür?','Ein Klopfsalat.'],['Was ist orange und wandert durch den Wald?','Eine Wanderine.'],['Was macht ein Pirat am Computer?','Er drückt die Enter-Taste.'],
- ['Wie nennt man einen Bumerang, der nicht zurückkommt?','Einen Stock.'],['Was ist rot und schlecht für die Zähne?','Ein Ziegelstein.'],['Warum können Geister so schlecht lügen?','Weil man durch sie hindurchsieht.'],
- ['Rätsel: Ich habe Zähne, aber ich beiße nicht. Wer bin ich?','Ein Kamm.'],['Rätsel: Was wird nasser, je mehr es trocknet?','Ein Handtuch.'],['Rätsel: Was hat ein Gesicht und zwei Zeiger, aber keine Arme?','Eine Uhr.'],
- ['Rätsel: Welches Tier trägt sein Haus immer mit sich herum?','Die Schnecke.'],['Rätsel: Was läuft, obwohl es keine Beine hat?','Die Nase – oder der Wasserhahn.'],['Was sagt der große Stift zum kleinen Stift?','Wachs mal Stift!']];
+ ['Wie nennt man einen Bumerang, der nicht zurückkommt?','Einen Stock.'],['Warum können Geister so schlecht lügen?','Weil man durch sie hindurchsieht.'],['Was sagt der große Stift zum kleinen Stift?','Wachs mal Stift!'],
+ ['Welcher Bus fährt über den Ozean?','Der Kolumbus.'],['Was ist gelb und kann nicht schwimmen?','Ein Bagger.'],['Wie heißt der Bruder von Elvis?','Zwölvis.'],
+ ['Was macht ein Clown im Büro?','Faxen.'],['Warum gehen Ameisen nicht in die Kirche?','Weil sie Insekten sind.'],['Was liegt am Strand und spricht undeutlich?','Eine Nuschel.'],
+ ['Was ist schwarz-weiß und sitzt auf einer Schaukel?','Ein Schaukelpinguin.'],['Welches Tier kann am höchsten springen?','Der Hase – Häuser können nicht springen.'],
+ ['Was sagt die Null zur Acht?','Schicker Gürtel!'],['Was ist braun, knusprig und läuft durch den Wald?','Ein Wandertoast.'],['Was macht eine Wolke mit Juckreiz?','Sie fliegt zum Wolkenkratzer.'],
+ ['Wo wohnen die Katzen?','Im Miezhaus.'],['Was ist rot und sitzt auf dem Klo?','Eine Klomate.'],['Warum trägt der Elefant rote Socken?','Damit man ihn im Erdbeerbeet nicht sieht.'],
+ ['Was sagt ein Hai, wenn er einen Surfer sieht?','Ah, Fast Food!'],['Wie nennt man ein Schaf ohne Beine?','Wolke.'],['Was hat vier Beine und kann fliegen?','Zwei Vögel.'],
+ ['Welches Getränk mögen Gespenster am liebsten?','Buh-ttermilch.'],['Treffen sich zwei Kerzen. Fragt die eine: Was machst du heute?','Ich geh aus!'],
+['Was macht eine Biene im Fitnessstudio?','Sie summt mit.'],
+
+ ['Rätsel: Ich habe Zähne, aber ich beiße nicht. Wer bin ich?','Ein Kamm.'],['Rätsel: Was wird nasser, je mehr es trocknet?','Ein Handtuch.'],
+ ['Rätsel: Was hat ein Gesicht und zwei Zeiger, aber keine Arme?','Eine Uhr.'],['Rätsel: Welches Tier trägt sein Haus immer mit sich?','Die Schnecke.'],
+ ['Rätsel: Was läuft, obwohl es keine Beine hat?','Die Nase – oder der Wasserhahn.'],['Rätsel: Was hat viele Blätter, ist aber kein Baum?','Ein Buch.'],
+ ['Rätsel: Was geht nach oben, kommt aber nie herunter?','Dein Alter.'],
+ ['Rätsel: Was hat einen Hals, aber keinen Kopf?','Eine Flasche.'],['Rätsel: Was kann man fangen, aber nicht werfen?','Einen Schnupfen.'],
+ ['Rätsel: Je mehr man wegnimmt, desto größer wird es. Was ist das?','Ein Loch.'],['Rätsel: Was hat Beine, kann aber nicht laufen?','Ein Tisch.'],
+ ['Rätsel: Was ist weiß, fällt vom Himmel und ist kalt?','Schnee.'],['Rätsel: Welcher Ring ist nicht rund?','Der Hering.'],
+ ['Rätsel: Was hat ein Auge, kann aber nicht sehen?','Eine Nadel.'],['Rätsel: Was hat Federn, kann aber nicht fliegen?','Ein Kopfkissen.'],
+ ['Rätsel: Was kommt einmal in jeder Minute, zweimal in jedem Moment, aber nie in hundert Jahren?','Der Buchstabe M.'],
+ ['Rätsel: Welches Tier hat einen Rüssel, ist aber kein Elefant?','Ein Schmetterling.'],['Rätsel: Was ist voller Löcher und hält trotzdem Wasser?','Ein Schwamm.'],
+ ['Rätsel: Wer hat Hände, aber kann nicht klatschen?','Eine Uhr.'],['Rätsel: Was ist größer als ein Elefant, wiegt aber nichts?','Sein Schatten.']];
+const SPN=['🐶','🐱','🦊','🐸','🐷','🐵','🦁','🐰','🐻','🐔','🐼','🐨','🐯','🐮','🐙','🦄','🐝','🐞','🐢','🦋','🐬','🦒','🐘','🦉'];
+const PUZ=['🐶','🦁','🐸','🦄','🐢','🚒','🚀','🏰','🐘','🦖','🐙','🦋','🌈','🚂','🎠','🐬','🦊','🍓','🌻','⛵','🎈','🐼','🚜','🦜'];
+const HUNT_ALL=['Wo es kalt ist und die Milch wohnt.','Wo du jeden Abend deine Zähne putzt.','Wo die Schuhe schlafen.','Unter etwas Weichem, auf dem man gemütlich sitzt.','Wo die Bücher wohnen.',
+ 'Wo die Löffel und Gabeln wohnen.','Wo dein Kuscheltier schläft.','Hinter etwas, durch das man nach draußen schaut.','Wo die Jacken hängen.','Unter dem Ort, wo ihr zusammen esst.',
+ 'Wo es nach Seife riecht.','Bei etwas, das tickt oder die Zeit zeigt.','Wo die Spielsachen aufgeräumt werden.','Bei der Pflanze, die gegossen werden will.','In der Nähe von etwas, das Musik macht.',
+ 'Wo man sich die Hände wäscht.','Wo die Mützen und Schals liegen.','Neben etwas, in dem man sich selbst sehen kann.','Wo ihr die Einkäufe hinstellt.','Unter deinem Kopfkissen.'];
+const PRAISE=['Richtig!','Super!','Toll!','Genau!','Klasse!','Prima!','Spitze!','Wow!','Bravo!','Stark!'];
 
 /* ---------- Zustand ---------- */
 let S={vol:5,max:8,sleep:0,gameLim:0,gameUsed:0,day:'',pos:{},stars:0,wake:'07:00',cdName:'',cdDate:'',rt:null,off:{},stick:[],themes:['std'],theme:'std',prog:{},qlog:[],alarm:'',cal:null,hunt:null,lat:47.78,lon:9.61,ai:null,dayMode:'auto',tap2:false,week:null,weekKey:'',weekAuto:true};
@@ -667,7 +697,7 @@ function renderDay(){loadWeather();if(!S.rt||S.rt.day!==today)S.rt={day:today,mo
  renderJoke(false);renderLight();renderCal();renderGarden()}
 function renderJoke(show_){$('jQ').textContent=JOKES[jI][0];$('jAns').textContent=show_?JOKES[jI][1]:''}
 $('jA').onclick=()=>{renderJoke(true);speak(JOKES[jI][1],'de',true)};
-$('jNext').onclick=()=>{jI=(jI+1)%JOKES.length;renderJoke(false);speak(JOKES[jI][0])};
+$('jNext').onclick=()=>{jI=JOKES.indexOf(fresh('witz',JOKES,j=>j[0]));renderJoke(false);speak(JOKES[jI][0])};
 $('jQ').onclick=()=>speak(JOKES[jI][0],'de',true);
 $('rtM').onclick=()=>{rtMode='morgen';renderDay()};$('rtA').onclick=()=>{rtMode='abend';renderDay()};
 $('dayRout').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;const d=S.rt[rtMode],i=b.dataset.i;d[i]=!d[i];tone(d[i]?784:392,.15,'triangle');save();renderDay();
@@ -714,13 +744,13 @@ function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt
  $('vGame').innerHTML=head(title,extra+`<span class="score">✔ ${cnt[id]}</span>`)+`<div class="prompt">${promptHtml} <button class="pill" id="say" aria-label="Vorlesen">🔊</button></div><div class="opts">${opts.map((o,i)=>`<button class="op" data-i="${i}">${o.h}</button>`).join('')}</div>`;
  if(say)speak(say,lang,true);$('say').onclick=()=>speak(say,lang,true);
  $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.op');if(!b||b.disabled)return;const o=opts[b.dataset.i];
-  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');speak(pick(['Richtig!','Super!','Toll!','Genau!']));cnt[id]++;const bs=id.split('-')[0];S.prog[bs]=(S.prog[bs]||0)+1;save();
+  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');speak(fresh('lob',PRAISE));cnt[id]++;const bs=id.split('-')[0];S.prog[bs]=(S.prog[bs]||0)+1;save();
    $('vGame').querySelectorAll('.op').forEach(x=>x.disabled=true);
    G.to(()=>{if(cnt[id]%5===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()},1000)}
   else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');if(o.w)speak(o.w,lang,true)}}}
 
 /* Memory */
-function memory(){const animals=shuffle(['🐶','🐱','🦊','🐸','🐷','🐵','🦁','🐰','🐻','🐔']).slice(0,6);
+function memory(){const animals=freshN('memory',SPN,6);
  const deck=shuffle([...animals,...animals]);let up=[],lk=false,found=0,tries=0;
  $('vGame').innerHTML=head('Memory','<span class="score" id="mTry">Versuche: 0</span>')+`<div class="mem">${deck.map((a,i)=>`<button class="mc" data-i="${i}" aria-label="Karte"><span>${a}</span></button>`).join('')}</div>`;
  $('vGame').querySelector('.mem').onclick=e=>{const b=e.target.closest('.mc');if(!b||lk||b.classList.contains('up'))return;
@@ -731,7 +761,7 @@ function memory(){const animals=shuffle(['🐶','🐱','🦊','🐸','🐷','�
 
 /* Puzzle */
 let pzN=3;
-function puzzle(){const em=pick(['🐶','🦁','🐸','🦄','🐢','🚒','🚀','🏰','🐘','🦖']);
+function puzzle(){const em=fresh('puzzle',PUZ);
  const c=document.createElement('canvas');c.width=c.height=360;const x=c.getContext('2d'),h=Math.random()*360|0;
  const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,`hsl(${h},80%,72%)`);g.addColorStop(1,`hsl(${(h+50)%360},70%,45%)`);x.fillStyle=g;x.fillRect(0,0,360,360);
  x.fillStyle='#ffd54a';x.beginPath();x.arc(300,62,36,0,7);x.fill();x.fillStyle='rgba(255,255,255,.28)';x.beginPath();x.ellipse(180,390,260,120,0,0,7);x.fill();
@@ -781,15 +811,17 @@ function uhr(){const mk=()=>({h:1+(Math.random()*12|0),m:uhrHalf&&Math.random()<
 
 /* Anfangsbuchstaben */
 const WORDS=[['Maus','🐭'],['Ball','⚽'],['Hund','🐶'],['Apfel','🍎'],['Sonne','☀️'],['Banane','🍌'],['Fisch','🐟'],['Auto','🚗'],['Igel','🦔'],['Lampe','💡'],['Tomate','🍅'],['Rakete','🚀'],
- ['Elefant','🐘'],['Kuh','🐄'],['Nase','👃'],['Zebra','🦓'],['Pilz','🍄'],['Ente','🦆'],['Hase','🐰'],['Kerze','🕯️'],['Wal','🐳'],['Dino','🦕'],['Gitarre','🎸'],['Orange','🍊'],['Uhr','⌚'],['Schaf','🐑']];
-function anlaute(){const goal=pick(WORDS),L=goal[0][0];const used=new Set([L]);const others=[];
+ ['Elefant','🐘'],['Kuh','🐄'],['Nase','👃'],['Zebra','🦓'],['Pilz','🍄'],['Ente','🦆'],['Hase','🐰'],['Kerze','🕯️'],['Wal','🐳'],['Dino','🦕'],['Gitarre','🎸'],['Orange','🍊'],['Uhr','⌚'],['Schaf','🐑'],
+ ['Bus','🚌'],['Baum','🌳'],['Mond','🌙'],['Stern','⭐'],['Herz','❤️'],['Eis','🍦'],['Brot','🍞'],['Vogel','🐦'],['Löwe','🦁'],['Tiger','🐯'],['Pinguin','🐧'],['Rose','🌹'],
+ ['Wolke','☁️'],['Zug','🚂'],['Schiff','🚢'],['Kuchen','🍰'],['Käse','🧀'],['Ei','🥚'],['Ohr','👂'],['Fuß','🦶'],['Hand','✋'],['Jacke','🧥'],['Glocke','🔔'],['Ufo','🛸'],['Affe','🐵'],['Nuss','🥜'],['Drache','🐉'],['Wurm','🪱']];
+function anlaute(){const goal=fresh('anlaute',WORDS),L=goal[0][0];const used=new Set([L]);const others=[];
  for(const w of shuffle(WORDS)){if(!used.has(w[0][0])&&others.length<2){others.push(w);used.add(w[0][0])}}
  round('anlaute','Anfangsbuchstaben',`<span class="big">${L}</span>Was fängt mit ${L} an?`,`Was fängt mit ${L} an?`,
   shuffle([goal,...others]).map(w=>({h:`<b class="emo">${w[1]}</b>`,ok:w===goal,w:'Das ist '+w[0]+'.'})),anlaute)}
 
 /* Zählen & Rechnen */
 let zMode='zaehlen';const ITEMS=[['🍎','Äpfel'],['🐞','Marienkäfer'],['⭐','Sterne'],['🚗','Autos'],['🐟','Fische'],['🌸','Blumen'],['🎈','Luftballons']];
-function zaehlen(){const it=pick(ITEMS);let goal,pr,say;
+function zaehlen(){const it=fresh('zaehlen',ITEMS);let goal,pr,say;
  if(zMode==='zaehlen'){goal=1+(Math.random()*10|0);pr=`<div class="items">${it[0].repeat(goal)}</div>`;say=`Wie viele ${it[1]} sind das?`}
  else{const a=1+(Math.random()*5|0),b=1+(Math.random()*Math.min(5,10-a)|0);goal=a+b;pr=`<div class="items">${it[0].repeat(a)}<em>+</em>${it[0].repeat(b)}</div>`;say=`${a} plus ${b}. Wie viele sind es zusammen?`}
  const os=new Set([goal]);while(os.size<3){const v=Math.max(1,Math.min(10,goal+(Math.random()*7|0)-3));os.add(v)}
@@ -799,16 +831,20 @@ function zaehlen(){const it=pick(ITEMS);let goal,pr,say;
 
 /* Silben klatschen */
 const SYL=[['Ba-na-ne','🍌'],['Hund','🐶'],['Ap-fel','🍎'],['E-le-fant','🐘'],['Schmet-ter-ling','🦋'],['Au-to','🚗'],['Ball','⚽'],['Ra-ke-te','🚀'],['Son-ne','☀️'],['Kro-ko-dil','🐊'],
- ['Kuh','🐄'],['To-ma-te','🍅'],['I-gel','🦔'],['Pin-gu-in','🐧'],['Gi-raf-fe','🦒'],['Schne-cke','🐌'],['Erd-bee-re','🍓'],['Fisch','🐟'],['Dra-che','🐉'],['Ma-ri-en-kä-fer','🐞'],['Te-le-fon','☎️'],['Haus','🏠']];
-function silben(){const w=pick(SYL),parts=w[0].split('-'),n=parts.length,word=parts.join('');
+ ['Kuh','🐄'],['To-ma-te','🍅'],['I-gel','🦔'],['Pin-gu-in','🐧'],['Gi-raf-fe','🦒'],['Schne-cke','🐌'],['Erd-bee-re','🍓'],['Fisch','🐟'],['Dra-che','🐉'],['Ma-ri-en-kä-fer','🐞'],['Te-le-fon','☎️'],['Haus','🏠'],
+ ['Re-gen-bo-gen','🌈'],['Ka-rot-te','🥕'],['Ku-chen','🍰'],['Fahr-rad','🚲'],['Flug-zeug','✈️'],['Tee','🍵'],['Ham-bur-ger','🍔'],['Piz-za','🍕'],
+ ['Ka-ka-du','🦜'],['Pa-pa-gei','🦜'],['Kän-gu-ru','🦘'],['Ok-to-pus','🐙'],['Scho-ko-la-de','🍫'],['Lö-we','🦁'],['Ti-ger','🐯'],['Zug','🚂'],['Ro-bo-ter','🤖'],['Ge-burts-tag','🎂'],['Schnee-mann','⛄'],['Mond','🌙'],['Ster-ne','⭐']];
+function silben(){const w=fresh('silben',SYL),parts=w[0].split('-'),n=parts.length,word=parts.join('');
  round('silben','Silben klatschen',`<span class="big">${w[1]}</span>Wie oft klatschst du bei „${word}“?`,`${word}. Wie oft klatschst du?`,
   [1,2,3,4,5].map(k=>({h:`<b class="num">${k}</b><span>${'👏'.repeat(k)}</span>`,ok:k===n,w:parts.join(' - ')})),silben,'<button class="pill" id="sSay">In Silben vorlesen</button>');
  $('sSay').onclick=()=>{parts.forEach((p,i)=>G.to(()=>{speak(p,'de',true);tone(600,.05)},i*700))}}
 
 /* Wer macht das? */
 const ANIM=[['Kuh','🐄','Muh'],['Hund','🐶','Wau wau'],['Katze','🐱','Miau'],['Schaf','🐑','Mäh'],['Hahn','🐓','Kikeriki'],['Ente','🦆','Quak quak'],['Schwein','🐷','Oink oink'],
- ['Eule','🦉','Uhu'],['Löwe','🦁','Roaaar'],['Pferd','🐴','Wiiiieher'],['Ziege','🐐','Meck meck'],['Biene','🐝','Summ summ'],['Maus','🐭','Piep piep'],['Schlange','🐍','Zischhh']];
-function tiere(){const goal=pick(ANIM),os=[goal,...shuffle(ANIM.filter(a=>a!==goal)).slice(0,3)];
+ ['Eule','🦉','Uhu'],['Löwe','🦁','Roaaar'],['Pferd','🐴','Wiiiieher'],['Ziege','🐐','Meck meck'],['Biene','🐝','Summ summ'],['Maus','🐭','Piep piep'],['Schlange','🐍','Zischhh'],
+ ['Frosch','🐸','Quaaak'],['Elefant','🐘','Töröö'],['Affe','🐵','Uh uh ah ah'],['Wolf','🐺','Auuuuu'],['Hummel','🐝','Brummm'],['Kuckuck','🐦','Kuckuck'],
+ ['Truthahn','🦃','Kollerkoller'],['Tiger','🐯','Grrr'],['Bär','🐻','Brumm brumm'],['Delfin','🐬','Klick klick'],['Krähe','🐦‍⬛','Krah krah'],['Grille','🦗','Zirp zirp']];
+function tiere(){const goal=fresh('tiere',ANIM),os=[goal,...shuffle(ANIM.filter(a=>a!==goal)).slice(0,3)];
  round('tiere','Wer macht das?',`Wer macht „${goal[2]}“?`,`Wer macht ${goal[2]}?`,shuffle(os).map(a=>({h:`<b class="emo">${a[1]}</b>`,ok:a===goal,w:`Die ${a[0]} macht ${a[2]}.`})),tiere)}
 
 /* Hörspiel-Quiz */
@@ -1002,14 +1038,32 @@ async function makeStory(){const h=HEROES[stSel[0]],p=PLACES[stSel[1]],f=FRIENDS
  $('stGo').disabled=false;$('stGo').textContent='🪄 Noch eine';$('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');speak(t+'.\n'+body,'de',true)}
 
 /* Frag die Box */
-const PRESET=[['🌈','Warum gibt es einen Regenbogen?','🌈 Wenn die Sonne scheint und es gleichzeitig regnet, zerlegen die Regentropfen das Sonnenlicht in seine Farben. Sonnenlicht besteht nämlich aus vielen Farben. So entsteht ein bunter Bogen am Himmel.'],
- ['🌙','Warum sieht der Mond mal rund und mal schmal aus?','🌙 Der Mond leuchtet nicht selbst, die Sonne strahlt ihn an. Weil er um die Erde wandert, sehen wir mal mehr und mal weniger von seiner hellen Seite. Rund bleibt er aber immer.'],
- ['🦕','Wo sind die Dinosaurier hin?','🦕 Die Dinosaurier haben vor sehr, sehr langer Zeit gelebt. Damals hat sich die Erde stark verändert, und sie sind ausgestorben. Aber ihre Verwandten gibt es noch: die Vögel!'],
- ['❄️','Warum ist Schnee weiß?','❄️ Schnee besteht aus vielen winzigen Eiskristallen. Die werfen das Licht in alle Richtungen zurück. Deshalb sieht Schnee für uns weiß aus.'],
- ['🐝','Warum summen Bienen?','🐝 Bienen schlagen ihre Flügel ganz, ganz schnell, über zweihundert Mal in einer Sekunde. Dabei bewegt sich die Luft so schnell, dass wir ein Summen hören.'],
- ['🌋','Was ist ein Vulkan?','🌋 Ein Vulkan ist ein Berg, aus dem heißes, flüssiges Gestein aus dem Inneren der Erde kommen kann. Das nennt man Lava. Die meisten Vulkane schlafen aber die meiste Zeit.']];
+const PRESET=[['🌈','Warum gibt es einen Regenbogen?','🌈 Wenn die Sonne scheint und es gleichzeitig regnet, zerlegen die Regentropfen das Sonnenlicht in seine Farben. So entsteht ein bunter Bogen.'],
+ ['🌙','Warum sieht der Mond mal rund und mal schmal aus?','🌙 Die Sonne strahlt den Mond an. Weil er um die Erde wandert, sehen wir mal mehr und mal weniger von seiner hellen Seite.'],
+ ['🦕','Wo sind die Dinosaurier hin?','🦕 Die Dinosaurier lebten vor sehr langer Zeit. Die Erde hat sich verändert, und sie sind ausgestorben. Aber ihre Verwandten gibt es noch: die Vögel!'],
+ ['❄️','Warum ist Schnee weiß?','❄️ Schnee besteht aus winzigen Eiskristallen. Die werfen das Licht in alle Richtungen zurück, deshalb sieht er weiß aus.'],
+ ['🐝','Warum summen Bienen?','🐝 Bienen schlagen ihre Flügel ganz schnell – über zweihundert Mal in einer Sekunde. Das hören wir als Summen.'],
+ ['🌋','Was ist ein Vulkan?','🌋 Ein Vulkan ist ein Berg, aus dem heißes, flüssiges Gestein aus dem Inneren der Erde kommen kann. Die meisten Vulkane schlafen aber.'],
+ ['☁️','Warum fallen Wolken nicht runter?','☁️ Wolken bestehen aus winzig kleinen Wassertröpfchen. Die sind so leicht, dass die Luft sie trägt.'],
+ ['🌊','Warum ist das Meer salzig?','🌊 Flüsse bringen ganz wenig Salz aus den Steinen ins Meer. Das Wasser verdunstet, das Salz bleibt – seit Millionen von Jahren.'],
+ ['⚡','Warum donnert es?','⚡ Ein Blitz macht die Luft blitzschnell sehr heiß. Die Luft dehnt sich so schnell aus, dass es knallt – das ist der Donner.'],
+ ['🦒','Warum haben Giraffen so lange Hälse?','🦒 Mit dem langen Hals kommen Giraffen an die Blätter ganz oben in den Bäumen, wo andere Tiere nicht hinkommen.'],
+ ['🐟','Wie atmen Fische unter Wasser?','🐟 Fische haben Kiemen. Damit holen sie sich die Luft, die im Wasser gelöst ist.'],
+ ['😴','Warum müssen wir schlafen?','😴 Im Schlaf erholt sich dein Körper, und dein Gehirn räumt auf und merkt sich, was du am Tag gelernt hast.'],
+ ['🍂','Warum fallen im Herbst die Blätter?','🍂 Im Winter gibt es wenig Licht und Wasser. Damit der Baum spart, wirft er seine Blätter ab und ruht sich aus.'],
+ ['⭐','Warum blinken die Sterne?','⭐ Das Licht der Sterne muss durch unsere Luft. Die Luft bewegt sich, deshalb sieht es aus, als würden die Sterne funkeln.'],
+ ['🦉','Warum sind Eulen nachts wach?','🦉 Eulen können im Dunkeln sehr gut sehen und hören. Nachts finden sie Mäuse, wenn die meisten anderen Vögel schlafen.'],
+ ['🧲','Was ist ein Magnet?','🧲 Ein Magnet zieht manche Metalle an, zum Beispiel Eisen. Diese Kraft sieht man nicht, aber man kann sie spüren.'],
+ ['🐘','Warum haben Elefanten große Ohren?','🐘 Mit den großen Ohren fächeln sich Elefanten Luft zu und kühlen sich ab, wenn es heiß ist.'],
+ ['🌍','Warum ist die Erde rund?','🌍 Alles auf der Erde zieht sich gegenseitig an. Dadurch hat sich die Erde ganz von allein zu einer Kugel geformt.'],
+ ['🐛','Wie wird aus einer Raupe ein Schmetterling?','🐛 Die Raupe frisst ganz viel, dann baut sie sich eine Hülle, die Puppe. Darin verwandelt sie sich und schlüpft als Schmetterling.'],
+ ['🌱','Warum brauchen Pflanzen Licht?','🌱 Mit Sonnenlicht, Wasser und Luft machen Pflanzen sich ihr eigenes Essen in den Blättern.'],
+ ['🦷','Warum fallen Milchzähne aus?','🦷 Dein Kiefer wird größer. Darunter wachsen schon die großen Zähne und schieben die kleinen Milchzähne heraus.'],
+ ['🐧','Warum frieren Pinguine nicht?','🐧 Pinguine haben eine dicke Fettschicht und ganz dichte Federn. Und sie kuscheln sich eng aneinander.'],
+ ['🚀','Wie kommt eine Rakete ins Weltall?','🚀 Eine Rakete stößt ganz viel heißes Gas nach unten aus. Das drückt sie mit riesiger Kraft nach oben.'],
+ ['🌞','Warum ist die Sonne so heiß?','🌞 Die Sonne ist eine riesige Kugel aus glühendem Gas. In ihrem Inneren entsteht ganz viel Hitze und Licht.']];
 let dBuf='',dOn=false;
-function wAsk(){dictSink=null;$('vW').innerHTML=headW('Frag die Box')+`<button class="mic" id="askMic" aria-label="Frage stellen" ${DICT?'':'hidden'}>🎤</button><p class="prompt" id="askQ" style="font-size:22px">${DICT?'Tipp auf das Mikrofon und frag!':'Tipp auf eine Frage:'}</p><div class="qs" id="askP">${PRESET.map((q,i)=>`<button class="qb" data-q="${i}">${q[0]} ${q[1]}</button>`).join('')}</div><div class="story" id="askA" hidden></div>`;
+function wAsk(){dictSink=null;$('vW').innerHTML=headW('Frag die Box')+`<button class="mic" id="askMic" aria-label="Frage stellen" ${DICT?'':'hidden'}>🎤</button><p class="prompt" id="askQ" style="font-size:22px">${DICT?'Tipp auf das Mikrofon und frag!':'Tipp auf eine Frage:'}</p><div class="qs" id="askP">${freshN('fragen',PRESET.map((q,i)=>i),6).map(i=>[PRESET[i],i]).map(([q,i])=>`<button class="qb" data-q="${i}">${q[0]} ${q[1]}</button>`).join('')}</div><div class="story" id="askA" hidden></div>`;
  $('askP').onclick=e=>{const b=e.target.closest('[data-q]');if(b)askBox(PRESET[+b.dataset.q][1],+b.dataset.q)};
  if(!DICT&&BOX&&BOX.stt){$('askMic').hidden=false;$('askQ').textContent='Tipp auf das Mikrofon und frag!';$('askMic').onclick=boxMic;return}
  $('askMic').onclick=()=>{if(!DICT)return;if(dOn){DICT.stop().catch(()=>{});return}dBuf='';DICT.start().catch(()=>{})}}
@@ -1037,7 +1091,7 @@ function wJourney(){const is=ISL.filter(i=>on('game.'+i[0]));
 
 /* Schatzsuche */
 const DEF_HUNT='Wo es kalt ist und die Milch wohnt.\nWo du jeden Abend deine Zähne putzt.\nWo die Schuhe schlafen.\nUnter etwas Weichem, auf dem man gemütlich sitzt.\nWo die Bücher wohnen.';
-function wHunt(){const hints=(S.hunt??DEF_HUNT).split('\n').map(x=>x.trim()).filter(Boolean);let i=-1;
+function wHunt(){const hints=S.hunt?S.hunt.split('\n').map(x=>x.trim()).filter(Boolean):freshN('hunt',HUNT_ALL,5);let i=-1;
  $('vW').innerHTML=headW('Schatzsuche')+`<div class="chest" id="hChest">🧰</div><p class="prompt" id="hTxt">Bereit für die Schatzsuche?</p><div class="hprog" id="hProg">${hints.map(()=>'<i></i>').join('')}</div><div class="ctl"><button class="pill" id="hGo" style="background:var(--red)">Los geht’s!</button><button class="pill" id="hSay" hidden>🔊 Hinweis nochmal</button><button class="pill" id="hFound" hidden style="background:var(--mint);color:#06301e">📡 Gefunden! (Anhänger scannen)</button></div><p class="note" style="text-align:center;margin-top:12px">Auf der Box hält er den gefundenen NFC-Anhänger ans Lesegerät. Im Prototyp tippst du auf „Gefunden“.</p>`;
  if(!hints.length){$('hTxt').textContent='Im Elternbereich sind noch keine Hinweise eingetragen.';$('hGo').hidden=true;return}
  const nxt=()=>{i++;$('hProg').querySelectorAll('i').forEach((x,k)=>x.classList.toggle('on',k<i));
@@ -1048,9 +1102,15 @@ function wHunt(){const hints=(S.hunt??DEF_HUNT).split('\n').map(x=>x.trim()).fil
 
 /* Mach mit */
 const MOVES=[['🐸','Spring wie ein Frosch!',15],['🐘','Stampf wie ein Elefant!',15],['🦩','Steh auf einem Bein wie ein Flamingo!',15],['🐦','Flieg wie ein Vogel!',15],['🐱','Krabbel wie eine Katze!',15],
- ['🦒','Streck dich ganz hoch wie eine Giraffe!',10],['🐰','Hüpf wie ein Hase!',15],['🐢','Geh ganz langsam wie eine Schildkröte!',15],['🦀','Lauf seitwärts wie ein Krebs!',15]];
+ ['🦒','Streck dich ganz hoch wie eine Giraffe!',10],['🐰','Hüpf wie ein Hase!',15],['🐢','Geh ganz langsam wie eine Schildkröte!',15],['🦀','Lauf seitwärts wie ein Krebs!',15],
+ ['🐧','Watschel wie ein Pinguin!',15],['🐍','Schlängel dich wie eine Schlange über den Boden!',15],['🦘','Spring wie ein Känguru!',12],['🐒','Kratz dich wie ein Affe und mach Uh-uh!',12],
+ ['🐻','Brumm und tapp wie ein Bär!',15],['🦅','Breite die Flügel aus wie ein Adler!',12],['🐟','Schwimm durch die Luft wie ein Fisch!',12],['🐌','Kriech ganz langsam wie eine Schnecke!',15],
+ ['🦆','Watschel wie eine Ente und mach Quak!',12],['🐶','Wedel mit dem Po wie ein Hund!',10],['🐝','Summ und flieg im Kreis wie eine Biene!',12],['🦁','Brüll wie ein Löwe – aber leise!',8],
+ ['🌳','Steh still wie ein Baum im Wind und wackel mit den Ästen!',12],['🌀','Dreh dich langsam im Kreis wie ein Kreisel!',8],['⭐','Mach einen Hampelmann!',12],
+ ['🤖','Beweg dich wie ein Roboter!',12],['🧊','Erstarre wie ein Eisblock – nicht bewegen!',10],['🎈','Puste dich auf wie ein Luftballon und lass die Luft raus!',10],
+ ['🦦','Lieg auf dem Rücken wie ein Otter und strampel mit den Beinen!',12],['🐙','Wackel mit allen Armen und Beinen wie ein Krake!',12],['🦖','Stampf wie ein Dinosaurier!',12]];
 function wMove(){$('vW').innerHTML=headW('Mach mit!')+`<div class="move"><b id="mvE">🤸</b><p class="prompt" id="mvT">Fünf Tier-Übungen. Bereit?</p><div class="cnt" id="mvC"></div><div class="bar2"><i id="mvB" style="width:0"></i></div><div class="ctl"><button class="pill" id="mvGo" style="background:var(--red)">Los!</button></div></div>`;
- $('mvGo').onclick=()=>{$('mvGo').hidden=true;const set=shuffle(MOVES).slice(0,5);let k=-1,left=0;
+ $('mvGo').onclick=()=>{$('mvGo').hidden=true;const set=freshN('moves',MOVES,5);let k=-1,left=0;
   const next=()=>{k++;$('mvB').style.width=(k/5*100)+'%';
    if(k>=set.length){$('mvE').textContent='🏆';$('mvT').textContent='Super gemacht!';$('mvC').textContent='';addStar();fanfare();speak('Super gemacht! Du bist richtig fit.');G.clear();return}
    const m=set[k];$('mvE').textContent=m[0];$('mvT').textContent=m[1];left=m[2];$('mvC').textContent=left;speak(m[1],'de',true)};
@@ -1188,7 +1248,11 @@ function petSvg(o={}){const st=o.stage??stage(),c=S.pet.color,mood=o.mood||petMo
 function petLine(){const n=S.kidName?', '+S.kidName:'',p=part(),m=petMood();
  if(m==='schlaf')return 'Chrrr … pssst, ich schlafe.';if(m==='wartet')return `Guten Morgen${n}! Machen wir zusammen deine Aufgaben?`;
  if(p==='abend')return 'Ich werde schon ein bisschen müde … Zähneputzen und dann Gute Nacht?';
- return pick([`Hallo${n}! Schön, dass du da bist!`,'Kitzel mich nochmal!','Ich hab Lust auf eine Geschichte!',`Weißt du was? Du bist super${n}!`,'Lass uns was spielen!'])}
+ return fresh('wesen',[`Hallo${n}! Schön, dass du da bist!`,'Hihi, das kitzelt!','Ich hab Lust auf eine Geschichte!',`Weißt du was? Du bist super${n}!`,'Lass uns was spielen!',
+  'Ich hab heute von Wolken aus Zuckerwatte geträumt.','Wollen wir zusammen ein Abenteuer machen?','Ich zähl schon deine Sterne – du hast echt viele!','Weißt du, was ich am liebsten mag? Wenn du lachst.',
+  'Hast du heute schon etwas gemalt?','Ich übe gerade pfeifen … klappt noch nicht so richtig.','Wenn ich groß bin, will ich ein Abenteurer werden. Wie du!','Erzählst du mir nachher, was du heute erlebt hast?',
+  'Ich hab Hunger auf Sterne. Mmmh!','Wusstest du, dass Schnecken ihr Haus mitnehmen? Praktisch!','Kannst du schon auf einem Bein stehen? Ich wackle immer.','Mir ist langweilig … spielst du mit mir?',
+  'Ich mag deine Stimme.','Heute ist ein guter Tag zum Entdecken!','Weißt du, was ich gern wäre? Ein Regenbogen.'])}
 function wPet(){show('vPet');renderPet()}
 function renderPet(){const el=$('petView');
  if(!S.pet.name){el.innerHTML=`<div class="petname"><div class="petbig">${petSvg({stage:0,mood:'froh'})}</div><p class="prompt">Wie soll ich heißen?</p><div class="qs">${PET_NAMES.map(n=>`<button class="qb" data-pn="${n}" style="font-size:22px;padding:8px 20px">${n}</button>`).join('')}</div></div>`;
@@ -1220,7 +1284,14 @@ function fallbackEpisode(n){const H=S.kidName||'Der kleine Held',F=S.pet.name||'
  const L=(r,t,f='')=>({r,t,f});
  const eps=[[`Das Geheimnis im ${W}`,'Der Held und sein Freund finden eine leuchtende Karte und folgen ihr bis zu einem verschlossenen Tor.',[L('erzaehler',`Es war ein ganz besonderer Tag in der Welt der ${W}.`,'wind'),L('held',`${F}, schau mal! Da liegt etwas Glitzerndes!`),L('freund','Oh! Das ist eine Karte! Und sie leuchtet!','magie'),L('erzaehler','Auf der Karte war ein Weg eingezeichnet. Er führte über eine Brücke und durch einen dunklen Tunnel.'),L('held','Komm, wir folgen dem Weg!','schritte'),L('andere','Halt! Wer seid ihr denn?','tuer'),L('freund','Ich bin '+F+', und das ist '+H+'. Wir sind Entdecker!'),L('andere','Dann passt gut auf. Hinter diesem Tor wartet ein Rätsel.','glocke'),L('erzaehler','Das Tor war verschlossen. Und daran hing ein goldenes Schloss in Form eines Sterns.'),L('held','Ich glaube, wir brauchen einen Schlüssel. Morgen suchen wir ihn!'),L('erzaehler','Fortsetzung folgt …')]],
   [`Der Sternenschlüssel`,'Mit Mut und einem Lied finden die beiden den Sternenschlüssel und öffnen das Tor.',[L('erzaehler',`Am nächsten Morgen standen ${H} und ${F} wieder vor dem großen Tor.`,'vogel'),L('freund','Wo könnte der Schlüssel nur sein?'),L('held','Vielleicht hilft uns die Karte nochmal!','magie'),L('erzaehler','Und tatsächlich: Auf der Karte erschien ein neuer Weg, direkt zum See.','wasser'),L('andere','Wer mir ein fröhliches Lied singt, bekommt einen Schatz von mir.'),L('held','Das schaffen wir! Eins, zwei, drei!','trommel'),L('freund','Lalala, wir sind die Entdecker, lalala!','lachen'),L('erzaehler','Da glitzerte etwas im Wasser: ein Schlüssel in Form eines Sterns!','glocke'),L('held','Wir haben ihn! Schnell zurück zum Tor!','schritte'),L('erzaehler','Das Tor öffnete sich langsam … und dahinter? Das hört ihr in der nächsten Folge.')]]];
- const e=eps[(n-1)%eps.length];return {t:e[0],sum:e[1],lines:e[2]}}
+  const more=[
+  [`Der verlorene Ton`,'Ein kleiner Vogel hat sein Lied verloren, und die beiden helfen ihm, es wiederzufinden.',[L('erzaehler',`In der Welt der ${W} war es heute merkwürdig still.`,'wind'),L('andere','Piep … piep … oh nein, mein Lied ist weg!','vogel'),L('held',`Keine Sorge, ${F} und ich helfen dir!`),L('freund','Vielleicht hat der Wind es mitgenommen?','wind'),L('erzaehler','Sie folgten dem Wind über eine Wiese voller Blumen.','schritte'),L('held','Hört ihr das? Da summt doch jemand!'),L('andere','Ich bin die Hummel. Ich habe ein Lied gefunden, aber es passt nicht zu mir.'),L('freund','Das ist bestimmt das Lied vom Vogel!','glocke'),L('erzaehler','Der Vogel sang wieder – lauter und fröhlicher als je zuvor.','vogel'),L('held','Das war ein schönes Abenteuer.')]],
+  [`Das Rätsel der Glitzersteine`,'Die beiden finden leuchtende Steine und lösen ein Farbrätsel.',[L('erzaehler',`${H} und ${F} fanden am Weg drei Steine, die in bunten Farben glitzerten.`,'magie'),L('freund','Einer ist rot, einer blau und einer gelb!'),L('held','Vielleicht muss man sie in die richtige Reihe legen.'),L('erzaehler','Sie probierten es: blau, gelb, rot. Nichts passierte.'),L('freund','Und wie die Farben im Regenbogen? Rot, gelb, blau!','glocke'),L('erzaehler','Da leuchteten die Steine hell auf, und eine kleine Tür öffnete sich im Boden.','tuer'),L('andere','Herzlich willkommen, ihr klugen Entdecker!'),L('held','Wow! Was gibt es hier unten?'),L('andere','Das erzähle ich euch beim nächsten Mal.')]],
+  [`Ein Freund für den Riesen`,'Ein großer, aber schüchterner Riese findet in den beiden neue Freunde.',[L('erzaehler','Bum. Bum. Bum. Die Erde wackelte ein bisschen.','trommel'),L('freund','Was ist das denn?'),L('andere','Entschuldigung … ich bin ein Riese. Aber ich bin ganz lieb.'),L('held','Hallo Riese! Warum bist du so traurig?'),L('andere','Alle laufen weg, weil ich so groß bin. Ich hätte so gern einen Freund.'),L('freund','Dann spielen wir mit dir!','lachen'),L('erzaehler','Sie spielten Verstecken – und der Riese versteckte sich hinter einem kleinen Busch. Alle lachten.','lachen'),L('held','Du bist der beste Riese der Welt!'),L('erzaehler','Und von da an war der Riese nie mehr allein.')]],
+  [`Die Mondlaterne`,'Der Mond hat seine Laterne verloren, und die beiden bringen sie zurück.',[L('erzaehler','Es war Abend, und der Himmel war ganz dunkel.','wind'),L('freund','Wo ist denn heute der Mond?'),L('andere','Hier unten! Meine Laterne ist vom Himmel gefallen.'),L('held','Wir helfen dir, lieber Mond!'),L('erzaehler','Sie fanden die Laterne zwischen zwei weichen Moospolstern.','magie'),L('freund','Aber wie bringen wir sie nach oben?'),L('held','Wir pusten ganz fest – alle zusammen!'),L('erzaehler','Sie pusteten, und die Laterne schwebte langsam hinauf, bis der Mond wieder leuchtete.','glocke'),L('andere','Danke, ihr zwei. Schlaft gut.'),L('erzaehler','Und unter dem Mondlicht wurden alle ganz ruhig und müde.')]],
+  [`Das Wettrennen der Schnecken`,'Beim großen Schneckenrennen lernen alle, dass Langsamsein auch schön ist.',[L('erzaehler','Heute war das große Schneckenrennen!','glocke'),L('andere','Auf die Plätze … fertig … los!'),L('freund','Hihi, das dauert ja ewig!','lachen'),L('held','Schau mal, die kleine Schnecke schaut sich unterwegs die Blumen an.'),L('erzaehler','Die kleine Schnecke kam als Letzte an – aber sie lächelte am meisten.'),L('andere','Warum bist du so fröhlich?'),L('freund','Weil sie unterwegs so viel Schönes gesehen hat!'),L('held','Manchmal ist langsam auch ganz toll.'),L('erzaehler','Und alle Schnecken bekamen eine Medaille aus Blütenblättern.','magie')]],
+  [`Der Schatz unter dem Regenbogen`,'Am Ende des Regenbogens finden die beiden einen ganz besonderen Schatz.',[L('erzaehler','Nach dem Regen erschien ein riesiger Regenbogen.','regen'),L('held',`${F}, man sagt, am Ende des Regenbogens liegt ein Schatz!`),L('freund','Dann los, schnell!','schritte'),L('erzaehler','Sie liefen über Hügel und Wiesen, bis der Regenbogen den Boden berührte.'),L('freund','Da! Eine kleine Kiste!','magie'),L('erzaehler','In der Kiste lag ein Zettel. Darauf stand: Der größte Schatz ist ein guter Freund.'),L('held','Dann haben wir den Schatz ja schon lange gefunden.'),L('freund','Genau – uns beide!','lachen')]]];
+  const all=[...eps,...more];const e=fresh('serie-vorlage',all,x=>x[0]);return {t:e[0],sum:e[1],lines:e[2]}}
 async function makeEpisode(coverIdx){const n=S.series.eps.length+1,box=$('seMsg');let ep;
  if(hasAI()){box.textContent='Die Box schreibt Folge '+n+' …';
   const len={kurz:'etwa 20',mittel:'etwa 32',lang:'etwa 45'}[S.ai.len]||'etwa 20',mood={ruhig:'gemütlich, mit ruhigem Ende',lustig:'lustig und albern',spannend:'spannend, aber nie gruselig'}[S.ai.tone]||'gemütlich';
@@ -1336,29 +1407,60 @@ async function loadWeather(){if(!BOX||Date.now()-wxAt<20*60e3)return;wxAt=Date.n
 
 /* ---------- Abenteuer-Aufträge ---------- */
 S.adv=Object.assign({done:[]},S.adv||{});
-const ADV=[ // [Emoji, Auftrag, Jahreszeiten (f s h w oder *), Wetter (trocken, regen, schnee, *), draußen?]
+const ADV=[
  ['🍂','Finde drei verschiedene Blätter und bring sie mit.','fsh','trocken',1],['🪨','Such einen Stein, der aussieht wie ein Tier.','*','trocken',1],
- ['🐦','Zähl alle Vögel, die du in fünf Minuten siehst.','*','trocken',1],['🐞','Bau ein kleines Haus für einen Käfer.','fs','trocken',1],
- ['🌈','Finde draußen etwas Rotes, etwas Gelbes und etwas Blaues.','*','trocken',1],['🌳','Lauf so schnell du kannst bis zum nächsten Baum und zurück.','*','trocken',1],
- ['👂','Sei draußen eine Minute ganz still. Was hörst du alles?','*','*',1],['🪵','Sammle fünf Stöcke und leg damit ein Bild auf den Boden.','fsh','trocken',1],
- ['💦','Spring in drei Pfützen – aber nur mit Gummistiefeln!','*','regen',1],['🐌','Such eine Schnecke und schau ihr eine Minute zu.','fsh','regen',1],
- ['⛵','Falte mit Mama oder Papa ein Papierschiff und lass es schwimmen.','fsh','regen',1],['👅','Fang drei Regentropfen mit der Zunge.','fs','regen',1],
+ ['🐦','Zähl alle Vögel, die du in fünf Minuten siehst.','*','trocken',1],['🐞','Bau aus Ästen und Moos ein kleines Haus für einen Käfer.','fs','trocken',1],
+ ['🌈','Finde draußen etwas Rotes, etwas Gelbes und etwas Blaues.','*','trocken',1],['🌳','Umarme einen Baum und zähl, wie viele Kinder ihn zusammen umarmen könnten.','*','trocken',1],
+ ['👂','Sei draußen eine Minute ganz still. Was hörst du alles?','*','*',1],['🪵','Leg mit Stöcken ein Bild auf den Boden – ein Haus, ein Gesicht oder eine Sonne.','fsh','trocken',1],
+ ['🔍','Such etwas Rundes, etwas Spitzes und etwas Weiches im Garten.','*','trocken',1],['🐜','Beobachte eine Ameise. Wohin trägt sie etwas?','fs','trocken',1],
+ ['☁️','Leg dich auf die Wiese und finde eine Wolke, die wie ein Tier aussieht.','fs','trocken',1],['👣','Lauf zehn Riesenschritte und dann zehn Zwergenschritte.','*','*',1],
+ ['🌿','Finde fünf verschiedene Grüntöne im Garten.','fs','trocken',1],['🌸','Riech an drei Blumen. Welche duftet am besten?','fs','trocken',1],
+ ['🪶','Finde eine Feder.','*','trocken',1],['🐌','Such eine Schnecke und schau ihr eine Minute lang zu.','fsh','regen',1],
+ ['💦','Spring in drei Pfützen – nur mit Gummistiefeln!','*','regen',1],['☔','Hör dem Regen auf dem Schirm zu. Klingt er wie Trommeln?','*','regen',1],
+ ['👅','Fang drei Regentropfen mit der Zunge.','fs','regen',1],['🪱','Such nach dem Regen einen Regenwurm und leg ihn vorsichtig ins Beet.','fsh','regen',1],
+ ['⛵','Falte mit Mama oder Papa ein Papierschiff und lass es in einer Pfütze schwimmen.','fsh','regen',1],['🌧️','Stell einen Becher raus und schau morgen, wie viel Regen drin ist.','*','regen',1],
  ['☃️','Bau einen kleinen Schneemann.','w','schnee',1],['😇','Mach einen Schneeengel.','w','schnee',1],['🐾','Finde Tierspuren im Schnee.','w','schnee',1],
- ['🌰','Sammle Kastanien oder Eicheln.','h','*',1],['🍁','Finde das schönste bunte Blatt.','h','*',1],['🌼','Finde die erste Blume im Garten.','f','*',1],
- ['🐝','Beobachte eine Biene, aber ganz vorsichtig aus der Ferne.','fs','trocken',1],['🪶','Finde eine Feder.','*','trocken',1],['🚿','Gieß eine Pflanze im Garten.','s','trocken',1],
+ ['❄️','Fang eine Schneeflocke auf dem Ärmel und schau sie dir genau an.','w','schnee',1],['⛄','Mach drei Schneebälle: einen kleinen, einen mittleren, einen großen.','w','schnee',1],
+ ['👣','Lauf im Schnee ein Muster: einen Kreis oder ein Herz.','w','schnee',1],['🌰','Sammle Kastanien oder Eicheln.','h','*',1],
+ ['🍁','Finde das schönste bunte Blatt und press es in einem Buch.','h','*',1],['🍄','Such Pilze – aber nur anschauen, niemals anfassen!','h','*',1],
+ ['🦔','Bau aus Laub einen Haufen, in dem ein Igel schlafen könnte.','h','trocken',1],['🌼','Finde die erste Blume im Garten.','f','*',1],
+ ['🐣','Hör genau hin: Welche Vögel singen heute Morgen?','f','*',1],['🐝','Beobachte eine Biene – aber nur aus der Ferne.','fs','trocken',1],
+ ['🚿','Gieß zusammen mit Mama oder Papa die Pflanzen.','s','trocken',1],['🌞','Schau, wo dein Schatten ist. Ist er länger oder kürzer als du?','*','trocken',1],
+ ['🦋','Halte Ausschau nach einem Schmetterling.','s','trocken',1],['🌻','Miss mit deiner Hand, wie groß eine Blume ist.','s','trocken',1],
+ ['🍃','Lass ein Blatt im Wind fliegen. Wie weit kommt es?','*','trocken',1],['🎯','Wirf einen Tannenzapfen in einen Eimer. Wie oft triffst du?','*','trocken',1],
+ ['🏃','Renn eine Runde um den Garten und zähl dabei bis zwanzig.','*','trocken',1],['🦘','Mach zehn Känguru-Sprünge.','*','*',1],
+ ['🧺','Sammle fünf Dinge aus der Natur und leg sie der Größe nach hin.','*','trocken',1],['🪺','Such ein Vogelnest – nur anschauen, nicht anfassen.','fs','*',1],
+ ['🎨','Mal mit Kreide ein Bild auf den Hof.','fs','trocken',1],['🌱','Pflanz mit Mama oder Papa einen Samen in einen Topf.','fs','*',0],
+ // drinnen
  ['🏕️','Bau eine Höhle aus Decken und Kissen.','*','*',0],['👨‍👩‍👦','Mal ein Bild von deiner Familie.','*','*',0],['🍽️','Hilf beim Tischdecken.','*','*',0],
  ['🧸','Stell deine Kuscheltiere der Größe nach in eine Reihe.','*','*',0],['🧱','Bau den höchsten Turm, den du schaffst.','*','*',0],['💃','Mach eine Tanz-Party mit deinem Lieblingslied.','*','*',0],
- ['🥕','Hilf beim Gemüse waschen.','*','*',0],['📚','Such dir drei Bücher aus und stapel sie wie eine Treppe.','*','*',0]];
+ ['🥕','Hilf beim Gemüse waschen.','*','*',0],['📚','Such dir drei Bücher aus und lass sie dir vorlesen.','*','*',0],
+ ['🧦','Sortier die Socken nach Paaren.','*','*',0],['🎭','Spiel mit deinen Kuscheltieren ein kleines Theater.','*','*',0],
+ ['🗺️','Mal eine Schatzkarte von deinem Zimmer.','*','*',0],['🔤','Finde im Haus drei Dinge, die mit M anfangen.','*','*',0],
+ ['🔢','Zähl alle Türen in eurer Wohnung.','*','*',0],['🪞','Mach vor dem Spiegel fünf lustige Grimassen.','*','*',0],
+ ['🧩','Mach ein Puzzle fertig.','*','*',0],['✂️','Schneide mit der Kinderschere ein Bild aus einer Zeitung aus und kleb es auf.','*','*',0],
+ ['🎵','Mach Musik mit Topf und Holzlöffel.','*','*',0],['🧘','Sei fünf Atemzüge lang ganz leise wie eine Schlafmaus.','*','*',0],
+ ['🐢','Krabbel wie eine Schildkröte einmal durchs Zimmer.','*','*',0],['🎈','Halt einen Luftballon mit der Hand in der Luft. Wie lange schaffst du es?','*','*',0],
+ ['🧽','Hilf, den Tisch abzuwischen.','*','*',0],['🪴','Gieß die Zimmerpflanzen – nicht zu viel!','*','*',0],['🧺','Hilf beim Wäsche zusammenlegen.','*','*',0],
+ ['🖍️','Mal ein Bild für Oma oder Opa.','*','*',0],['🔴','Finde fünf rote Dinge im Haus.','*','*',0],['📏','Was ist länger: dein Arm oder dein Bein? Miss nach!','*','*',0],
+ ['🎲','Spiel mit Mama oder Papa ein Würfelspiel.','*','*',0],['🙈','Spiel eine Runde Verstecken.','*','*',0],['🤫','Flüstere jemandem etwas Nettes ins Ohr.','*','*',0],
+ ['🧊','Leg einen Eiswürfel auf einen Teller. Wie lange dauert es, bis er schmilzt?','*','*',0],['🔦','Mach mit der Taschenlampe Schattentiere an der Wand.','hw','*',0],
+ ['🧻','Bau aus Klopapierrollen einen Turm.','*','*',0],['🎤','Sing ein Lied ganz laut – und dann ganz leise.','*','*',0],
+ ['🐱','Mach drei Tiergeräusche und lass jemanden raten.','*','*',0],['📦','Bau aus einem Karton ein Auto, ein Haus oder eine Rakete.','*','*',0],
+ ['👕','Zieh dich heute ganz allein an.','*','*',0],['🛏️','Mach dein Bett ganz allein.','*','*',0],['🍎','Hilf beim Obstsalat – Mama oder Papa schneiden.','*','*',0],
+ ['💌','Mal ein Bild für einen Freund oder eine Freundin.','*','*',0],['🧠','Merk dir fünf Dinge auf dem Tisch. Jemand nimmt eins weg – welches fehlt?','*','*',0],
+ ['🏰','Bau mit Bauklötzen eine Burg für dein Kuscheltier.','*','*',0],['🦖','Lauf wie ein Dinosaurier durchs Zimmer und brüll ganz leise.','*','*',0],
+ ['🌙','Schau mit Mama oder Papa aus dem Fenster: Siehst du den Mond?','hw','*',0],['⭐','Zähl am Fenster die Sterne, die du siehst.','hw','trocken',0]];
 const season=()=>{const m=new Date().getMonth();return m<2||m===11?'w':m<5?'f':m<8?'s':'h'};
 function advPool(){const se=season(),w=WX.snow?'schnee':WX.rain?'regen':'trocken',night=part()==='nacht'||part()==='abend';
  return ADV.filter(a=>(a[2]==='*'||a[2].includes(se))&&(a[3]==='*'||a[3]===w)&&!(night&&a[4]))}
 let advCur=null,advRec=null,advChunks=[];
-function wAdv(){loadWeather();const pool=advPool();if(!advCur||!pool.includes(advCur))advCur=pick(pool);
+function wAdv(){loadWeather();const pool=advPool();if(!advCur||!pool.includes(advCur))advCur=fresh('adv',pool,a=>a[1]);
  $('vW').innerHTML=headW('Abenteuer',hasAI()?'<button class="pill" id="advAi">✨ Auftrag von der KI</button>':'')+`<div class="move"><b id="advE"></b><p class="prompt" id="advT"></p><p class="note" id="advN" style="text-align:center"></p>
   <div class="ctl"><button class="pill" id="advNew">🔄 Anderer Auftrag</button><button class="pill" id="advSay">🔊</button><button class="pill" id="advOk" style="background:var(--mint);color:#06301e">✅ Geschafft!</button></div>
   <div id="advDone" hidden><p class="prompt">Toll! Erzähl mir, wie es war!</p><div class="ctl"><button class="recb" id="advMic" aria-label="Erzählen" style="width:110px;height:110px;margin:0"></button><button class="pill" id="advSkip">Ohne Erzählen fertig</button></div></div></div>`;
  const showA=()=>{$('advE').textContent=advCur[0];$('advT').textContent=advCur[1];$('advN').textContent=advCur[4]?'Frag vorher Mama oder Papa, ob du rausgehen darfst.':'';speak(advCur[1],'de',true)};showA();
- $('advNew').onclick=()=>{const p=advPool().filter(a=>a!==advCur);advCur=pick(p.length?p:ADV);showA()};$('advSay').onclick=()=>speak(advCur[1],'de',true);
+ $('advNew').onclick=()=>{const p=advPool().filter(a=>a!==advCur);advCur=fresh('adv',p.length?p:ADV,a=>a[1]);showA()};$('advSay').onclick=()=>speak(advCur[1],'de',true);
  if($('advAi'))$('advAi').onclick=async()=>{$('advT').textContent='Die Box überlegt sich ein Abenteuer …';
   try{const t=await aiText(`Denk dir einen kleinen, sicheren Auftrag für ein sechsjähriges Kind aus. Jahreszeit: ${({w:'Winter',f:'Frühling',s:'Sommer',h:'Herbst'})[season()]}, Wetter: ${WX.snow?'Schnee':WX.rain?'Regen':'trocken'}, ${WX.t}°. ${part()==='abend'||part()==='nacht'?'Es ist Abend, also etwas für drinnen.':'Gern draußen im Garten, aber ohne Gefahr.'} Antworte NUR mit JSON: {"emoji":"…","auftrag":"ein kurzer Satz","draussen":true}`);
    const j=parseJSON(t);advCur=[String(j.emoji||'⭐').slice(0,4),String(j.auftrag||'Mach etwas Schönes!').slice(0,140),'*','*',j.draussen?1:0];showA()}catch(e){showA()}};
@@ -1375,15 +1477,18 @@ function wAdv(){loadWeather();const pool=advPool();if(!advCur||!pool.includes(ad
 /* ---------- Lese-Pate ---------- */
 S.read=Object.assign({lvl:1,ok:0,total:0},S.read||{});
 const READ={1:['MA','MO','MI','MU','LA','LO','LI','SO','SA','NA','NO','RA','RO','TO','PA','BO','FI','HU','KA','DA'],
- 2:['Ma-ma','Pa-pa','O-ma','O-pa','Au-to','So-fa','Na-se','Ro-se','Ha-se','Lo-ko','Ta-fel','Mu-sik','Ba-na-ne','To-ma-te','Ka-me-ra','Sa-la-mi','Li-mo','Ki-no','Pi-rat','Ro-bo-ter'],
- 3:['Ma-ma ist da.','O-pa hat ein Au-to.','Der Ha-se ist weiß.','Ich mag Mu-sik.','Die Son-ne lacht.','O-ma liest vor.','Das So-fa ist rot.','Le-o malt ein Bild.','Der Hund ist mü-de.','Wir es-sen To-ma-ten.']};
+ 2:['Ma-ma','Pa-pa','O-ma','O-pa','Au-to','So-fa','Na-se','Ro-se','Ha-se','Lo-ko','Ta-fel','Mu-sik','Ba-na-ne','To-ma-te','Ka-me-ra','Sa-la-mi','Li-mo','Ki-no','Pi-rat','Ro-bo-ter',
+ 'Mo-tor','Le-o','Lu-pe','Ho-se','Do-se','Wa-gen','Na-del','Ra-be','Ma-ler','Ro-si-ne','Me-lo-ne','Pa-pa-gei','Ti-ger','Ha-fen','Ku-gel','Bo-den','Ro-sa','Fe-der','Su-si','Mi-lo'],
+ 3:['Ma-ma ist da.','O-pa hat ein Au-to.','Der Ha-se ist weiß.','Ich mag Mu-sik.','Die Son-ne lacht.','O-ma liest vor.','Das So-fa ist rot.','Le-o malt ein Bild.','Der Hund ist mü-de.','Wir es-sen To-ma-ten.',
+ 'Die Kat-ze schläft.','Der Ball ist rund.','Ich ha-be ei-nen Hut.','Der Mond ist hell.','Wir ge-hen raus.','Die Blu-me ist gelb.','Pa-pa lacht laut.','Das Eis ist kalt.','Ich kann schon le-sen.','Der Fisch schwimmt.',
+ 'Die Wol-ke ist weiß.','Mein Bett ist warm.','Der Igel ist klein.','O-ma backt Ku-chen.','Der Zug fährt los.','Ich mal ei-nen Dra-chen.','Der Re-gen ist nass.','Wir lie-ben Mu-sik.','Die Maus ist flink.','Gu-te Nacht, Mond!']};
 const READ_N=['','Silben','Wörter','Sätze','Geschichten'];
 let readItem='',readStory=[],readIdx=0,readRec=null,readChunks=[];
 const syl=t=>t.split(' ').map(w=>w.split('-').map((s,i)=>`<span class="sy s${i%2}" data-sy="${esc(s.replace(/[.,!?]/g,''))}">${esc(s)}</span>`).join('')).join(' ');
 const normRead=t=>String(t).toLowerCase().replace(/-/g,'').replace(/[^a-zäöüß ]/g,' ').replace(/\s+/g,' ').trim();
 function similar(a,b){a=normRead(a);b=normRead(b);if(!a||!b)return 0;const m=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let prev=m[0];m[0]=i;for(let j=1;j<=b.length;j++){const t=m[j];m[j]=Math.min(m[j]+1,m[j-1]+1,prev+(a[i-1]===b[j-1]?0:1));prev=t}}return 1-m[b.length]/Math.max(a.length,b.length)}
 async function nextRead(){const l=S.read.lvl;
- if(l<4){readItem=pick(READ[l]);return}
+ if(l<4){readItem=fresh('lesen'+l,READ[l]);return}
  if(readIdx<readStory.length-1){readIdx++;readItem=readStory[readIdx];return}
  readIdx=0;readStory=[];
  if(hasAI()){try{const t=await aiText(`Schreibe drei sehr kurze, einfache Sätze (je höchstens 6 Wörter) für ein Kind, das gerade lesen lernt. Es geht um ${S.pet.name||'Pip'}, ein kleines Fantasiewesen${S.kidName?', und '+S.kidName:''}. Trenne JEDES Wort mit Bindestrichen in Silben (z. B. "Pip spielt im Gar-ten."). Nur leichte Wörter. Antworte NUR mit JSON: {"saetze":["…","…","…"]}`);
@@ -1432,9 +1537,9 @@ function duoJam(){duo.mode='jam';duoSend({act:'mode',mode:'jam'});
  $('vW').innerHTML=headW('Musik-Jam','<span class="score" id="jamWho"></span>')+`<div class="xy" id="jamXy">${XF.map((f,i)=>`<button class="bar" data-x="${i}" style="background:${XC[i]};height:${240-i*18}px">${XN[i]}</button>`).join('')}</div>`;
  $('jamXy').onpointerdown=e=>{const b=e.target.closest('.bar');if(!b)return;tone(XF[+b.dataset.x],.6,'triangle');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
 const DUOQ=()=>{const r=Math.random();
- if(r<.4){const g=pick(ANIM),o=shuffle([g,...shuffle(ANIM.filter(a=>a!==g)).slice(0,3)]);return {text:`Wer macht „${g[2]}“?`,opts:o.map(a=>a[1]),c:o.indexOf(g)}}
+ if(r<.4){const g=fresh('duo-tier',ANIM),o=shuffle([g,...shuffle(ANIM.filter(a=>a!==g)).slice(0,3)]);return {text:`Wer macht „${g[2]}“?`,opts:o.map(a=>a[1]),c:o.indexOf(g)}}
  if(r<.7){const it=pick(ITEMS),n=2+(Math.random()*7|0),os=new Set([n]);while(os.size<4)os.add(Math.max(1,n+(Math.random()*7|0)-3));const o=shuffle([...os]);return {text:`Wie viele? ${it[0].repeat(n)}`,opts:o.map(String),c:o.indexOf(n)}}
- const g=pick(WORDS),L=g[0][0],oth=shuffle(WORDS.filter(w=>w[0][0]!==L)).slice(0,3),o=shuffle([g,...oth]);return {text:`Was fängt mit ${L} an?`,opts:o.map(w=>w[1]),c:o.indexOf(g)}};
+ const g=fresh('duo-wort',WORDS),L=g[0][0],oth=shuffle(WORDS.filter(w=>w[0][0]!==L)).slice(0,3),o=shuffle([g,...oth]);return {text:`Was fängt mit ${L} an?`,opts:o.map(w=>w[1]),c:o.indexOf(g)}};
 function duoQuiz(){duo.mode='quiz';duo.round=0;duo.scores={[S.kidName||'Ich']:0};Object.keys(duo.players).forEach(p=>duo.scores[p]=0);duoSend({act:'mode',mode:'quiz'});setTimeout(duoNext,800)}
 function duoNext(){if(duo.mode!=='quiz')return;if(duo.round>=7){const best=Object.entries(duo.scores).sort((a,b)=>b[1]-a[1]);const txt=best[0][1]===(best[1]||[0,-1])[1]?'Unentschieden!':best[0][0]+' gewinnt!';
   duoSend({act:'end',text:txt,scores:duo.scores});fanfare();addStar();win(txt,Object.entries(duo.scores).map(([n,s])=>n+': '+s).join(' · '),duoQuiz,'Nochmal');return}

@@ -24,18 +24,34 @@ export class AI {
   }
 }
 
-/** Sprachausgabe mit Piper (oder espeak-ng als Ersatz), Ergebnisse werden zwischengespeichert. */
+export const AZURE_VOICES = {
+  'de-DE-KatjaNeural': 'Katja – ruhig, freundlich', 'de-DE-SeraphinaMultilingualNeural': 'Seraphina – warm, lebendig', 'de-DE-AmalaNeural': 'Amala – jung, fröhlich',
+  'de-DE-ElkeNeural': 'Elke – sanft', 'de-DE-LouisaNeural': 'Louisa – hell', 'de-DE-GiselaNeural': 'Gisela – Kinderstimme',
+  'de-DE-ConradNeural': 'Conrad – ruhig, männlich', 'de-DE-KasperNeural': 'Kasper – erzählend, männlich', 'de-DE-FlorianMultilingualNeural': 'Florian – warm, männlich'
+};
+export const AZURE_DEFAULT = { erzaehler: 'de-DE-KatjaNeural', held: 'de-DE-GiselaNeural', freund: 'de-DE-AmalaNeural', andere: 'de-DE-KasperNeural', wesen: 'de-DE-AmalaNeural', en: 'en-US-AnaNeural' };
+const xml = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+
+/**
+ * Sprachausgabe: zuerst natürliche Azure-Stimmen (wenn ein Schlüssel eingetragen ist, 500.000 Zeichen im Monat kostenlos),
+ * sonst Piper auf dem Pi. Eine Roboterstimme (espeak-ng) nur, wenn sie ausdrücklich eingerichtet ist.
+ * Alles wird zwischengespeichert – jeder Satz kostet nur einmal.
+ */
 export class TTS {
-  constructor(cfg, dataDir) {
+  constructor(cfg, dataDir, { fetchImpl = fetch, voicesFor = () => ({}) } = {}) {
     this.cfg = cfg; this.dir = path.join(dataDir, 'tts-cache'); fs.mkdirSync(this.dir, { recursive: true });
-    this.queue = Promise.resolve();
+    this.queue = Promise.resolve(); this.fetch = fetchImpl; this.voicesFor = voicesFor;
   }
-  get enabled() { return !!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length); }
+  get azure() { return !!this.cfg.azure?.key; }
+  get enabled() { return this.azure || !!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length); }
   modelFor(voice) { const v = this.cfg.voices || {}; return v[voice] || v.erzaehler; }
+  azureVoice(role) { const chosen = this.voicesFor() || {}; return chosen[role] || this.cfg.azure?.voices?.[role] || AZURE_DEFAULT[role] || AZURE_DEFAULT.erzaehler; }
   file(text, voice = 'erzaehler') {
     text = String(text).replace(/\s+/g, ' ').trim().slice(0, 1500);
     if (!text) throw Object.assign(new Error('Kein Text'), { status: 400 });
-    const key = crypto.createHash('sha1').update(voice + '|' + text).digest('hex');
+    if (voice.startsWith('az:')) { if (!AZURE_VOICES[voice.slice(3)]) voice = 'erzaehler'; }
+    const engine = this.azure ? 'az:' + (voice.startsWith('az:') ? voice.slice(3) : this.azureVoice(voice)) + '|' + (this.cfg.azure.rate || '-8%') : voice;
+    const key = crypto.createHash('sha1').update(engine + '|' + text).digest('hex');
     const out = path.join(this.dir, key + '.wav');
     if (fs.existsSync(out)) return Promise.resolve(out);
     // nacheinander erzeugen, damit der Pi nicht überlastet
@@ -43,10 +59,24 @@ export class TTS {
     this.queue = job.catch(() => {});
     return job;
   }
+  async azureMake(text, voice, tmp) {
+    const a = this.cfg.azure, name = voice.startsWith('az:') ? voice.slice(3) : this.azureVoice(voice);
+    const lang = name.slice(0, 5);
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${lang}"><voice name="${xml(name)}"><prosody rate="${xml(a.rate || '-8%')}">${xml(text)}</prosody></voice></speak>`;
+    const r = await this.fetch(`https://${a.region || 'westeurope'}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': a.key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm', 'User-Agent': 'kinderbox' }, body: ssml
+    });
+    if (!r.ok) throw new Error('Azure-Sprachausgabe: ' + r.status);
+    fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
+  }
   async make(text, voice, out) {
     if (fs.existsSync(out)) return out;
-    const model = this.modelFor(voice);
+    const model = this.modelFor(voice.startsWith('az:') ? 'erzaehler' : voice);
     const tmp = out + '.tmp.wav';
+    if (this.azure) {
+      try { await this.azureMake(text, voice, tmp); fs.renameSync(tmp, out); this.prune(); return out; }
+      catch (e) { if (!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length)) throw e; /* offline: weiter mit Piper */ }
+    }
     try {
       if (this.cfg.cmd?.length && model && fs.existsSync(model)) await run(this.cfg.cmd[0], fill(this.cfg.cmd.slice(1), { model, out: tmp }), { input: text, timeout: 120000 });
       else throw new Error('Piper-Stimme fehlt');
