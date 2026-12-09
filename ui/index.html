@@ -434,7 +434,10 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
       <label for="pLen">Länge der erfundenen Geschichten</label><select id="pLen"><option value="kurz">Kurz (ca. 2 Minuten)</option><option value="mittel">Mittel (ca. 4 Minuten)</option><option value="lang">Lang (ca. 6 Minuten)</option></select>
       <label for="pTone">Stimmung</label><select id="pTone"><option value="ruhig">Ruhig, zum Einschlafen</option><option value="lustig">Lustig</option><option value="spannend">Spannend, aber nie gruselig</option></select>
       <label for="pTabu">Themen, die nie vorkommen sollen</label><input id="pTabu" placeholder="z. B. Spinnen, Gewitter, Krankenhaus">
-      <label for="pVoice">Vorlese-Stimme</label><select id="pVoice"><option value="rounded">Rund</option><option value="airy">Luftig</option><option value="buttery">Weich</option><option value="glassy">Klar</option></select>
+      <label for="pSpeech">Die Box spricht</label><select id="pSpeech"><option value="wenig">Nur wenn er auf 🔊 tippt, bei Geschichten und Antworten</option><option value="an">Oft (auch Namen, Lob, Aufgaben)</option><option value="aus">Gar nicht</option></select>
+      <label for="pVoice">Vorlese-Stimme</label><div class="row"><select id="pVoice"><option value="rounded">Rund</option><option value="airy">Luftig</option><option value="buttery">Weich</option><option value="glassy">Klar</option></select><button class="sec" id="pVoiceT" style="margin:0;width:auto">▶ Testen</button></div>
+      <label for="pSysVoice">Stimme des Geräts (wenn keine Vorlese-Stimme verfügbar)</label><select id="pSysVoice"><option value="">Automatisch</option></select>
+      <label class="sw2"><span>Verschiedene Stimmen in der Hörspiel-Serie</span><input type="checkbox" id="pMulti"><i></i></label>
       <h4 class="ph">Fragen an die Box</h4><div id="pLog"></div><button class="sec" id="pLogClr">Protokoll löschen</button>
     </div>
     <button class="done" id="pDone">Fertig</button>
@@ -555,8 +558,13 @@ function noise(d=.15,f=3000,type='highpass'){try{AC();const b=ac.createBuffer(1,
 const kick=()=>sweep(160,40,.32),snare=()=>{noise(.18,1800,'bandpass');tone(190,.08,'triangle')},hat=()=>noise(.4,7000),tom=()=>sweep(260,120,.28);
 const fanfare=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle'),i*120));
 let SAMPLE=null,DICT=null,TTS=null;
-function speakLocal(t,lang){try{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'de-DE';u.rate=.95;u.volume=S.vol/10;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-function speak(t,lang='de'){if(!t)return;if(!TTS){if(BOX&&BOX.tts){sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return}speakLocal(t,lang);return}
+function pickVoice(lang){try{const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(lang==='en'?'en':'de'));if(!vs.length)return null;
+ if(S.sysVoice&&lang!=='en'){const v=vs.find(v=>v.name===S.sysVoice);if(v)return v}
+ const bad=/whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|organ|superstar|jester|wobble|albert|grandpa|grandma|rocko|eddy|reed|flo|sandy|shelley|junior|ralph|fred|kathy/i;
+ const ok=vs.filter(v=>!bad.test(v.name));const pref=/anna|helena|petra|katja|vicki|marlene|hedda|female|premium|enhanced|natural/i;
+ return ok.find(v=>pref.test(v.name)&&/premium|enhanced|natural/i.test(v.name))||ok.find(v=>pref.test(v.name))||ok[0]||vs[0]}catch(e){return null}}
+function speakLocal(t,lang){try{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'de-DE';const v=pickVoice(lang);if(v)u.voice=v;u.rate=.9;u.pitch=1;u.volume=Math.min(1,S.vol/10);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function speak(t,lang='de',explicit=false){if(!t)return;const sm=S.speech||'wenig';if(sm==='aus')return;if(sm==='wenig'&&!explicit)return;if(!TTS){if(BOX&&BOX.tts){sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return}speakLocal(t,lang);return}
  const parts=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean),v=(S.ai&&S.ai.voice)||'rounded';
  let pr;try{pr=parts.length>1?TTS.speak(parts.map(x=>({text:x.slice(0,1900),voice:v,language:lang}))):TTS.speak(parts[0].slice(0,1900),{voice:v,language:lang})}catch(e){speakLocal(t,lang);return}
  pr.catch(err=>{const c=err&&err.code;if(c==='not_granted'){TTS=null;speakLocal(t,lang)}else if(c==='rate_limited')speakLocal(t,lang)})}
@@ -658,9 +666,9 @@ function renderDay(){loadWeather();if(!S.rt||S.rt.day!==today)S.rt={day:today,mo
  $('wx').innerHTML=clothes().map(c=>`<div class="cl"><b>${c[0]}</b><span>${c[1]}</span></div>`).join('');
  renderJoke(false);renderLight();renderCal();renderGarden()}
 function renderJoke(show_){$('jQ').textContent=JOKES[jI][0];$('jAns').textContent=show_?JOKES[jI][1]:''}
-$('jA').onclick=()=>{renderJoke(true);speak(JOKES[jI][1])};
+$('jA').onclick=()=>{renderJoke(true);speak(JOKES[jI][1],'de',true)};
 $('jNext').onclick=()=>{jI=(jI+1)%JOKES.length;renderJoke(false);speak(JOKES[jI][0])};
-$('jQ').onclick=()=>speak(JOKES[jI][0]);
+$('jQ').onclick=()=>speak(JOKES[jI][0],'de',true);
 $('rtM').onclick=()=>{rtMode='morgen';renderDay()};$('rtA').onclick=()=>{rtMode='abend';renderDay()};
 $('dayRout').onclick=e=>{const b=e.target.closest('.rt');if(!b)return;const d=S.rt[rtMode],i=b.dataset.i;d[i]=!d[i];tone(d[i]?784:392,.15,'triangle');save();renderDay();
  if(d[i]&&ROUT[rtMode].every((_,k)=>d[k])){addStar();win('Geschafft!','Alles erledigt'+(on('stars')?' – ein Stern für dich.':'.'),null,'Juhu')}};
@@ -704,12 +712,12 @@ $('vGame').addEventListener('click',e=>{if(e.target.closest('[data-back]')){if(b
 const cnt={};
 function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt[id]||0;
  $('vGame').innerHTML=head(title,extra+`<span class="score">✔ ${cnt[id]}</span>`)+`<div class="prompt">${promptHtml} <button class="pill" id="say" aria-label="Vorlesen">🔊</button></div><div class="opts">${opts.map((o,i)=>`<button class="op" data-i="${i}">${o.h}</button>`).join('')}</div>`;
- if(say)speak(say,lang);$('say').onclick=()=>speak(say,lang);
+ if(say)speak(say,lang,true);$('say').onclick=()=>speak(say,lang,true);
  $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.op');if(!b||b.disabled)return;const o=opts[b.dataset.i];
   if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');speak(pick(['Richtig!','Super!','Toll!','Genau!']));cnt[id]++;const bs=id.split('-')[0];S.prog[bs]=(S.prog[bs]||0)+1;save();
    $('vGame').querySelectorAll('.op').forEach(x=>x.disabled=true);
    G.to(()=>{if(cnt[id]%5===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()},1000)}
-  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');if(o.w)speak(o.w,lang)}}}
+  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');if(o.w)speak(o.w,lang,true)}}}
 
 /* Memory */
 function memory(){const animals=shuffle(['🐶','🐱','🦊','🐸','🐷','🐵','🦁','🐰','🐻','🐔']).slice(0,6);
@@ -795,7 +803,7 @@ const SYL=[['Ba-na-ne','🍌'],['Hund','🐶'],['Ap-fel','🍎'],['E-le-fant','�
 function silben(){const w=pick(SYL),parts=w[0].split('-'),n=parts.length,word=parts.join('');
  round('silben','Silben klatschen',`<span class="big">${w[1]}</span>Wie oft klatschst du bei „${word}“?`,`${word}. Wie oft klatschst du?`,
   [1,2,3,4,5].map(k=>({h:`<b class="num">${k}</b><span>${'👏'.repeat(k)}</span>`,ok:k===n,w:parts.join(' - ')})),silben,'<button class="pill" id="sSay">In Silben vorlesen</button>');
- $('sSay').onclick=()=>{parts.forEach((p,i)=>G.to(()=>{speak(p);tone(600,.05)},i*700))}}
+ $('sSay').onclick=()=>{parts.forEach((p,i)=>G.to(()=>{speak(p,'de',true);tone(600,.05)},i*700))}}
 
 /* Wer macht das? */
 const ANIM=[['Kuh','🐄','Muh'],['Hund','🐶','Wau wau'],['Katze','🐱','Miau'],['Schaf','🐑','Mäh'],['Hahn','🐓','Kikeriki'],['Ente','🦆','Quak quak'],['Schwein','🐷','Oink oink'],
@@ -929,8 +937,8 @@ function famPlay(i){if(i===''||!FAM[+i]){alertShow('👵','Noch keine Aufnahme',
 function storyReader(i){const s=S.ai.saved[i];if(!s)return;show('vW');
  $('vW').innerHTML=`<button class="back" data-go="vLib">‹ Alle Hörspiele</button><div class="ctl" style="justify-content:flex-start"><button class="pill" id="srRead" style="background:var(--red)">🔊 Vorlesen</button><button class="pill" id="srDel">Löschen</button></div><div class="story" id="srOut"></div>`;
  const o=$('srOut'),h=document.createElement('h3');h.textContent=s.t;o.append(h,document.createTextNode(s.body));
- $('srRead').onclick=()=>speak(s.t+'.\n'+s.body);$('srDel').onclick=()=>{S.ai.saved.splice(i,1);save();renderLib();show('vLib')};
- stopMain();renderMini();speak(s.t+'.\n'+s.body)}
+ $('srRead').onclick=()=>speak(s.t+'.\n'+s.body,'de',true);$('srDel').onclick=()=>{S.ai.saved.splice(i,1);save();renderLib();show('vLib')};
+ stopMain();renderMini();speak(s.t+'.\n'+s.body,'de',true)}
 
 /* ---------- Hörspiel-Studio ---------- */
 let bgOn=false;
@@ -971,7 +979,7 @@ function wStory(){const rows=[['Wer?',HEROES],['Wo?',PLACES],['Mit wem?',FRIENDS
  $('vW').innerHTML=headW('Geschichten-Erfinder')+rows.map((r,k)=>`<div class="chs"><span>${r[0]}</span>${r[1].map((o,i)=>`<button class="ch" data-k="${k}" data-i="${i}" aria-pressed="${stSel[k]===i}" aria-label="${o[1]}">${o[0]}</button>`).join('')}</div>`).join('')+
   `<div class="ctl" style="justify-content:flex-start"><button class="pill" id="stGo" style="background:var(--red)">🪄 Geschichte erfinden</button><button class="pill" id="stRead" hidden>🔊 Vorlesen</button><button class="pill" id="stSave" hidden>In meine Hörspiele legen</button></div><div class="story" id="stOut" hidden></div>`;
  $('vW').querySelectorAll('.ch').forEach(b=>b.onclick=()=>{stSel[+b.dataset.k]=+b.dataset.i;$('vW').querySelectorAll(`.ch[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));tone(600+120*b.dataset.i,.1,'triangle')});
- $('stGo').onclick=makeStory;$('stRead').onclick=()=>stCur&&speak(stCur.t+'.\n'+stCur.body);
+ $('stGo').onclick=makeStory;$('stRead').onclick=()=>stCur&&speak(stCur.t+'.\n'+stCur.body,'de',true);
  $('stSave').onclick=()=>{if(!stCur)return;S.ai.saved.unshift(stCur);S.ai.saved=S.ai.saved.slice(0,30);save();addStar();renderLib();$('stSave').hidden=true;tone(880,.2,'triangle')}}
 function fallbackStory(h,p,f){const H=cap(h[2]),F=f[2];
  return `${H} und der kleine Stern\n`+[`Es war einmal ${h[1]}. ${H} wohnte ${p[1]} und liebte es, Neues zu entdecken.`,
@@ -991,7 +999,7 @@ async function makeStory(){const h=HEROES[stSel[0]],p=PLACES[stSel[1]],f=FRIENDS
  const lines=text.trim().split('\n'),t=lines[0].replace(/^[#*\s"„]+|[*\s"“]+$/g,'')||'Meine Geschichte',body=lines.slice(1).join('\n').trim();
  stCur={t,body,ico:h[0],c:[pick(['#7c6cf0','#ff8fb1','#3ddc97','#4cb6ff']),'#2e2477']};
  out.innerHTML='';const h3=document.createElement('h3');h3.textContent=t;out.append(h3,document.createTextNode(body));
- $('stGo').disabled=false;$('stGo').textContent='🪄 Noch eine';$('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');speak(t+'.\n'+body)}
+ $('stGo').disabled=false;$('stGo').textContent='🪄 Noch eine';$('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');speak(t+'.\n'+body,'de',true)}
 
 /* Frag die Box */
 const PRESET=[['🌈','Warum gibt es einen Regenbogen?','🌈 Wenn die Sonne scheint und es gleichzeitig regnet, zerlegen die Regentropfen das Sonnenlicht in seine Farben. Sonnenlicht besteht nämlich aus vielen Farben. So entsteht ein bunter Bogen am Himmel.'],
@@ -1014,7 +1022,7 @@ async function askBox(q,pi){const a=$('askA');if(!a)return;a.hidden=false;$('ask
   try{ans=(await aiText(`Ein sechsjähriges Kind fragt: „${q}“\nAntworte auf Deutsch in zwei bis vier kurzen, einfachen Sätzen, freundlich, ehrlich und ohne Angst zu machen. Beginne mit genau einem passenden Emoji und einem Leerzeichen. Ist die Frage für ein Kind ungeeignet, sehr persönlich oder geht es um Krankheit, Tod, Gewalt oder Geheimnisse, antworte sanft, dass das eine tolle Frage für Mama oder Papa ist. Kein Markdown.`,text=>{if($('askA'))$('askA').textContent=text})).trim()}
   catch(e){ans=canned}}
  else ans=canned;
- if(!$('askA'))return;$('askA').textContent=ans;speak(ans.replace(/^[^\p{L}\p{N}]+/u,''));S.qlog.unshift([new Date().toLocaleString('de-DE'),q,ans]);S.qlog=S.qlog.slice(0,50);save()}
+ if(!$('askA'))return;$('askA').textContent=ans;speak(ans.replace(/^[^\p{L}\p{N}]+/u,''),'de',true);S.qlog.unshift([new Date().toLocaleString('de-DE'),q,ans]);S.qlog=S.qlog.slice(0,50);save()}
 
 /* Lernreise */
 const ISL=[['anlaute','Buchstaben','🔤',13,70],['zaehlen','Zahlen','🔢',29,30],['silben','Silben','👏',46,68],['uhr','Uhr','🕒',62,28],['englisch','Englisch','💬',78,66],['notenlesen','Noten','🎼',89,27]];
@@ -1034,9 +1042,9 @@ function wHunt(){const hints=(S.hunt??DEF_HUNT).split('\n').map(x=>x.trim()).fil
  if(!hints.length){$('hTxt').textContent='Im Elternbereich sind noch keine Hinweise eingetragen.';$('hGo').hidden=true;return}
  const nxt=()=>{i++;$('hProg').querySelectorAll('i').forEach((x,k)=>x.classList.toggle('on',k<i));
   if(i>=hints.length){$('hChest').textContent='💰';$('hTxt').textContent='Du hast den Schatz gefunden!';$('hFound').hidden=$('hSay').hidden=true;addStar(2);fanfare();speak('Juhu! Du hast den Schatz gefunden!');return}
-  const t=`Hinweis ${i+1}: ${hints[i]}`;$('hTxt').textContent=t;speak(t)};
+  const t=`Hinweis ${i+1}: ${hints[i]}`;$('hTxt').textContent=t;speak(t,'de',true)};
  $('hGo').onclick=()=>{$('hGo').hidden=true;$('hSay').hidden=$('hFound').hidden=false;nxt()};
- $('hSay').onclick=()=>speak(hints[i]);$('hFound').onclick=()=>{sweep(600,1400,.2,'triangle');nxt()}}
+ $('hSay').onclick=()=>speak(hints[i],'de',true);$('hFound').onclick=()=>{sweep(600,1400,.2,'triangle');nxt()}}
 
 /* Mach mit */
 const MOVES=[['🐸','Spring wie ein Frosch!',15],['🐘','Stampf wie ein Elefant!',15],['🦩','Steh auf einem Bein wie ein Flamingo!',15],['🐦','Flieg wie ein Vogel!',15],['🐱','Krabbel wie eine Katze!',15],
@@ -1045,7 +1053,7 @@ function wMove(){$('vW').innerHTML=headW('Mach mit!')+`<div class="move"><b id="
  $('mvGo').onclick=()=>{$('mvGo').hidden=true;const set=shuffle(MOVES).slice(0,5);let k=-1,left=0;
   const next=()=>{k++;$('mvB').style.width=(k/5*100)+'%';
    if(k>=set.length){$('mvE').textContent='🏆';$('mvT').textContent='Super gemacht!';$('mvC').textContent='';addStar();fanfare();speak('Super gemacht! Du bist richtig fit.');G.clear();return}
-   const m=set[k];$('mvE').textContent=m[0];$('mvT').textContent=m[1];left=m[2];$('mvC').textContent=left;speak(m[1])};
+   const m=set[k];$('mvE').textContent=m[0];$('mvT').textContent=m[1];left=m[2];$('mvC').textContent=left;speak(m[1],'de',true)};
   next();G.iv(()=>{if(k>=set.length)return;left--;$('mvC').textContent=Math.max(0,left);tone(left<=3?880:520,.08,'triangle');if(left<=0)next()},1000)}}
 
 /* Himmel heute */
@@ -1065,20 +1073,22 @@ function wSky(){const now=new Date(),m=now.getMonth(),c=CONST[m<2||m===11?'win':
  const set=sunTimes(lat,lon,now)[1],rise=sunTimes(lat,lon,tm)[0];
  const svg=`<svg class="const" viewBox="0 0 100 100">${c[3].map(([a,b])=>`<line x1="${c[2][a][0]}" y1="${c[2][a][1]}" x2="${c[2][b][0]}" y2="${c[2][b][1]}" stroke="rgba(255,255,255,.35)" stroke-width=".8"/>`).join('')}${c[2].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="#fff" opacity=".18"/><circle cx="${p[0]}" cy="${p[1]}" r="2" fill="#fffbe6"/>`).join('')}</svg>`;
  $('vW').innerHTML=headW('Himmel heute','<button class="pill" id="skySay">🔊 Vorlesen</button>')+`<div class="sky"><div class="pn"><h3>Der Mond</h3><b class="bigm">${mo[0]}</b><p class="cdt">${mo[1]}</p></div><div class="pn"><h3>Hell und dunkel</h3><p class="cdt">🌇 Dunkel wird es heute um ${set} Uhr.</p><p class="cdt">🌅 Hell wird es morgen um ${rise} Uhr.</p></div><div class="pn"><h3>Such heute: ${c[0]}</h3>${svg}<p>${c[1]}</p></div></div>`;
- $('skySay').onclick=()=>speak(`${mo[1]}\nDunkel wird es heute um ${set} Uhr.\nHeute kannst du nach ${c[0]} suchen. ${c[1]}`)}
+ $('skySay').onclick=()=>speak(`${mo[1]}\nDunkel wird es heute um ${set} Uhr.\nHeute kannst du nach ${c[0]} suchen. ${c[1]}`,'de',true)}
 
 /* ---------- Elternbereich: Familie, Haus, KI ---------- */
 function aiState(){const el=$('pAiState');if(el)el.textContent=(hasAI()?'✅ KI verbunden: Geschichten und Antworten werden live erfunden.':'⚪ Keine KI-Verbindung: Die Box nutzt eingebaute Geschichten und Antworten.')+(DICT?' Spracheingabe aktiv.':'')+(TTS?' Vorlesestimme aktiv.':'')}
 function renderLog(){const el=$('pLog');el.innerHTML='';if(!S.qlog.length){el.innerHTML='<p class="hint">Noch keine Fragen.</p>';return}
  S.qlog.forEach(q=>{const d=document.createElement('div');d.className='pl2';d.style.display='block';const t=document.createElement('small');t.textContent=q[0];const a=document.createElement('b');a.textContent=q[1];a.style.display='block';const sm=document.createElement('div');sm.textContent=q[2];sm.style.color='#6b6175';d.append(t,a,sm);el.append(d)})}
 function fillParents2(){$('pKid').value=S.kidName||'';$('pPron').value=S.kidPron||'';$('pLat').value=S.lat;$('pLon').value=S.lon;$('pAlarm').value=S.alarm||'';$('pCal').value=S.cal??defCal();$('pHunt').value=S.hunt??DEF_HUNT;
- $('pLen').value=S.ai.len;$('pTone').value=S.ai.tone;$('pTabu').value=S.ai.tabu||'';$('pVoice').value=S.ai.voice||'rounded';aiState();
+ $('pLen').value=S.ai.len;$('pTone').value=S.ai.tone;$('pTabu').value=S.ai.tabu||'';$('pVoice').value=S.ai.voice||'rounded';$('pSpeech').value=S.speech||'wenig';$('pMulti').checked=S.multiVoice!==false;
+ try{const sel=$('pSysVoice');sel.length=1;speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang)).forEach(v=>{const o=document.createElement('option');o.value=v.name;o.textContent=v.name;sel.append(o)});sel.value=S.sysVoice||''}catch(e){}aiState();
  $('pProg').innerHTML=ISL.map(i=>`<div class="pl2"><span>${i[2]} ${i[1]}</span><span>${S.prog[i[0]]||0} richtig · Stufe ${lvl(i[0])}</span></div>`).join('');renderLog()}
 function readParents2(){S.kidName=$('pKid').value.trim().slice(0,30);S.kidPron=$('pPron').value;const la=parseFloat(String($('pLat').value).replace(',','.')),lo=parseFloat(String($('pLon').value).replace(',','.'));if(isFinite(la))S.lat=la;if(isFinite(lo))S.lon=lo;
  S.alarm=$('pAlarm').value;const np=$('pPin').value.trim();if(/^\d{4}$/.test(np)){S.pin=np;if(BOX)fetch('api/pin',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:np})}).catch(()=>{})}$('pPin').value='';const c=$('pCal').value.trim();S.cal=c===defCal().trim()?null:c;const h=$('pHunt').value.trim();S.hunt=h===DEF_HUNT?null:h;
- S.ai.len=$('pLen').value;S.ai.tone=$('pTone').value;S.ai.tabu=$('pTabu').value.trim();S.ai.voice=$('pVoice').value}
+ S.ai.len=$('pLen').value;S.ai.tone=$('pTone').value;S.ai.tabu=$('pTabu').value.trim();S.ai.voice=$('pVoice').value;S.speech=$('pSpeech').value;S.multiVoice=$('pMulti').checked;S.sysVoice=$('pSysVoice').value}
 $('pAnnGo').onclick=()=>announce($('pAnn').value.trim()||'Essen ist fertig!');$('pBell').onclick=bell;$('pAlarmT').onclick=alarmFire;
 $('pPetReset').onclick=()=>{S.pet.name='';S.pet.wear=[];save();$('pPetReset').textContent='Zurückgesetzt ✓';renderHome()};
+$('pVoiceT').onclick=()=>{const keep=[S.ai.voice,S.sysVoice];S.ai.voice=$('pVoice').value;S.sysVoice=$('pSysVoice').value;speak('Hallo! So klinge ich, wenn ich dir eine Geschichte vorlese.','de',true);[S.ai.voice,S.sysVoice]=keep};
 $('pLogClr').onclick=()=>{S.qlog=[];save();renderLog()};
 $('pFamF').onchange=e=>{const f=e.target.files[0];if(!f)return;const n=($('pFamN').value.trim()||'Oma')+' liest vor';
  if(BOX){fetch('api/family?name='+encodeURIComponent(n),{method:'POST',headers:{'content-type':f.type||'audio/mpeg'},body:f}).then(r=>{$('pFamS').textContent=r.ok?'„'+n+'“ wurde hinzugefügt.':'Hochladen hat nicht geklappt.';boxRecs()});e.target.value='';return}FAM.push({t:n,url:URL.createObjectURL(f)});$('pFamS').textContent='„'+n+'“ wurde hinzugefügt.';renderLib();e.target.value=''};
@@ -1153,12 +1163,12 @@ async function aiText(prompt,onText){
  throw new Error('keine KI')}
 function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw new Error('kein JSON');return JSON.parse(t.slice(a,b+1))}
 const VMAP={erzaehler:'rounded',held:'airy',freund:'glassy',andere:'buttery',wesen:'glassy'};
-const PMAP={erzaehler:[1,1],held:[1.25,1.05],freund:[1.6,1.1],andere:[.8,.95],wesen:[1.6,1.1]};
+const PMAP={erzaehler:[1,.9],held:[1.05,.92],freund:[1.12,.92],andere:[.97,.9],wesen:[1.1,.92]};
 let boxAudio=null;
-function sayAwait(text,role='erzaehler'){return new Promise((res,rej)=>{
- if(TTS){TTS.speak(String(text).slice(0,1900),{voice:VMAP[role]||'rounded',language:'de',rate:role==='freund'?1.08:.97}).then(res,rej);return}
- if(BOX&&BOX.tts){try{if(boxAudio)boxAudio.pause();boxAudio=new Audio('api/tts?voice='+encodeURIComponent(role)+'&text='+encodeURIComponent(text));boxAudio.volume=S.vol/10;boxAudio.onended=()=>res();boxAudio.onerror=()=>res();boxAudio.onpause=()=>{if(!boxAudio.ended)rej({code:'viewer_stopped'})};boxAudio.play().catch(()=>res())}catch(e){res()}return}
- try{const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';const pm=PMAP[role]||[1,1];u.pitch=pm[0];u.rate=pm[1];u.volume=S.vol/10;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
+function sayAwait(text,role='erzaehler'){return new Promise((res,rej)=>{if((S.speech||'wenig')==='aus'){setTimeout(res,Math.min(6000,String(text).length*60));return}
+ if(TTS){TTS.speak(String(text).slice(0,1900),{voice:role==='erzaehler'?(S.ai.voice||'rounded'):(S.multiVoice===false?(S.ai.voice||'rounded'):VMAP[role]||'rounded'),language:'de',rate:.9}).then(res,rej);return}
+ if(BOX&&BOX.tts){try{if(boxAudio)boxAudio.pause();boxAudio=new Audio('api/tts?voice='+encodeURIComponent(S.multiVoice===false&&role!=='en'?'erzaehler':role)+'&text='+encodeURIComponent(text));boxAudio.volume=S.vol/10;boxAudio.onended=()=>res();boxAudio.onerror=()=>res();boxAudio.onpause=()=>{if(!boxAudio.ended)rej({code:'viewer_stopped'})};boxAudio.play().catch(()=>res())}catch(e){res()}return}
+ try{const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';const pv=pickVoice('de');if(pv)u.voice=pv;const pm=S.multiVoice===false?[1,.9]:(PMAP[role]||[1,.9]);u.pitch=pm[0];u.rate=pm[1];u.volume=S.vol/10;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
 function stopSpeech(){try{TTS&&TTS.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(boxAudio){boxAudio.pause();boxAudio=null}}
 
 /* ---------- Box-Wesen ---------- */
@@ -1197,7 +1207,7 @@ let toastT;
 function petCheer(n){if(!on('pet')||!S.pet.name)return;const t=$('petToast'),before=STAGE_AT.findIndex(x=>S.pet.earned-n<x),now=stage();
  t.innerHTML=petSvg({mood:'froh'})+`<span>${now>before?'Ich bin gewachsen!':pick(['Juhu!','Super!','Ein Stern!','Toll gemacht!'])}</span>`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);
  if(now>before){fanfare();setTimeout(()=>speak(S.pet.name+' ist gewachsen!'),600)}}
-function petGreet(){if(!on('pet')||!S.pet.name)return;const p=part(),k=today+p;if(!['morgen','abend'].includes(p)||S.pet.greet===k)return;S.pet.greet=k;save();setTimeout(()=>sayAwait(petLine(),'wesen').catch(()=>{}),800)}
+function petGreet(){if(!on('pet')||!S.pet.name)return;const p=part(),k=today+p;if(!['morgen','abend'].includes(p)||S.pet.greet===k)return;S.pet.greet=k;save();if(S.speech==='an')setTimeout(()=>sayAwait(petLine(),'wesen').catch(()=>{}),800)}
 
 /* ---------- Hörspiel-Serie ---------- */
 S.series=Object.assign({world:'',eps:[]},S.series||{});S.drawings=S.drawings||[];
@@ -1347,8 +1357,8 @@ function wAdv(){loadWeather();const pool=advPool();if(!advCur||!pool.includes(ad
  $('vW').innerHTML=headW('Abenteuer',hasAI()?'<button class="pill" id="advAi">✨ Auftrag von der KI</button>':'')+`<div class="move"><b id="advE"></b><p class="prompt" id="advT"></p><p class="note" id="advN" style="text-align:center"></p>
   <div class="ctl"><button class="pill" id="advNew">🔄 Anderer Auftrag</button><button class="pill" id="advSay">🔊</button><button class="pill" id="advOk" style="background:var(--mint);color:#06301e">✅ Geschafft!</button></div>
   <div id="advDone" hidden><p class="prompt">Toll! Erzähl mir, wie es war!</p><div class="ctl"><button class="recb" id="advMic" aria-label="Erzählen" style="width:110px;height:110px;margin:0"></button><button class="pill" id="advSkip">Ohne Erzählen fertig</button></div></div></div>`;
- const showA=()=>{$('advE').textContent=advCur[0];$('advT').textContent=advCur[1];$('advN').textContent=advCur[4]?'Frag vorher Mama oder Papa, ob du rausgehen darfst.':'';speak(advCur[1])};showA();
- $('advNew').onclick=()=>{const p=advPool().filter(a=>a!==advCur);advCur=pick(p.length?p:ADV);showA()};$('advSay').onclick=()=>speak(advCur[1]);
+ const showA=()=>{$('advE').textContent=advCur[0];$('advT').textContent=advCur[1];$('advN').textContent=advCur[4]?'Frag vorher Mama oder Papa, ob du rausgehen darfst.':'';speak(advCur[1],'de',true)};showA();
+ $('advNew').onclick=()=>{const p=advPool().filter(a=>a!==advCur);advCur=pick(p.length?p:ADV);showA()};$('advSay').onclick=()=>speak(advCur[1],'de',true);
  if($('advAi'))$('advAi').onclick=async()=>{$('advT').textContent='Die Box überlegt sich ein Abenteuer …';
   try{const t=await aiText(`Denk dir einen kleinen, sicheren Auftrag für ein sechsjähriges Kind aus. Jahreszeit: ${({w:'Winter',f:'Frühling',s:'Sommer',h:'Herbst'})[season()]}, Wetter: ${WX.snow?'Schnee':WX.rain?'Regen':'trocken'}, ${WX.t}°. ${part()==='abend'||part()==='nacht'?'Es ist Abend, also etwas für drinnen.':'Gern draußen im Garten, aber ohne Gefahr.'} Antworte NUR mit JSON: {"emoji":"…","auftrag":"ein kurzer Satz","draussen":true}`);
    const j=parseJSON(t);advCur=[String(j.emoji||'⭐').slice(0,4),String(j.auftrag||'Mach etwas Schönes!').slice(0,140),'*','*',j.draussen?1:0];showA()}catch(e){showA()}};
@@ -1386,13 +1396,13 @@ async function wRead(){if(!readItem)await nextRead();const canListen=!!DICT||!!(
  <div class="ctl">${canListen?'<button class="mic" id="rdMic" aria-label="Vorlesen" style="width:100px;height:100px;font-size:44px;margin:0">🎤</button>':''}<button class="pill" id="rdHelp">🔊 Hilf mir</button><button class="pill" id="rdDone" style="background:var(--mint);color:#06301e">✅ Ich hab's gelesen</button><button class="pill" id="rdSkip">⏭️ Anderes</button></div>
  <p class="prompt" id="rdMsg" style="font-size:22px"></p><div class="bar2"><i style="width:${S.read.ok/8*100}%"></i></div>`;
  $('rdTxt').innerHTML=syl(readItem);$('rdMsg').textContent=canListen?'Lies laut vor und tipp dabei aufs Mikrofon!':'Lies laut vor!';
- $('rdTxt').onclick=e=>{const s=e.target.closest('[data-sy]');if(s)speak(s.dataset.sy.toLowerCase())};
- $('rdHelp').onclick=()=>speak(readItem.split(' ').map(w=>w.split('-').join(' - ')).join(' ... ').toLowerCase());
+ $('rdTxt').onclick=e=>{const s=e.target.closest('[data-sy]');if(s)speak(s.dataset.sy.toLowerCase(),'de',true)};
+ $('rdHelp').onclick=()=>speak(readItem.split(' ').map(w=>w.split('-').join(' - ')).join(' ... ').toLowerCase(),'de',true);
  $('rdSkip').onclick=async()=>{readItem='';await nextRead();wRead()};
  $('rdDone').onclick=()=>readOk(true);
  if($('rdMic'))$('rdMic').onclick=readListen}
 function readCheck(heard){const s=similar(heard,readItem);
- if(s>=.72)readOk(false);else{$('rdMsg').textContent=`Fast! Ich habe „${heard}“ gehört. Hör mal:`;speak(readItem.replace(/-/g,'').toLowerCase())}}
+ if(s>=.72)readOk(false);else{$('rdMsg').textContent=`Fast! Ich habe „${heard}“ gehört. Hör mal:`;speak(readItem.replace(/-/g,'').toLowerCase(),'de',true)}}
 async function readOk(self){S.read.ok++;S.read.total++;$('rdMsg').textContent=pick(['Super gelesen!','Toll!','Klasse, weiter so!','Wow, richtig gut!']);
  [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle'),i*90));speak(pick(['Super gelesen!','Toll!','Klasse!']));
  if(S.read.ok%4===0)addStar();
@@ -1428,7 +1438,7 @@ const DUOQ=()=>{const r=Math.random();
 function duoQuiz(){duo.mode='quiz';duo.round=0;duo.scores={[S.kidName||'Ich']:0};Object.keys(duo.players).forEach(p=>duo.scores[p]=0);duoSend({act:'mode',mode:'quiz'});setTimeout(duoNext,800)}
 function duoNext(){if(duo.mode!=='quiz')return;if(duo.round>=7){const best=Object.entries(duo.scores).sort((a,b)=>b[1]-a[1]);const txt=best[0][1]===(best[1]||[0,-1])[1]?'Unentschieden!':best[0][0]+' gewinnt!';
   duoSend({act:'end',text:txt,scores:duo.scores});fanfare();addStar();win(txt,Object.entries(duo.scores).map(([n,s])=>n+': '+s).join(' · '),duoQuiz,'Nochmal');return}
- duo.round++;const q=DUOQ();q.id=Date.now()+'';q.done=false;duo.q=q;duoSend({act:'q',id:q.id,text:q.text,opts:q.opts});speak(q.text.replace(/[^\p{L}\p{N}?„“ ]/gu,''));
+ duo.round++;const q=DUOQ();q.id=Date.now()+'';q.done=false;duo.q=q;duoSend({act:'q',id:q.id,text:q.text,opts:q.opts});speak(q.text.replace(/[^\p{L}\p{N}?„“ ]/gu,''),'de',true);
  $('vW').innerHTML=headW('Quiz-Duell',`<span class="score">Frage ${duo.round}/7</span>`)+`<div class="score2" id="duoS"></div><p class="prompt">${esc(q.text)}</p><div class="opts" id="duoO">${q.opts.map((o,i)=>`<button class="op" data-i="${i}"><b class="${/^\d+$/.test(o)?'num':'emo'}">${esc(o)}</b></button>`).join('')}</div>`;duoScore();
  $('duoO').onclick=e=>{const b=e.target.closest('.op');if(b)duoAnswer(S.kidName||'Ich',+b.dataset.i,b)}}
 function duoScore(){const el=$('duoS');if(el)el.textContent=Object.entries(duo.scores).map(([n,s])=>`${n}: ${s}`).join('   ·   ')}

@@ -112,6 +112,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label for="aiLen">Länge</label><select id="aiLen"><option value="kurz">Kurz</option><option value="mittel">Mittel</option><option value="lang">Lang</option></select>
     <label for="aiTone">Stimmung</label><select id="aiTone"><option value="ruhig">Ruhig, zum Einschlafen</option><option value="lustig">Lustig</option><option value="spannend">Spannend, aber nie gruselig</option></select>
     <label for="aiTabu">Themen, die nie vorkommen sollen</label><input id="aiTabu">
+    <label for="speech">Die Box spricht</label><select id="speech"><option value="wenig">Nur bei Aufgaben, 🔊, Geschichten und Antworten</option><option value="an">Oft (auch Namen, Lob, Begrüßung)</option><option value="aus">Gar nicht</option></select>
+    <label class="sw"><span>Verschiedene Stimmen in der Hörspiel-Serie</span><input type="checkbox" id="multi"></label>
     <button class="b" id="saveKi" style="margin-top:10px">Speichern</button></div>
   <div class="card"><h2>Fragen an die Box</h2><div id="qlog"></div></div>
 </section>
@@ -192,7 +194,7 @@ async function loadState(quiet){S=await api('api/state');
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
  $('tap2').checked=!!S.tap2;$('weekAuto').checked=S.weekAuto!==false;
- $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';
+ $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';$('speech').value=S.speech||'wenig';$('multi').checked=S.multiVoice!==false;
  renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||''}
 async function saveState(patch){await api('api/state',{method:'PUT',body:JSON.stringify({state:patch,from:'eltern'})});Object.assign(S,patch);msg('Gespeichert')}
 $('vol').oninput=()=>$('volO').textContent=$('vol').value;$('max').oninput=()=>$('maxO').textContent=$('max').value;
@@ -220,7 +222,7 @@ async function loadRecs(){for(const [route,box] of [['api/family','famL'],['api/
 $('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null,hunt:$('hunt').value.trim()||null}).catch(e=>msg(e.message));
 
 /* ---------- KI ---------- */
-$('saveKi').onclick=()=>saveState({ai:{...(S.ai||{}),len:$('aiLen').value,tone:$('aiTone').value,tabu:$('aiTabu').value.trim()}}).catch(e=>msg(e.message));
+$('saveKi').onclick=()=>saveState({speech:$('speech').value,multiVoice:$('multi').checked,ai:{...(S.ai||{}),len:$('aiLen').value,tone:$('aiTone').value,tabu:$('aiTabu').value.trim()}}).catch(e=>msg(e.message));
 function renderLog(){const b=$('qlog');b.innerHTML='';const q=S.qlog||[];if(!q.length){b.append(el('p',{className:'note',textContent:'Noch keine Fragen.'}));return}
  q.forEach(x=>b.append(el('div',{className:'item'},el('div',{className:'t'},el('small',{textContent:x[0]}),el('b',{textContent:x[1]}),el('div',{textContent:x[2]})))))}
 
