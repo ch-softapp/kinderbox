@@ -77,7 +77,11 @@ if [ ! -f /etc/kinderbox/config.json ]; then
   sed "s/__SHARE_TOKEN__/$SHARE/" "$APP/deploy/config.example.json" > /etc/kinderbox/config.json
   chmod 640 /etc/kinderbox/config.json; chown root:kinderbox /etc/kinderbox/config.json
 fi
-[ -f /etc/asound.conf ] || install -m 644 "$APP/deploy/asound.conf" /etc/asound.conf
+# Ton und Mikrofon (eine eigene asound.conf ohne unseren Kopf bleibt unangetastet)
+if [ ! -f /etc/asound.conf ] || grep -q "^# Kinderbox\|Software-Lautstärke \"Master\"" /etc/asound.conf; then install -m 644 "$APP/deploy/asound.conf" /etc/asound.conf; fi
+install -m 755 "$APP/deploy/kinderbox-mic.sh" /usr/local/sbin/kinderbox-mic
+install -m 644 "$APP/deploy/99-kinderbox-mic.rules" /etc/udev/rules.d/99-kinderbox-mic.rules
+/usr/local/sbin/kinderbox-mic || true
 
 log "Dienste"
 install -m 644 "$APP"/deploy/systemd/*.service /etc/systemd/system/

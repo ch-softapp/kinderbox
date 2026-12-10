@@ -337,6 +337,7 @@ export function createApp(cfg, deps = {}) {
       const out = { ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, shareToken: cfg.shareToken ? true : false, spotify: null, ytdlp: null };
       try { const s = await spotify.poll(); out.spotify = { ok: true, user: s?.username || '', device: s?.device_name || '' }; } catch { out.spotify = { ok: false }; }
       try { out.ytdlp = (await run(cfg.ytdlp.bin, ['--version'], { timeout: 10000 })).trim(); } catch { out.ytdlp = ''; }
+      try { const mc = fs.readFileSync('/etc/alsa/kinderbox-mic.conf', 'utf8'); out.mic = (mc.match(/CARD=([^,"]+)/) || [])[1] || ''; } catch { out.mic = null; }
       return send(res, 200, out);
     }
     if (m === 'POST' && p === '/api/system/update-ytdlp') { need(req, authed(req)); const o = await run(cfg.ytdlp.bin, ['-U'], { timeout: 180000 }).catch(e => e.message); return send(res, 200, { output: String(o).slice(-800) }); }

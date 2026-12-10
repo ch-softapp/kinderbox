@@ -11,6 +11,7 @@ TTYPath=/dev/tty1
 StandardInput=tty
 StandardOutput=journal
 ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do curl -fs http://localhost/api/info >/dev/null && exit 0; sleep 1; done'
+ExecStartPre=+-/usr/local/sbin/kinderbox-mic
 ExecStart=/usr/bin/cage -s -- /usr/bin/chromium --kiosk --noerrdialogs --disable-infobars --no-first-run --ozone-platform=wayland --autoplay-policy=no-user-gesture-required --use-fake-ui-for-media-stream --check-for-update-interval=31536000 --disable-features=Translate,TouchpadOverscrollHistoryNavigation --overscroll-history-navigation=0 --disable-pinch http://localhost/
 Restart=always
 RestartSec=3

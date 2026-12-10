@@ -1,0 +1,2 @@
+# Mikrofon automatisch erkennen, wenn eine Soundkarte dazukommt oder wegfällt
+SUBSYSTEM=="sound", KERNEL=="controlC*", ACTION=="add|remove", RUN+="/usr/local/sbin/kinderbox-mic"
