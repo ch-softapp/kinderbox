@@ -66,7 +66,8 @@ sudo ./deploy/install.sh                 # mit --amp=max98357a für den I2S-Vers
 1. Am Handy im selben WLAN **http://kinderbox.local/eltern** öffnen. Start-PIN: **0000** – unter *Einstellungen* sofort ändern. Dieselbe PIN öffnet das Schloss am Display.
 2. **Spotify:** In der Spotify-App einmal das Gerät **„Kinderbox“** als Lautsprecher auswählen. Danach merkt sich die Box die Anmeldung.
 3. **Hörspiele anlegen:** Auf der Eltern-Seite Spotify- oder YouTube-Links einfügen, auf YouTube suchen oder MP3s hochladen. Eine YouTube-Playlist wird als einzelne Folgen angelegt.
-4. **Vom iPhone teilen:** Auf der Eltern-Seite unter *Hörspiele → Vom iPhone teilen* steht, wie der Kurzbefehl „Kinderbox“ angelegt wird. Danach reicht in Spotify oder YouTube *Teilen → Kinderbox*.
+4. **Offline speichern:** Unter *Hörspiele → Offline speichern* lädt die Box YouTube-Hörspiele auf die SD-Karte, einzeln (📥) oder alle auf einmal. Auf Wunsch passiert das bei jedem neuen YouTube-Hörspiel automatisch. Offline gespeicherte Folgen laufen ohne Internet. Spotify geht nur online.
+5. **Vom iPhone teilen:** Auf der Eltern-Seite unter *Hörspiele → Vom iPhone teilen* steht, wie der Kurzbefehl „Kinderbox“ angelegt wird. Danach reicht in Spotify oder YouTube *Teilen → Kinderbox*.
 5. **Lautstärke begrenzen**, Spielzeit, Wecker, Aufsteh-Ampel und alle Funktionen: Eltern-Seite → *Einstellungen* und *Funktionen*.
 
 ## Konfiguration (`/etc/kinderbox/config.json`)

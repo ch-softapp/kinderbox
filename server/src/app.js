@@ -26,6 +26,7 @@ export function createApp(cfg, deps = {}) {
   if (!Array.isArray(recStore.data.drawings)) recStore.data.drawings = [];
   if (!stateStore.data.pin) stateStore.data.pin = '0000';
   const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch });
+  library.onChange = () => broadcast({ type: 'library' });
   const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
   const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });
   const player = new Player({ library, store: libStore, mpv, spotify });
@@ -207,7 +208,15 @@ export function createApp(cfg, deps = {}) {
       const it = library.addFile({ title: title || 'Hörspiel', file: path.join(dataDir, 'media', 'files', file) }); broadcast({ type: 'library' });
       return send(res, 200, { id: it.id });
     }
+    if (p === '/api/offline' && m === 'GET') { need(req, authed(req)); return send(res, 200, library.offlineStats()); }
+    if (p === '/api/offline' && m === 'PUT') { need(req, authed(req)); const b = await readJson(req, 1e3); if (b.auto !== undefined) library.autoOffline = b.auto; return send(res, 200, library.offlineStats()); }
+    if (p === '/api/offline/all' && m === 'POST') { need(req, authed(req)); const n = library.queueAllOffline(); return send(res, 200, { queued: n, ...library.offlineStats() }); }
     let mm;
+    if ((mm = p.match(/^\/api\/library\/([a-f0-9]{10})\/offline$/))) {
+      need(req, authed(req));
+      if (m === 'POST') { library.queueOffline(mm[1]); return send(res, 200, { ok: true }); }
+      if (m === 'DELETE') { library.dropOffline(mm[1]); return send(res, 200, { ok: true }); }
+    }
     if ((mm = p.match(/^\/api\/library\/([a-f0-9]{10})(\/move)?$/))) {
       need(req, authed(req));
       if (m === 'DELETE') { if (player.cur?.id === mm[1]) { await player.pause().catch(() => {}); player.cur = null; } library.remove(mm[1]); broadcast({ type: 'library' }); return send(res, 200, { ok: true }); }

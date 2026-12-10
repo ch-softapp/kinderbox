@@ -58,7 +58,7 @@ export class MpvEngine extends EventEmitter {
     });
   }
   async play(item, chapter = 0, pos = 0) {
-    const urls = item.kind === 'file' ? item.files : [item.url];
+    const urls = item.kind === 'file' ? item.files : [item.localFile || item.url];
     let start = pos, idx = 0;
     if (item.kind === 'file') idx = Math.max(0, Math.min(chapter, urls.length - 1));
     else if (item.chapterStarts && item.chapterStarts[chapter] != null) start = item.chapterStarts[chapter] + pos;
@@ -138,7 +138,8 @@ export class Player extends EventEmitter {
     const saved = this.store.data.pos[id] || { chapter: 0, pos: 0 };
     const ch = chapter ?? saved.chapter, p = pos ?? (chapter == null ? saved.pos : 0);
     this.cur = item; this.playing = true;
-    await this.engine().play(item, ch, p);
+    const local = this.library.offlineFile ? this.library.offlineFile(item) : null;
+    await this.engine().play(local ? { ...item, localFile: local } : item, ch, p);
     this.emitStatus({ chapter: ch, pos: p, playing: true });
   }
   async pause() { if (!this.cur) return; await this.engine().pause(); this.playing = false; this.remember(); this.emitStatus(); }

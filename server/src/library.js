@@ -31,14 +31,70 @@ export class Library {
     this.dir = dataDir;
     this.ytdlp = ytdlp;
     this.fetch = fetchImpl;
-    for (const d of ['covers', 'media']) fs.mkdirSync(path.join(dataDir, d), { recursive: true });
+    for (const d of ['covers', 'media', 'offline']) fs.mkdirSync(path.join(dataDir, d), { recursive: true });
+    this.offDir = path.join(dataDir, 'offline');
+    this.queue = []; this.busy = false; this.onChange = () => {};
+    // Downloads, die beim Ausschalten unterbrochen wurden, neu anstoßen
+    for (const it of this.store.data.items || []) if (it.offline && it.offline.state === 'lädt') { it.offline.state = 'wartet'; this.queue.push(it.id); }
+    setTimeout(() => this.next(), 2000).unref?.();
     if (!Array.isArray(this.store.data.items)) this.store.data.items = [];
   }
   get items() { return this.store.data.items; }
   publicList() {
-    return this.items.map(({ id, title, kind, cover, icon, colors, chapters, source }) => ({ id, t: title, src: kind === 'spotify' ? 'Spotify' : kind === 'youtube' ? 'YouTube' : 'Datei', img: cover ? `media/covers/${cover}` : '', ico: icon || '🎧', c: colors, ch: chapters?.length ? chapters : [0], source }));
+    return this.items.map(({ id, title, kind, cover, icon, colors, chapters, source, offline }) => ({ id, t: title, src: kind === 'spotify' ? 'Spotify' : kind === 'youtube' ? 'YouTube' : 'Datei', img: cover ? `media/covers/${cover}` : '', ico: icon || '🎧', c: colors, ch: chapters?.length ? chapters : [0], source,
+      off: kind === 'file' ? 'ok' : kind === 'youtube' ? (this.offlineFile(this.get(id)) ? 'ok' : offline ? offline.state : '') : '', offMB: offline && offline.size ? Math.round(offline.size / 1048576) : 0, offErr: offline && offline.state === 'fehler' ? offline.err : '' }));
   }
   get(id) { return this.items.find(i => i.id === id); }
+
+  // ---------- Offline speichern (YouTube) ----------
+  get autoOffline() { return !!this.store.data.autoOffline; }
+  set autoOffline(v) { this.store.data.autoOffline = !!v; this.store.save(); }
+  /** Pfad der heruntergeladenen Datei, wenn vorhanden. */
+  offlineFile(it) {
+    if (!it || it.kind !== 'youtube' || !it.offline || it.offline.state !== 'ok' || !it.offline.file) return null;
+    const f = path.join(this.offDir, path.basename(it.offline.file));
+    return fs.existsSync(f) ? f : null;
+  }
+  offlineStats() {
+    let used = 0, count = 0;
+    for (const f of fs.readdirSync(this.offDir)) { try { used += fs.statSync(path.join(this.offDir, f)).size; count++; } catch {} }
+    let free = null; try { const st = fs.statfsSync(this.offDir); free = st.bavail * st.bsize; } catch {}
+    const waiting = this.items.filter(i => i.offline && ['wartet', 'lädt'].includes(i.offline.state)).length;
+    return { auto: this.autoOffline, usedMB: Math.round(used / 1048576), count, freeMB: free == null ? null : Math.round(free / 1048576), waiting };
+  }
+  queueOffline(id) {
+    const it = this.get(id);
+    if (!it || it.kind !== 'youtube') throw Object.assign(new Error('Nur YouTube-Hörspiele können offline gespeichert werden.'), { status: 400 });
+    if (this.offlineFile(it) || (it.offline && ['wartet', 'lädt'].includes(it.offline.state))) return it;
+    it.offline = { state: 'wartet' }; this.store.save();
+    if (!this.queue.includes(id)) this.queue.push(id);
+    this.onChange(); this.next(); return it;
+  }
+  queueAllOffline() { let n = 0; for (const it of this.items) if (it.kind === 'youtube' && !this.offlineFile(it) && !(it.offline && ['wartet', 'lädt'].includes(it.offline.state))) { this.queueOffline(it.id); n++; } return n; }
+  dropOffline(id) {
+    const it = this.get(id); if (!it || !it.offline) return false;
+    this.queue = this.queue.filter(x => x !== id);
+    if (it.offline.file) fs.rm(path.join(this.offDir, path.basename(it.offline.file)), () => {});
+    delete it.offline; this.store.save(); this.onChange(); return true;
+  }
+  async next() {
+    if (this.busy) return; const id = this.queue.shift(); if (!id) return;
+    const it = this.get(id); if (!it || !it.offline || it.offline.state !== 'wartet') return this.next();
+    this.busy = true; it.offline.state = 'lädt'; this.store.save(); this.onChange();
+    try {
+      const stats = this.offlineStats();
+      if (stats.freeMB != null && stats.freeMB < 500) throw new Error('Die SD-Karte ist fast voll (unter 500 MB frei).');
+      for (const f of fs.readdirSync(this.offDir)) if (f.startsWith(it.ytid + '.')) fs.rmSync(path.join(this.offDir, f), { force: true });
+      await run(this.ytdlp, ['-f', 'bestaudio[ext=m4a]/bestaudio/best', '--no-playlist', '--no-progress', '--no-warnings', '-o', path.join(this.offDir, `${it.ytid}.%(ext)s`), it.url], { timeout: 45 * 60000 });
+      const file = fs.readdirSync(this.offDir).find(f => f.startsWith(it.ytid + '.') && !/\.(part|ytdl|tmp)$/.test(f));
+      if (!file) throw new Error('Download ohne Datei beendet.');
+      if (this.get(id) !== it || !it.offline) { fs.rmSync(path.join(this.offDir, file), { force: true }); }
+      else it.offline = { state: 'ok', file, size: fs.statSync(path.join(this.offDir, file)).size, at: Date.now() };
+    } catch (e) {
+      if (it.offline) it.offline = { state: 'fehler', err: String(e.message || e).replace(/^.*?ERROR:\s*/s, '').slice(0, 200) };
+    }
+    this.store.save(); this.busy = false; this.onChange(); this.next();
+  }
   newId() { return crypto.randomBytes(5).toString('hex'); }
   colors() { return COLORS[this.items.length % COLORS.length]; }
 
@@ -111,6 +167,7 @@ export class Library {
     const item = { id, kind: 'youtube', ytid, url: `https://www.youtube.com/watch?v=${ytid}`, title: String(title || 'YouTube-Hörspiel').slice(0, 120), icon: '🎧', colors: this.colors(), chapters: ch, chapterStarts: Array.isArray(chapters) && chapters.length > 1 ? chapters.map(x => x.start_time) : [0], added: Date.now() };
     item.cover = await this.saveCover(id, thumb);
     this.items.push(item); this.store.save();
+    if (this.autoOffline) this.queueOffline(id);
     return item;
   }
 
@@ -147,6 +204,8 @@ export class Library {
     const [it] = this.items.splice(i, 1);
     if (it.cover) fs.rm(path.join(this.dir, 'covers', it.cover), () => {});
     if (it.kind === 'file') for (const f of it.files) fs.rm(path.join(this.dir, 'media', path.basename(f)), () => {});
+    if (it.offline && it.offline.file) fs.rm(path.join(this.offDir, path.basename(it.offline.file)), () => {});
+    this.queue = this.queue.filter(x => x !== id);
     this.store.save(); return true;
   }
 }

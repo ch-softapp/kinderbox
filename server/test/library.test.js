@@ -74,3 +74,28 @@ test('YouTube-Suche', async () => {
   const r = await l.search('bibi');
   assert.equal(r[0].url, 'https://www.youtube.com/watch?v=abcdefghijk');
 });
+
+test('YouTube offline speichern: Warteschlange, Datei, Abspielen lokal, Löschen', async () => {
+  const dir = tmpDir();
+  const l = lib(dir, fakeFetch({ 'https://i.ytimg.com/': () => ({ body: 'IMG', type: 'image/jpeg' }) }));
+  const [it] = await l.add('https://youtu.be/dQw4w9WgXcQ');
+  assert.equal(l.publicList()[0].off, '');
+  let changes = 0; l.onChange = () => changes++;
+  l.queueOffline(it.id);
+  for (let i = 0; i < 100 && !l.offlineFile(it); i++) await new Promise(r => setTimeout(r, 50));
+  const f = l.offlineFile(it);
+  assert.ok(f && f.endsWith('dQw4w9WgXcQ.m4a') && fs.existsSync(f), 'Datei liegt im Offline-Ordner');
+  assert.equal(l.publicList()[0].off, 'ok'); assert.ok(changes >= 2);
+  assert.equal(l.offlineStats().count, 1);
+  assert.equal(l.queueAllOffline(), 0, 'nichts doppelt');
+  l.dropOffline(it.id); await new Promise(r => setTimeout(r, 50));
+  assert.equal(fs.existsSync(f), false); assert.equal(l.publicList()[0].off, '');
+  // Automatisch: neue Hörspiele werden gleich gespeichert
+  l.autoOffline = true; l.remove(it.id);
+  const [it2] = await l.add('https://youtu.be/dQw4w9WgXcQ');
+  for (let i = 0; i < 100 && !l.offlineFile(it2); i++) await new Promise(r => setTimeout(r, 50));
+  assert.ok(l.offlineFile(it2));
+  l.remove(it2.id); await new Promise(r => setTimeout(r, 50));
+  assert.equal(fs.readdirSync(path.join(dir, 'offline')).length, 0, 'Löschen räumt die Offline-Datei mit weg');
+  assert.throws(() => l.addFile({ file: 'x.mp3' }) && l.queueOffline(l.items[0].id), /Nur YouTube/);
+});

@@ -75,6 +75,12 @@ test('Bibliothek: anlegen, abspielen, Position merken, löschen', async t => {
   await s.req('/api/player', { method: 'POST', json: { cmd: 'play', id: it.id } });
   assert.deepEqual(s.mpv.log.at(-1), ['play', it.id, 1, 123], 'macht dort weiter');
   assert.equal((await s.req('/api/player', { method: 'POST', json: { cmd: 'play', id: 'ffffffffff' } })).status, 404);
+  assert.equal(s.mpv.item.localFile, undefined, 'ohne Offline-Kopie wird gestreamt');
+  assert.equal((await s.req(`/api/library/${it.id}/offline`, { method: 'POST' })).status, 200);
+  for (let i = 0; i < 100 && (await s.req('/api/library')).body.items[0].off !== 'ok'; i++) await new Promise(r => setTimeout(r, 50));
+  const st = await s.req('/api/offline'); assert.equal(st.body.count, 1);
+  await s.req('/api/player', { method: 'POST', json: { cmd: 'play', id: it.id } });
+  assert.match(s.mpv.item.localFile, /offline\/dQw4w9WgXcQ\.m4a$/, 'mit Offline-Kopie spielt die Box die Datei');
   assert.equal((await s.req('/api/library/' + it.id, { method: 'DELETE' })).status, 200);
   assert.equal((await s.req('/api/library')).body.items.length, 0);
 });

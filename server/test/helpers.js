@@ -15,6 +15,7 @@ if (a.includes('--version')) { console.log('2026.12.01'); process.exit(0); }
 if (url.startsWith('ytsearch')) { console.log(JSON.stringify({ entries: [{ id: 'abcdefghijk', title: 'Suche Treffer', duration: 1500, channel: 'Kanal' }] })); process.exit(0); }
 if (url.includes('playlist')) { console.log(JSON.stringify({ entries: [{ id: 'aaaaaaaaaaa', title: 'Folge 1', duration: 1200 }, { id: 'bbbbbbbbbbb', title: 'Folge 2', duration: 1300 }] })); process.exit(0); }
 if (url.includes('fail')) { console.error('ERROR: kaputt'); process.exit(1); }
+if (a.includes('-o')) { const o = a[a.indexOf('-o') + 1].replace('%(ext)s', 'm4a'); (await import('node:fs')).writeFileSync(o, 'AUDIO'.repeat(1000)); process.exit(0); }
 console.log(JSON.stringify({ id: 'dQw4w9WgXcQ', title: 'Ein Hörspiel', duration: 1800, thumbnail: 'https://i.ytimg.com/x.jpg', chapters: [{ start_time: 0, end_time: 600 }, { start_time: 600, end_time: 1800 }] }));
 `);
   fs.chmodSync(f, 0o755);

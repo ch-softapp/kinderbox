@@ -68,6 +68,9 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label for="upl">Eigene MP3-Datei hochladen</label>
     <div class="row"><input id="uplT" placeholder="Titel"><input id="upl" type="file" accept="audio/*"></div>
   </div>
+  <div class="card" id="offCard"><h2>📥 Offline speichern</h2><p class="note">YouTube-Hörspiele können auf die Box geladen werden. Dann laufen sie auch ohne Internet, starten schneller und hängen nicht. Spotify-Hörspiele gehen nur mit Internet, das lässt Spotify nicht anders zu.</p>
+   <label class="sw" style="border:0">Neue YouTube-Hörspiele automatisch offline speichern<input type="checkbox" id="offAuto"></label>
+   <div class="row" style="margin-top:6px"><button class="b s" id="offAll">Alle YouTube-Hörspiele jetzt offline speichern</button></div><p class="note" id="offStat"></p></div>
   <div class="card"><h2>Bibliothek</h2><div id="lib"></div>
     <label for="night">Hörspiel für den Gute-Nacht-Knopf</label><select id="night"></select></div>
   <div class="card"><h2>Vom iPhone teilen</h2><div id="share"></div></div>
@@ -168,12 +171,18 @@ async function start(){const info=await api('api/info');if(!info.authed){showLog
  ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
 
 /* ---------- Bibliothek ---------- */
-async function loadLib(){const j=await api('api/library');LIB=j.items;const box=$('lib');box.innerHTML='';
+async function loadOff(){try{const o=await api('api/offline');$('offAuto').checked=o.auto;
+ $('offStat').textContent=`${o.count} Hörspiele offline · ${o.usedMB>1024?(o.usedMB/1024).toFixed(1)+' GB':o.usedMB+' MB'} belegt`+(o.freeMB!=null?` · ${o.freeMB>1024?(o.freeMB/1024).toFixed(1)+' GB':o.freeMB+' MB'} frei auf der SD-Karte`:'')+(o.waiting?` · ${o.waiting} in der Warteschlange`:'')}catch(e){}}
+$('offAuto').onchange=async()=>{await api('api/offline',{method:'PUT',body:JSON.stringify({auto:$('offAuto').checked})});msg($('offAuto').checked?'Neue YouTube-Hörspiele werden automatisch gespeichert':'Automatisch speichern ist aus');loadOff()};
+$('offAll').onclick=async()=>{const j=await post('api/offline/all',{});msg(j.queued?`${j.queued} Hörspiele werden heruntergeladen`:'Alles ist schon offline');loadOff()};
+async function loadLib(){loadOff();const j=await api('api/library');LIB=j.items;const box=$('lib');box.innerHTML='';
  if(!LIB.length)box.append(el('p',{className:'note',textContent:'Noch keine Hörspiele. Füge oben einen Link ein.'}));
  LIB.forEach((it,i)=>{const img=it.img?el('img',{src:it.img,alt:''}):el('div',{className:'ph',textContent:it.ico||'🎧'});
   const t=el('div',{className:'t'},el('span',{className:'tag',textContent:it.src}),it.t);
   const b=(txt,lab,fn)=>{const x=el('button',{textContent:txt,title:lab});x.setAttribute('aria-label',lab);x.onclick=fn;return x};
-  box.append(el('div',{className:'item'},img,t,b('▲','Nach oben',()=>post(`api/library/${it.id}/move`,{dir:-1})),b('▼','Nach unten',()=>post(`api/library/${it.id}/move`,{dir:1})),
+  if(it.src==='YouTube'){const st=el('small');st.textContent=it.off==='ok'?`✅ offline gespeichert${it.offMB?' · '+it.offMB+' MB':''}`:it.off==='lädt'?'📥 wird gerade heruntergeladen …':it.off==='wartet'?'⏳ wartet auf Download':it.off==='fehler'?'⚠️ Download fehlgeschlagen: '+(it.offErr||''):'🌐 nur mit Internet';t.append(st)}
+  const offB=it.src!=='YouTube'?[]:it.off==='ok'||it.off==='fehler'||it.off==='wartet'||it.off==='lädt'?[b(it.off==='fehler'?'↻':'☁︎',it.off==='fehler'?'Nochmal versuchen':'Offline-Kopie löschen',async()=>{if(it.off==='fehler'){await api(`api/library/${it.id}/offline`,{method:'DELETE'});await post(`api/library/${it.id}/offline`,{})}else if(window.confirm('Offline-Kopie löschen? Das Hörspiel bleibt in der Liste und läuft dann wieder über das Internet.')){await api(`api/library/${it.id}/offline`,{method:'DELETE'});msg('Offline-Kopie gelöscht')}})]:[b('📥','Offline speichern',async()=>{await post(`api/library/${it.id}/offline`,{});msg('Wird heruntergeladen')})];
+  box.append(el('div',{className:'item'},img,t,...offB,b('▲','Nach oben',()=>post(`api/library/${it.id}/move`,{dir:-1})),b('▼','Nach unten',()=>post(`api/library/${it.id}/move`,{dir:1})),
    b('✎','Umbenennen',async()=>{const v=window.prompt('Neuer Titel',it.t);if(v)await api(`api/library/${it.id}`,{method:'PATCH',body:JSON.stringify({title:v})})}),
    b('🗑','Löschen',async()=>{if(window.confirm(`„${it.t}“ löschen?`)){await api(`api/library/${it.id}`,{method:'DELETE'});msg('Gelöscht')}})))});
  const sel=$('night');sel.innerHTML='';sel.append(el('option',{value:'',textContent:'Erstes Hörspiel der Liste'}));LIB.forEach(it=>sel.append(el('option',{value:it.id,textContent:it.t})));sel.value=S.nightStory||''}

@@ -36,6 +36,11 @@ async def main():
             await el.click('#keyList [data-k=azure] [data-a=del]')
             await el.wait_for_function("document.querySelector('#keyList [data-k=azure] .kst').textContent.includes('nicht')")
             await el.click('[data-t=lib]')
+            await el.click('#lib [aria-label="Offline speichern"]')
+            await el.wait_for_function("document.querySelector('#lib').textContent.includes('offline gespeichert')")
+            await el.wait_for_function("document.getElementById('offStat').textContent.startsWith('1 ')")
+            await el.screenshot(path='/tmp/e2e_offline.png', full_page=True)
+            ok.append('YouTube offline gespeichert: ' + await el.text_content('#offStat'))
             # --- Kinder-Oberfläche ---
             k = await b.new_page(viewport={'width': 800, 'height': 480})
             k.on('pageerror', lambda e: errs.append('KIND ' + str(e)))
