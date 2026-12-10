@@ -25,7 +25,7 @@ export function createApp(cfg, deps = {}) {
   const recStore = deps.recStore || new JsonStore(path.join(dataDir, 'recordings.json'), { rec: [], family: [], drawings: [] });
   if (!Array.isArray(recStore.data.drawings)) recStore.data.drawings = [];
   if (!stateStore.data.pin) stateStore.data.pin = '0000';
-  const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch });
+  const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch, autoOffline: cfg.offlineAuto !== false });
   library.onChange = () => broadcast({ type: 'library' });
   const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
   const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });

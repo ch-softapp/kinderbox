@@ -44,7 +44,12 @@ export class TTS {
   }
   get azure() { return !!this.cfg.azure?.key; }
   get enabled() { return this.azure || !!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length); }
-  modelFor(voice) { const v = this.cfg.voices || {}; return v[voice] || v.erzaehler; }
+  modelFor(voice) {
+    const v = this.cfg.voices || {}, m = v[voice] || v.erzaehler;
+    // Pi 3: mittlere Stimmen sind dort zu langsam -> die schnellere „low“-Variante nehmen, wenn installiert
+    if (m && SLOW_CPU && /-medium\.onnx$/.test(m)) { const low = m.replace(/-medium\.onnx$/, '-low.onnx'); if (fs.existsSync(low)) return low; }
+    return m;
+  }
   azureVoice(role) { const chosen = this.voicesFor() || {}; return chosen[role] || this.cfg.azure?.voices?.[role] || AZURE_DEFAULT[role] || AZURE_DEFAULT.erzaehler; }
   file(text, voice = 'erzaehler') {
     text = String(text).replace(/\s+/g, ' ').trim().slice(0, 1500);
@@ -97,6 +102,8 @@ export class TTS {
 }
 
 /** Spracherkennung (optional, z. B. whisper.cpp). */
+const SLOW_CPU = (() => { try { return /Raspberry Pi (3|Zero 2)/.test(fs.readFileSync('/proc/device-tree/model', 'utf8')); } catch { return false; } })();
+
 export class STT {
   constructor(cfg, dataDir, fetchImpl, azure = {}) { this.cfg = cfg; this.azure = azure; this.fetch = fetchImpl; this.dir = path.join(dataDir, 'stt'); fs.mkdirSync(this.dir, { recursive: true }); }
   get enabled() { return !!(this.azure?.key || this.cfg.cmd?.length || this.cfg.openaiKey); }

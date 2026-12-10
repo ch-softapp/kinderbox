@@ -26,7 +26,8 @@ export function classify(url) {
 }
 
 export class Library {
-  constructor({ store, dataDir, ytdlp = 'yt-dlp', fetchImpl = fetch }) {
+  constructor({ store, dataDir, ytdlp = 'yt-dlp', fetchImpl = fetch, autoOffline = true }) {
+    this.autoDefault = autoOffline;
     this.store = store; // JsonStore mit { items: [] }
     this.dir = dataDir;
     this.ytdlp = ytdlp;
@@ -47,7 +48,7 @@ export class Library {
   get(id) { return this.items.find(i => i.id === id); }
 
   // ---------- Offline speichern (YouTube) ----------
-  get autoOffline() { return !!this.store.data.autoOffline; }
+  get autoOffline() { const v = this.store.data.autoOffline; return v === undefined ? this.autoDefault : !!v; }
   set autoOffline(v) { this.store.data.autoOffline = !!v; this.store.save(); }
   /** Pfad der heruntergeladenen Datei, wenn vorhanden. */
   offlineFile(it) {
@@ -85,7 +86,8 @@ export class Library {
       const stats = this.offlineStats();
       if (stats.freeMB != null && stats.freeMB < 500) throw new Error('Die SD-Karte ist fast voll (unter 500 MB frei).');
       for (const f of fs.readdirSync(this.offDir)) if (f.startsWith(it.ytid + '.')) fs.rmSync(path.join(this.offDir, f), { force: true });
-      await run(this.ytdlp, ['-f', 'bestaudio[ext=m4a]/bestaudio/best', '--no-playlist', '--no-progress', '--no-warnings', '-o', path.join(this.offDir, `${it.ytid}.%(ext)s`), it.url], { timeout: 45 * 60000 });
+      // mit niedriger Priorität, damit Oberfläche und Wiedergabe flüssig bleiben
+      await run('nice', ['-n', '15', this.ytdlp, '-f', 'bestaudio[ext=m4a]/bestaudio/best', '--no-playlist', '--no-progress', '--no-warnings', '-o', path.join(this.offDir, `${it.ytid}.%(ext)s`), it.url], { timeout: 45 * 60000 });
       const file = fs.readdirSync(this.offDir).find(f => f.startsWith(it.ytid + '.') && !/\.(part|ytdl|tmp)$/.test(f));
       if (!file) throw new Error('Download ohne Datei beendet.');
       if (this.get(id) !== it || !it.offline) { fs.rmSync(path.join(this.offDir, file), { force: true }); }

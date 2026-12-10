@@ -27,6 +27,14 @@ apt-get install -y --no-install-recommends \
   nodejs npm mpv ffmpeg espeak-ng alsa-utils gpiod avahi-daemon curl ca-certificates unzip \
   cage chromium fonts-noto-color-emoji python3-venv seatd cifs-utils
 
+log "Arbeitsspeicher: komprimierter Auslagerungsspeicher im RAM (zram) statt Auslagerung auf die SD-Karte"
+if ! dpkg -s rpi-swap >/dev/null 2>&1; then
+  apt-get install -y --no-install-recommends systemd-zram-generator || echo "WARNUNG: zram nicht verfügbar"
+  printf '[zram0]\nzram-size = ram\ncompression-algorithm = zstd\nswap-priority = 100\n' > /etc/systemd/zram-generator.conf
+  systemctl disable --now dphys-swapfile 2>/dev/null || true
+fi
+printf 'vm.swappiness=100\nvm.page-cluster=0\n' > /etc/sysctl.d/90-kinderbox-zram.conf
+
 log "Benutzer kinderbox anlegen"
 id kinderbox >/dev/null 2>&1 || useradd --system --create-home --home-dir /var/lib/kinderbox-home --shell /usr/sbin/nologin kinderbox
 for g in audio video input render gpio seat; do getent group "$g" >/dev/null && usermod -aG "$g" kinderbox; done
@@ -65,7 +73,7 @@ if [ "$PIPER" = 1 ]; then
   { python3 -m venv /opt/kinderbox/venv && /opt/kinderbox/venv/bin/pip install --no-cache-dir -q piper-tts; } || warn "Piper konnte nicht installiert werden – die Box spricht dann mit espeak-ng"
   install -d /opt/kinderbox/voices
   HF=https://huggingface.co/rhasspy/piper-voices/resolve/main
-  for v in de/de_DE/thorsten/medium/de_DE-thorsten-medium de/de_DE/kerstin/low/de_DE-kerstin-low de/de_DE/eva_k/x_low/de_DE-eva_k-x_low de/de_DE/karlsson/low/de_DE-karlsson-low en/en_US/amy/low/en_US-amy-low; do
+  for v in de/de_DE/thorsten/medium/de_DE-thorsten-medium de/de_DE/thorsten/low/de_DE-thorsten-low de/de_DE/kerstin/low/de_DE-kerstin-low de/de_DE/eva_k/x_low/de_DE-eva_k-x_low de/de_DE/karlsson/low/de_DE-karlsson-low en/en_US/amy/low/en_US-amy-low; do
     n="$(basename "$v")"
     [ -f "/opt/kinderbox/voices/$n.onnx" ] || { curl -fsSL -o "/opt/kinderbox/voices/$n.onnx" "$HF/$v.onnx" && curl -fsSL -o "/opt/kinderbox/voices/$n.onnx.json" "$HF/$v.onnx.json"; } || echo "Stimme $n fehlt – espeak-ng springt ein."
   done

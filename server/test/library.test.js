@@ -19,7 +19,7 @@ test('Links werden richtig erkannt', () => {
 
 function lib(dir, fetchImpl) {
   const store = new JsonStore(path.join(dir, 'library.json'), { items: [] });
-  return new Library({ store, dataDir: dir, ytdlp: fakeYtDlp(dir), fetchImpl });
+  return new Library({ store, dataDir: dir, ytdlp: fakeYtDlp(dir), fetchImpl, autoOffline: false });
 }
 
 test('Spotify-Link: Titel und Cover kommen aus oEmbed', async () => {

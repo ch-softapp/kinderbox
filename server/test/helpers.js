@@ -68,7 +68,7 @@ export class FakeMpv extends EventEmitter {
 export function testConfig(dir, extra = {}) {
   const yt = fakeYtDlp(dir), tts = fakeTts(dir);
   return loadConfig(path.join(dir, 'gibt-es-nicht.json'), {
-    port: 0, host: '127.0.0.1', dataDir: path.join(dir, 'data'), shareToken: 'teiltoken', wandToken: 'stab',
+    port: 0, host: '127.0.0.1', offlineAuto: false, dataDir: path.join(dir, 'data'), shareToken: 'teiltoken', wandToken: 'stab',
     ytdlp: { bin: yt }, tts: { cmd: [], fallbackCmd: [tts, '-w', '{out}'] }, volume: { cmd: [] }, gpio: { chip: '' }, ...extra
   });
 }
