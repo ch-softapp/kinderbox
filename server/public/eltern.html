@@ -100,7 +100,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 <section id="t-fun">
   <div class="card"><h2>Spiele dieser Woche</h2><label class="sw"><span>Jeden Montag automatisch neu mischen</span><input type="checkbox" id="weekAuto"></label><div id="week"></div><p class="note">Höchstens 6. Ausgeschaltete Spiele kommen nicht in die Auswahl.</p></div>
   <div class="card"><h2>Was die Box zeigt</h2><div id="mods"><p class="note">Die Liste erscheint, sobald die Box einmal gestartet ist.</p></div>
-    <label class="sw"><span>Zweimal tippen zum Starten</span><input type="checkbox" id="tap2"></label></div>
+    <label class="sw"><span>Zweimal tippen zum Starten</span><input type="checkbox" id="tap2"></label>
+    <label class="sw"><span>Antworten in Spielen vorlesen und markieren</span><input type="checkbox" id="readAl"></label></div>
   <button class="b" id="saveFun" style="width:100%">Speichern</button>
 </section>
 
@@ -209,7 +210,7 @@ const F=['sleep','gameLim','wake','alarm','dayMode','kidName','kidPron','cdName'
 async function loadState(quiet){S=await api('api/state');
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
- $('tap2').checked=!!S.tap2;$('weekAuto').checked=S.weekAuto!==false;
+ $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;
  $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';$('speech').value=S.speech||'wenig';$('multi').checked=S.multiVoice!==false;
  renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||''}
 async function saveState(patch){await api('api/state',{method:'PUT',body:JSON.stringify({state:patch,from:'eltern'})});Object.assign(S,patch);msg('Gespeichert')}
@@ -225,7 +226,7 @@ function renderWeek(){const gs=S.__games;if(!Array.isArray(gs))return;const box=
  for(const [id,t,ico] of gs){const c=el('input',{type:'checkbox',checked:w.includes(id)});c.dataset.w=id;c.onchange=()=>{if(box.querySelectorAll('input:checked').length>6){c.checked=false;msg('Höchstens 6 Spiele')}$('weekAuto').checked=false};box.append(el('label',{className:'sw'},el('span',{textContent:ico+' '+t}),c))}}
 $('saveFun').onclick=()=>{const off={};document.querySelectorAll('#mods [data-m]').forEach(c=>{if(!c.checked)off[c.dataset.m]=true});
  const week=[...document.querySelectorAll('#week [data-w]:checked')].map(c=>c.dataset.w);
- saveState({off,tap2:$('tap2').checked,weekAuto:$('weekAuto').checked,week,weekKey:S.weekKey||''}).catch(e=>msg(e.message))};
+ saveState({off,tap2:$('tap2').checked,readAlong:$('readAl').checked,weekAuto:$('weekAuto').checked,week,weekKey:S.weekKey||''}).catch(e=>msg(e.message))};
 
 /* ---------- Familie & Haus ---------- */
 $('annBtn').onclick=()=>post('api/event',{type:'announce',text:$('ann').value||'Essen ist fertig!'}).then(()=>msg('Durchsage gesendet')).catch(e=>msg(e.message));
@@ -310,7 +311,12 @@ function renderUse(){const u=S.usage||{},days=[];for(let i=6;i>=0;i--){const d=n
  else if(!none.length)$('useNone').append(el('p',{className:'note',textContent:'Alles wird genutzt.'}));
  else none.forEach(m=>{const b=el('button',{className:'b s',textContent:'Ausblenden'});b.onclick=async()=>{await saveState({off:{...(S.off||{}),[m[1]]:true}});b.disabled=true;b.textContent='Ausgeblendet'};$('useNone').append(el('div',{className:'item'},el('div',{className:'t',textContent:m[2]}),b))});
  const L=$('useLearn');L.innerHTML='';const r=S.read||{lvl:1};L.append(el('div',{className:'item'},el('div',{className:'t',textContent:'📖 Lesen'}),el('b',{textContent:['','Silben','Wörter','Sätze','Geschichten'][r.lvl||1]+' · '+(r.total||0)+' gelesen'})));
- for(const [g,n] of [['anlaute','🔤 Buchstaben'],['zaehlen','🔢 Zahlen'],['silben','👏 Silben'],['uhr','🕒 Uhr'],['englisch','💬 Englisch'],['notenlesen','🎼 Noten']])L.append(el('div',{className:'item'},el('div',{className:'t',textContent:n}),el('b',{textContent:((S.prog||{})[g]||0)+' richtig'})))}
+ const LV=S.__lv||{},GP=S.gp||{},names=Object.fromEntries((S.__games||[]).map(g=>[g[0],g[2]+' '+g[1]]));
+ for(const g of Object.keys(LV)){const p=GP[g]||{lv:0,xp:0},lv=Math.min(p.lv||0,LV[g].length-1),sel=el('select',{});sel.setAttribute('aria-label','Stufe für '+(names[g]||g));
+  LV[g].forEach((d,i)=>sel.append(el('option',{value:i,textContent:`Stufe ${i+1}: ${d}`})));sel.value=lv;sel.style.maxWidth='230px';
+  sel.onchange=async()=>{const gp={...(S.gp||{})};gp[g]={...(gp[g]||{}),lv:+sel.value,xp:0};await saveState({gp});msg('Stufe geändert')};
+  L.append(el('div',{className:'item'},el('div',{className:'t'},names[g]||g,el('small',{textContent:`${(S.prog||{})[g]||0} richtig · beste Serie ${p.best||0}${p.top?' · Rekord '+p.top:''}`})),sel))}
+ L.append(el('p',{className:'note',textContent:'Die Stufen steigen von allein, wenn er genug richtig hat. Hier kannst du eine Stufe auch zurück- oder vorstellen.'}))}
 
 /* ---------- Erinnerungen ---------- */
 async function loadMem(){const ys=$('memYear');if(!ys.options.length){const y=new Date().getFullYear();for(let i=0;i<5;i++)ys.append(el('option',{value:y-i,textContent:y-i}));ys.onchange=loadMem}
