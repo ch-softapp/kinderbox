@@ -41,6 +41,17 @@ async def main():
             await el.wait_for_function("document.getElementById('offStat').textContent.startsWith('1 ')")
             await el.screenshot(path='/tmp/e2e_offline.png', full_page=True)
             ok.append('YouTube offline gespeichert: ' + await el.text_content('#offStat'))
+            # Schule, Advent, Bilderrahmen auf der Eltern-Seite
+            import shutil, tempfile; fdir = tempfile.mkdtemp(prefix='fotos-'); os.makedirs(fdir + '/2025', exist_ok=True)
+            shutil.copy('/tmp/e2e_eltern.png', fdir + '/2025/bild.png'); shutil.copy('/tmp/e2e_keys.png', fdir + '/a.png')
+            await el.click('[data-t=fam]'); await el.check('#schOn'); await el.fill('#schP4', 'Deutsch, Mathe, Sport'); await el.click('#saveSch')
+            await el.fill('#advMsg', '10: Heute backen wir Plätzchen!'); await el.click('#saveAdv')
+            await el.fill('#frDir', fdir); await el.click('#saveFr')
+            await el.wait_for_function("document.getElementById('frState').textContent.includes('Fotos gefunden')")
+            st = json.loads(urllib.request.urlopen(B + '/api/state').read())
+            assert st['school']['on'] and st['school']['plan']['4'].startswith('Deutsch') and st['adventMsg']['10'].startswith('Heute'), st.get('school')
+            ok.append('Eltern: Schule, Adventsbotschaft, Bilderrahmen – ' + await el.text_content('#frState'))
+            await el.screenshot(path='/tmp/e2e_fam.png', full_page=True)
             # --- Kinder-Oberfläche ---
             k = await b.new_page(viewport={'width': 800, 'height': 480})
             k.on('pageerror', lambda e: errs.append('KIND ' + str(e)))

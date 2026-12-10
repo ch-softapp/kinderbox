@@ -113,6 +113,19 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Kalender</h2><label for="cal">Eine Zeile pro Termin: Datum Emoji Text, z. B. <code>2026-12-24 🎄 Heiligabend</code></label><textarea id="cal"></textarea>
     <label for="hunt">Schatzsuche – ein Hinweis pro Zeile</label><textarea id="hunt"></textarea>
     <button class="b" id="saveFam" style="margin-top:10px">Speichern</button></div>
+  <div class="card"><h2>🎒 Schule</h2><label class="sw" style="border:0"><span>Er geht zur Schule (Kachel „Schule“ in Mein Tag)</span><input type="checkbox" id="schOn"></label>
+    <p class="note">Stundenplan: Fächer mit Komma trennen. Die Box zeigt passende Bilder und liest alles vor. Abends sieht er schon den nächsten Schultag.</p>
+    <div id="schPlan"></div>
+    <label for="schBag">Ranzen: ein Ding pro Zeile, gern mit Emoji. Mit <code>(Di)</code> am Ende nur an diesem Tag, z. B. <code>Sportbeutel 👟 (Di, Do)</code></label><textarea id="schBag"></textarea>
+    <button class="b" id="saveSch" style="margin-top:10px">Speichern</button></div>
+  <div class="card"><h2>🎄 Adventskalender</h2><p class="note">Vom 1. bis 24. Dezember öffnet er jeden Tag ein Türchen: Witze, Rätsel, Mini-Geschichten, Weihnachts-Sticker, Lieder zum Nachspielen. Wenn du für einen Tag eine eigene Botschaft einträgst, kommt die stattdessen – die Box liest sie vor.</p>
+    <label for="advMsg">Eine Zeile pro Tag: <code>6: Heute Abend kommt der Nikolaus!</code></label><textarea id="advMsg" placeholder="6: Stell heute Abend deine Stiefel raus!&#10;13: Heute backen wir Plätzchen!"></textarea>
+    <button class="b" id="saveAdv" style="margin-top:10px">Speichern</button></div>
+  <div class="card"><h2>🖼️ Bilderrahmen</h2><p class="note">Wenn niemand die Box bedient, zeigt sie Familienfotos. Antippen beendet die Diashow. Nachts bleibt der Bildschirm dunkel. iPhone-Fotos (HEIC) werden automatisch umgewandelt. Die Fotos sind nur auf dem Bildschirm der Box zu sehen, nicht im WLAN.</p>
+    <label for="frDir">Ordner auf der Box, z. B. der NAS-Ordner <code>/mnt/nas/Fotos/Familie</code></label><input id="frDir" placeholder="/mnt/nas/Fotos">
+    <label for="frIdle">Starten nach</label><select id="frIdle"><option value="2">2 Minuten ohne Bedienung</option><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="20">20 Minuten</option></select>
+    <label for="frSec">Jedes Foto</label><select id="frSec"><option value="8">8 Sekunden</option><option value="12">12 Sekunden</option><option value="20">20 Sekunden</option><option value="40">40 Sekunden</option></select>
+    <div class="row" style="margin-top:10px"><button class="b" id="saveFr">Speichern</button><button class="b s" id="testFr">Ordner prüfen</button></div><p class="note" id="frState"></p></div>
 </section>
 
 <section id="t-ki">
@@ -132,6 +145,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Bildschirmzeit der letzten 7 Tage</h2><div id="useDays"></div><p class="note">Gezählt wird nur, wenn er das Display auch bedient. Hören läuft extra mit.</p></div>
   <div class="card"><h2>Am meisten genutzt (7 Tage)</h2><div id="useTop"></div></div>
   <div class="card"><h2>Seit 14 Tagen nicht genutzt</h2><p class="note">Ausblenden macht die Box übersichtlicher. Du kannst alles unter „Funktionen“ wieder einschalten.</p><div id="useNone"></div></div>
+  <div class="card"><h2>Wie ging es ihm? (7 Tage)</h2><div id="useMood"></div><p class="note">Aus „Wie geht’s dir?“ in Mein Tag. Ist er wütend, traurig oder ängstlich, bietet die Box eine Atemübung an.</p></div>
   <div class="card"><h2>Lernstand</h2><div id="useLearn"></div></div>
 </section>
 
@@ -212,7 +226,15 @@ async function loadState(quiet){S=await api('api/state');
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
  $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;
  $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';$('speech').value=S.speech||'wenig';$('multi').checked=S.multiVoice!==false;
- renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||''}
+ renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||'';
+ const sc=S.school||{};$('schOn').checked=!!sc.on;if(document.activeElement!==$('schBag'))$('schBag').value=sc.bag??'Federmäppchen ✏️\nHausaufgabenheft 📒\nTrinkflasche 🚰\nBrotdose 🥪\nSportbeutel 👟 (Di)';
+ $('schPlan').innerHTML='';['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'].forEach((d,i)=>{const id='schP'+(i+1);$('schPlan').append(el('label',{htmlFor:id,textContent:d}),el('input',{id,value:(sc.plan||{})[i+1]||'',placeholder:'Deutsch, Mathe, Sport'}))});
+ if(document.activeElement!==$('advMsg'))$('advMsg').value=Object.entries(S.adventMsg||{}).map(([d,t])=>d+': '+t).join('\n');
+ const fr=S.frame||{};if(document.activeElement!==$('frDir'))$('frDir').value=fr.dir||'';$('frIdle').value=String(fr.idle||5);$('frSec').value=String(fr.sec||12)}
+$('saveSch').onclick=()=>{const plan={};for(let i=1;i<=5;i++)plan[i]=$('schP'+i).value.trim();saveState({school:{...(S.school||{}),on:$('schOn').checked,plan,bag:$('schBag').value}})};
+$('saveAdv').onclick=()=>{const m={};$('advMsg').value.split('\n').forEach(l=>{const x=l.match(/^\s*(\d{1,2})\s*[:.)-]\s*(.+)$/);if(x&&+x[1]>=1&&+x[1]<=24)m[+x[1]]=x[2].trim().slice(0,300)});saveState({adventMsg:m})};
+$('saveFr').onclick=()=>saveState({frame:{...(S.frame||{}),on:true,dir:$('frDir').value.trim(),idle:+$('frIdle').value,sec:+$('frSec').value}}).then(()=>$('testFr').click());
+$('testFr').onclick=async()=>{try{const j=await api('api/photos');$('frState').textContent=!j.dir?'Noch kein Ordner eingetragen.':!j.exists?'⚠️ Diesen Ordner gibt es auf der Box nicht. Ist das NAS eingebunden?':j.count?`✅ ${j.count} Fotos gefunden.`:'⚠️ Im Ordner sind keine Fotos (JPG, PNG, HEIC).'}catch(e){$('frState').textContent=e.message}};
 async function saveState(patch){await api('api/state',{method:'PUT',body:JSON.stringify({state:patch,from:'eltern'})});Object.assign(S,patch);msg('Gespeichert')}
 $('vol').oninput=()=>$('volO').textContent=$('vol').value;$('max').oninput=()=>$('maxO').textContent=$('max').value;
 $('vol').onchange=$('max').onchange=async()=>{try{await post('api/volume',{vol:+$('vol').value,max:+$('max').value});msg('Lautstärke gespeichert')}catch(e){msg(e.message)}};
@@ -296,7 +318,11 @@ function actName(k){const g=Object.fromEntries((S.__games||[]).map(x=>[x[0],x[2]
 function actMod(k){if(k.startsWith('spiel:'))return 'game.'+k.slice(6);if(k.startsWith('entdecken:'))return 'w.'+k.slice(10);
  const d={'tag:wRout':'day.rout','tag:wWx':'day.wx','tag:wCal':'day.cal','tag:wLight':'day.light',wesen:'pet',aufnehmen:'lib.rec',sticker:'stars'};return d[k]||''}
 const mins=s=>s<60?'< 1 min':Math.round(s/60)+' min';
-function renderUse(){const u=S.usage||{},days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;days.push([d,u[k]||{}])}
+function renderMood(){const L=$('useMood');if(!L)return;L.innerHTML='';const M=S.moods||{},E={froh:'😄',gut:'🙂',müde:'😴',traurig:'😢',wütend:'😠',ängstlich:'😟'},DN=['So','Mo','Di','Mi','Do','Fr','Sa'];let any=false;
+ for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,x=M[k]||[];if(x.length)any=true;
+  L.append(el('div',{className:'item'},el('div',{className:'t',textContent:DN[d.getDay()]+', '+d.getDate()+'.'}),el('b',{textContent:x.length?x.map(m=>E[m[1]]||'•').join(' '):'–'})))}
+ if(!any)L.append(el('p',{className:'note',textContent:'Noch keine Einträge.'}))}
+function renderUse(){renderMood();const u=S.usage||{},days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;days.push([d,u[k]||{}])}
  const max=Math.max(60,...days.map(([,x])=>Math.max(x._bild||0,x._hoeren||0)));const box=$('useDays');box.innerHTML='';
  for(const [d,x] of days){const row=el('div',{className:'item'});const lab=el('div',{textContent:d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric'})});lab.style.width='58px';
   const bars=el('div',{className:'t'});for(const [k,c,n] of [['_bild','#2e2477','Bildschirm'],['_hoeren','#2fb47c','Hören']]){const b=el('div');b.style.cssText=`height:10px;border-radius:5px;background:${c};width:${Math.max(1,(x[k]||0)/max*100)}%;margin:3px 0`;b.title=n;bars.append(b)}

@@ -176,3 +176,7 @@ Sie erkennt den Server automatisch an `/api/info`.
 
 - YouTube-Downloads über yt-dlp verstoßen gegen die YouTube-Nutzungsbedingungen; die Box streamt nur und speichert nichts dauerhaft. yt-dlp lässt sich auf der Eltern-Seite unter *System* aktualisieren, wenn YouTube etwas ändert.
 - Die Spotify-Anbindung nutzt go-librespot, ein inoffizielles Open-Source-Projekt. Spotify kann daran jederzeit etwas ändern.
+
+## Bilderrahmen mit Familienfotos
+
+Wenn niemand die Box bedient, zeigt sie Fotos aus einem Ordner. Am einfachsten ist ein NAS-Ordner, der wie beim Backup per CIFS eingebunden ist (siehe oben), zum Beispiel `/mnt/nas/Fotos/Familie`. Den Ordner trägst du auf der Eltern-Seite unter **Familie & Haus → Bilderrahmen** ein, mit „Ordner prüfen“ siehst du, wie viele Fotos gefunden wurden. JPG, PNG, WebP und iPhone-HEIC funktionieren (HEIC wird einmalig umgewandelt und zwischengespeichert). Die Fotos sind nur auf dem Bildschirm der Box zu sehen, andere Geräte im WLAN bekommen sie nicht.

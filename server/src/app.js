@@ -11,6 +11,7 @@ import { readBody, readJson, run } from './util.js';
 import { Updater } from './updater.js';
 import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
 import QRCode from 'qrcode';
+import { Photos } from './photos.js';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm' };
 const AUDIO_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'video/webm': '.webm' };
@@ -27,6 +28,7 @@ export function createApp(cfg, deps = {}) {
   if (!stateStore.data.pin) stateStore.data.pin = '0000';
   const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch, autoOffline: cfg.offlineAuto !== false });
   library.onChange = () => broadcast({ type: 'library' });
+  const photos = deps.photos || new Photos(dataDir);
   const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
   const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });
   const player = new Player({ library, store: libStore, mpv, spotify });
@@ -141,6 +143,14 @@ export function createApp(cfg, deps = {}) {
 
     // ---- Allgemein ----
     if (m === 'GET' && p === '/api/info') return send(res, 200, { kinderbox: true, version: updater.current, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
+    // Familienfotos nur für den Bildschirm der Box selbst (oder mit Eltern-PIN), nicht für jedes Gerät im WLAN
+    const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+    if ((p === '/api/photos' || p === '/api/photo') && !local && !authed(req)) return send(res, 403, { error: 'Nur auf der Box' });
+    if (m === 'GET' && p === '/api/photos') return send(res, 200, photos.info((stateStore.data.frame || {}).dir || ''));
+    if (m === 'GET' && p === '/api/photo') {
+      const f = await photos.file((stateStore.data.frame || {}).dir || '', Number(url.searchParams.get('i')) || 0);
+      return f ? sendFile(req, res, f, 'max-age=3600') : send(res, 404, { error: 'Keine Fotos' });
+    }
     if (m === 'GET' && p === '/api/weather') return send(res, 200, await weather.get(stateStore.data.lat || 47.78, stateStore.data.lon || 9.61));
     if (m === 'GET' && p === '/api/qr') { const t = String(url.searchParams.get('text') || '').slice(0, 300); if (!t) return send(res, 400, { error: 'text fehlt' }); return send(res, 200, await QRCode.toString(t, { type: 'svg', margin: 1 }), { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' }); }
     if (p === '/api/update') {

@@ -25,7 +25,7 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update
 apt-get install -y --no-install-recommends \
   nodejs npm mpv ffmpeg espeak-ng alsa-utils gpiod avahi-daemon curl ca-certificates unzip \
-  cage chromium fonts-noto-color-emoji python3-venv seatd cifs-utils
+  cage chromium fonts-noto-color-emoji python3-venv seatd cifs-utils libheif-examples
 
 log "Arbeitsspeicher: komprimierter Auslagerungsspeicher im RAM (zram) statt Auslagerung auf die SD-Karte"
 if ! dpkg -s rpi-swap >/dev/null 2>&1; then

@@ -161,6 +161,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 @media(max-width:600px){.rts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <main>
+  <div class="frame" id="frame"><img alt=""><img alt=""><div class="fc" id="frameC"></div></div>
   <section class="view" id="vHome"><div class="home" id="homeGrid"></div></section>
   <section class="view" id="vPet"><div id="petView"></div></section>
   <section class="view" id="vHub"><div class="home" id="hubGrid"></div></section>
@@ -238,7 +239,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
         <div class="fxs"><button class="pill fx" data-f="1">🙂 Normal</button><button class="pill fx" data-f="1.6">🐭 Mäusestimme</button><button class="pill fx" data-f="0.7">🐻 Bärenstimme</button></div>
         <div class="ctl"><button class="cb" id="rPlay" aria-label="Anhören"></button><button class="pill" id="rSave">In meine Hörspiele legen</button></div>
       </div>
-      <div id="studio" style="margin-top:18px"><p class="note">Hörspiel-Studio: Geräusche und Musik laufen über den Lautsprecher und kommen mit in die Aufnahme.</p><div class="fxs" id="stFx"></div><button class="pill" id="stBg" aria-pressed="false">🎵 Hintergrundmusik</button></div>
+      <div id="studio" style="margin-top:18px"><p class="note">🎬 Mein Hörspiel: Erst Musik aussuchen, dann aufnehmen. Während du sprichst, tippst du auf Geräusche – alles kommt sauber mit in die Aufnahme.</p><div class="fxs" id="stMood"></div><div class="fxs" id="stFx"></div></div>
     </div>
   </section>
 
@@ -261,6 +262,35 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .op svg{width:100%;max-width:190px;display:block}
 .op .emo{font-size:clamp(48px,9vw,72px);line-height:1}
 .op .num{font-size:60px;line-height:1}
+.home.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.home.n4 .card{aspect-ratio:1.05}.home.n5{grid-template-columns:repeat(5,minmax(0,1fr))}.home.n5 .card{aspect-ratio:.85}
+.home.n4 .cv,.home.n5 .cv{font-size:clamp(44px,7vw,72px)}.home.n5 .ttl{font-size:16px}
+.feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:720px;margin:0 auto}
+.feel button{border-radius:22px;background:var(--panel);font-size:clamp(46px,8vw,70px);padding:10px 0 6px;box-shadow:0 5px 0 rgba(0,0,0,.3);color:inherit}
+.feel button span{display:block;font-size:18px;font-weight:700}
+.breath{width:min(260px,calc(100vh - 300px));aspect-ratio:1;border-radius:50%;margin:10px auto;background:radial-gradient(circle,#8fd3ff,#4cb6ff 60%,#1b5fa6);display:grid;place-items:center;font-size:clamp(40px,8vh,70px);transform:scale(.55);transition:transform 4s ease-in-out}
+.breath.in{transform:scale(1)}
+.adv{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;max-width:860px;margin:0 auto}
+.door{aspect-ratio:1;border-radius:14px;font-size:clamp(20px,3.4vw,30px);font-weight:900;color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.35);border:2px dashed rgba(255,255,255,.35)}
+.door.open{background:#fffdf8!important;color:#2a1a00;border:0;font-size:clamp(24px,4vw,36px)}.door.lock{opacity:.55}.door.today{outline:4px solid #ffd84d;outline-offset:2px;animation:bob 1s infinite alternate}
+.advbox{background:var(--panel);border-radius:22px;padding:16px 20px;max-width:640px;margin:8px auto;text-align:center;font-size:20px}
+.advbox .big{display:block;font-size:64px}
+.plan{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 12px}.plan b{background:var(--panel);border-radius:16px;padding:8px 12px;font-size:17px;display:flex;flex-direction:column;align-items:center;min-width:88px}.plan b i{font-style:normal;font-size:34px}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-width:780px;margin:0 auto}
+.bag button{border-radius:18px;background:var(--panel);padding:10px;font-size:18px;font-weight:700;color:inherit;display:flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(0,0,0,.3)}.bag button i{font-style:normal;font-size:30px}
+.bag button.ok{background:var(--mint);color:#06301e}
+.frame{position:fixed;inset:0;z-index:60;background:#000;display:none}.frame.on{display:block}
+.frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity 1.2s}.frame img.on{opacity:1}
+.frame .fc{position:absolute;right:18px;bottom:12px;color:#fff;font-size:34px;font-weight:800;text-shadow:0 2px 8px #000}
+.lockg{text-align:center;padding:10px}.lockg .big{font-size:90px;display:block}
+.anl{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;max-width:900px;margin:0 auto}
+.anl button{border-radius:12px;background:var(--panel);color:inherit;padding:2px 0;line-height:1.05;box-shadow:0 3px 0 rgba(0,0,0,.3)}.anl button i{display:block;font-style:normal;font-size:clamp(20px,3.4vw,30px)}.anl button b{font-size:clamp(15px,2.4vw,20px)}
+.anl button.hint{outline:4px solid #ffd84d}
+.wrd{display:flex;gap:6px;justify-content:center;align-items:center;min-height:62px;margin:4px 0 8px;flex-wrap:wrap}.wrd span{min-width:44px;height:56px;border-radius:12px;background:#fffdf8;color:#2a1a00;font-size:34px;font-weight:900;display:grid;place-items:center;padding:0 6px}
+.wrd span.e{background:rgba(255,255,255,.1)}
+.band{display:flex;gap:10px;justify-content:center;font-size:clamp(40px,7vw,60px);margin:4px 0}.band i{font-style:normal;transition:transform .1s}.band.beat i{transform:translateY(-10px) rotate(-6deg)}
+.baton{display:block;margin:6px auto;width:min(280px,60vw);height:clamp(110px,calc(100vh - 380px),200px);border-radius:28px;background:linear-gradient(160deg,#ffc93c,#d9821b);font-size:64px;box-shadow:0 6px 0 rgba(0,0,0,.35);color:#2a1a00}
+.tempo{display:flex;align-items:center;gap:10px;justify-content:center;font-size:30px}.tempo div{width:min(380px,50vw);height:14px;border-radius:9px;background:rgba(255,255,255,.12);position:relative}.tempo div i{position:absolute;top:-6px;width:26px;height:26px;border-radius:50%;background:#ffd84d;transform:translateX(-50%);transition:left .2s}
+.songs{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;max-width:820px;margin:0 auto}.songs button{border-radius:18px;background:var(--panel);color:inherit;padding:12px;font-size:18px;font-weight:800;box-shadow:0 4px 0 rgba(0,0,0,.3)}.songs button i{display:block;font-style:normal;font-size:38px}
 .lvb{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
 .lvb i{display:inline-block;width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18)}.lvb i.on{background:#ffd84d}
 .lvc{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800}
@@ -524,6 +554,8 @@ const QUIZ={ // Beispielfragen, später pro Hörspiel im Elternbereich
  weltraum:[['Was leuchtet am Tag am Himmel?',['☀️','🌙','⭐'],0],['Womit fliegt man ins Weltall?',['🚀','🚲','⛵'],0],['Auf welchem Himmelskörper waren schon Menschen?',['🌙','☀️','⭐'],0]]};
 (QUIZ["drache"]=QUIZ["drache"]||[]).push(...[["Wer ist Funkels Freund?", ["🦉", "🐟", "🐍"], 0], ["Was macht Funkel, wenn er müde ist?", ["😴", "🏃", "🎮"], 0]]);(QUIZ["pirat"]=QUIZ["pirat"]||[]).push(...[["Wo liegt der Schatz?", ["🏝️", "🏔️", "🏙️"], 0], ["Was hängt am Piratenschiff?", ["🏴‍☠️", "🎈", "🧦"], 0]]);(QUIZ["feuer"]=QUIZ["feuer"]||[]).push(...[["Was macht das Feuerwehrauto laut?", ["🚨", "🎺", "🥁"], 0], ["Was tragen Feuerwehrleute auf dem Kopf?", ["⛑️", "🎩", "👑"], 0]]);(QUIZ["weltraum"]=QUIZ["weltraum"]||[]).push(...[["Was trägt ein Astronaut?", ["🧑‍🚀", "🤿", "🦺"], 0], ["Welcher Planet ist unser Zuhause?", ["🌍", "🪐", "☀️"], 0]]);(QUIZ["pferd"]=QUIZ["pferd"]||[]).push(...[["Was frisst ein Pferd gern?", ["🥕", "🍕", "🍫"], 0], ["Wo schläft ein Pferd?", ["🏚️", "🌊", "🚀"], 0], ["Was trägt ein Pferd an den Füßen?", ["🧲", "👟", "🧦"], 0]]);(QUIZ["wald"]=QUIZ["wald"]||[]).push(...[["Wo wohnen die Waldwichtel?", ["🍄", "🏙️", "🚢"], 0], ["Wer klopft im Wald an die Bäume?", ["🐦", "🐟", "🐄"], 0], ["Was sammeln die Wichtel im Herbst?", ["🌰", "🍦", "⚽"], 0]]);(QUIZ["nacht"]=QUIZ["nacht"]||[]).push(...[["Was leuchtet in der Nacht am Himmel?", ["🌙", "🌈", "☀️"], 0], ["Wer ist nachts wach?", ["🦉", "🐓", "🐝"], 0]]);
 const GAMES=[
+ {id:'anlauttabelle',cat:'Schule',t:'Anlauttabelle',ico:'🔤',c:['#ffc93c','#d9821b']},
+ {id:'schulweg',cat:'Schule',t:'Sicher zur Schule',ico:'🚦',c:['#3ddc97','#118a6a']},
  {id:'reime',cat:'Schule',t:'Was reimt sich?',ico:'🏠',c:['#ff8f3c','#b4471b']},
  {id:'passtnicht',cat:'Schule',t:'Was passt nicht?',ico:'🤔',c:['#7c6cf0','#2e2477']},
  {id:'muster',cat:'Schule',t:'Was kommt als Nächstes?',ico:'🔴',c:['#ff5a4e','#8e1f3b']},
@@ -542,7 +574,7 @@ const GAMES=[
  {id:'tiere',cat:'Lernen',t:'Wer macht das?',ico:'🐮',c:['#3ddc97','#118a6a']},
  {id:'quiz',cat:'Lernen',t:'Hörspiel-Quiz',ico:'❓',c:['#ff5a4e','#8e1f3b']},
  {id:'englisch',cat:'Lernen',t:'Englisch',ico:'💬',c:['#9bd45a','#3f7a2a']},
- {id:'musik',cat:'Musik',t:'Musik machen',ico:'🎹',c:['#ffc93c','#d9821b']},
+ {id:'dirigent',cat:'Musik',t:'Dirigent',ico:'🪄',c:['#ffc93c','#b4471b']},{id:'musik',cat:'Musik',t:'Musik machen',ico:'🎹',c:['#ffc93c','#d9821b']},
  {id:'hochtief',cat:'Musik',t:'Hoch oder tief?',ico:'🎶',c:['#7c6cf0','#2e2477']},
  {id:'notenlesen',cat:'Musik',t:'Noten lesen',ico:'🎼',c:['#4cb6ff','#1b5fa6']},
  {id:'rhythmus',cat:'Musik',t:'Rhythmus klopfen',ico:'🥁',c:['#c58a4a','#6e4219']},
@@ -555,7 +587,7 @@ const WORLD=[{id:'story',t:'Geschichten-Erfinder',ico:'🪄',c:['#7c6cf0','#2e24
 const MODS=[
  ['Startseite','tab.day','Mein Tag (Aufgaben, Anziehen, Heute, Licht)'],['Startseite','tab.lib','Hören'],['Startseite','tab.games','Spielen'],['Startseite','tab.world','Entdecken'],
  ['Mein Tag','day.rout','Aufgaben morgens & abends'],['Mein Tag','day.cd','Wie oft noch schlafen?'],['Mein Tag','day.wx','Was ziehe ich an?'],
- ['Mein Tag','day.joke','Witz & Rätsel des Tages'],['Mein Tag','day.light','Zimmerlicht'],['Mein Tag','day.night','Gute-Nacht-Knopf'],['Mein Tag','day.amp','Aufsteh-Ampel'],['Mein Tag','day.cal','Kalender in Bildern'],['Mein Tag','day.teeth','Zähneputz-Timer'],['Mein Tag','day.garden','Mein Garten (Sensor & Vögel)'],['Mein Tag','day.alarm','Wecker'],['Mein Tag','day.announce','Durchsagen & Türklingel'],
+ ['Mein Tag','day.joke','Witz & Rätsel des Tages'],['Mein Tag','day.light','Zimmerlicht'],['Mein Tag','day.night','Gute-Nacht-Knopf'],['Mein Tag','day.amp','Aufsteh-Ampel'],['Mein Tag','day.cal','Kalender in Bildern'],['Mein Tag','day.teeth','Zähneputz-Timer'],['Mein Tag','day.feel','Wie geht’s dir? (Gefühle & Atmen)'],['Mein Tag','day.advent','Adventskalender (1.–24. Dezember)'],['Mein Tag','day.school','Schule: Stundenplan & Ranzen'],['Startseite','frame','Bilderrahmen mit Familienfotos'],['Mein Tag','day.garden','Mein Garten (Sensor & Vögel)'],['Mein Tag','day.alarm','Wecker'],['Mein Tag','day.announce','Durchsagen & Türklingel'],
  ['Hörspiele','lib.rec','Selbst aufnehmen'],['Hörspiele','lib.yt','Hörspiele von YouTube'],['Hörspiele','lib.ai','Meine erfundenen Geschichten'],['Hörspiele','lib.studio','Hörspiel-Studio (Geräusche & Musik)'],
  ...WORLD.map(w=>['Entdecken','w.'+w.id,w.t]),['Familie','lib.fam','Familie liest vor'],['Familie','fam.send','Bilder an Oma schicken'],
  ...GAMES.map(g=>['Spiele','game.'+g.id,g.t]),
@@ -603,7 +635,7 @@ let S={vol:5,max:8,sleep:0,gameLim:0,gameUsed:0,day:'',pos:{},stars:0,wake:'07:0
 try{Object.assign(S,JSON.parse(localStorage.getItem('kinderbox')||'{}'))}catch(e){}
 S.ai=Object.assign({len:'kurz',tone:'ruhig',tabu:'',voice:'rounded',saved:[]},S.ai||{});S.prog=S.prog||{};S.qlog=S.qlog||[];
 const save=()=>{try{localStorage.setItem('kinderbox',JSON.stringify(S))}catch(e){}if(typeof BOX!=='undefined'&&BOX)boxSave()};
-const today=new Date().toDateString();if(S.day!==today){S.day=today;S.gameUsed=0}
+const today=new Date().toDateString();if(S.day!==today){S.day=today;S.gameUsed=0};normalizeS();
 const on=id=>!S.off[id];
 let cur=null,playing=false,sleepLeft=0,view='',game=null;
 const G={ids:[],to(f,ms){this.ids.push(setTimeout(f,ms))},iv(f,ms){this.ids.push(setInterval(f,ms))},clear(){this.ids.forEach(i=>{clearTimeout(i);clearInterval(i)});this.ids=[]}};
@@ -617,7 +649,8 @@ const visStories=()=>STORIES.filter(s=>on('lib.yt')||s.src!=='YouTube');
 let ac=null;
 const AC=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
 const vv=()=>S.vol?.02+.025*S.vol:.0001;
-function env(node,d,v){const g=ac.createGain();g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);node.connect(g).connect(ac.destination)}
+let outG=null;const OUTN=()=>{AC();if(!outG){outG=ac.createGain();outG.connect(ac.destination)}return outG};
+function env(node,d,v){const g=ac.createGain();g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);node.connect(g).connect(OUTN())}
 function tone(f,d=.25,type='sine'){try{AC();const o=ac.createOscillator();o.type=type;o.frequency.value=f;env(o,d,vv());o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function sweep(f1,f2,d,type='sine'){try{AC();const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f1,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+d);env(o,d,vv());o.start();o.stop(ac.currentTime+d)}catch(e){}}
 function noise(d=.15,f=3000,type='highpass'){try{AC();const b=ac.createBuffer(1,Math.ceil(ac.sampleRate*d),ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
@@ -655,7 +688,7 @@ function applyMods(){for(const t in TABM)$(t).hidden=!on(TABM[t]);$('stars').hid
 function renderStars(){$('stars').textContent='⭐ '+(S.stars||0)}
 function addStar(n=1){if(!on('stars'))return;S.stars=(S.stars||0)+n;S.pet.earned=(S.pet.earned||0)+n;save();renderStars();petCheer(n)}
 function renderAlbum(newI){$('alStars').textContent='⭐ '+S.stars;
- $('alGrid').innerHTML=STICKERS.map((s,i)=>S.stick.includes(i)?`<div class="st${i===newI?' new':''}">${s}</div>`:`<div class="st lock">?</div>`).join('');
+ $('alGrid').innerHTML=STICKERS.map((s,i)=>S.stick.includes(i)?`<div class="st${i===newI?' new':''}">${s}</div>`:`<div class="st lock">?</div>`).join('')+(S.xstick||[]).map(x=>`<div class="st" style="background:#1f8a5b">${x}</div>`).join('');
  $('alBuy').disabled=S.stars<3||S.stick.length>=STICKERS.length;$('alBuy').style.opacity=$('alBuy').disabled?.45:1;
  $('alThemes').innerHTML=Object.entries(THEMES).map(([k,t])=>`<button class="th" data-t="${k}" aria-pressed="${S.theme===k}"><i style="background:${t[1]}"></i>${t[0]}${S.themes.includes(k)?'':' · 10 ⭐'}</button>`).join('')}
 $('stars').onclick=()=>{renderAlbum();show('vAlbum')};
@@ -702,10 +735,12 @@ function renderRec(){$('rState').textContent=rec?`Aufnahme läuft … ${fmt(recT
  $('rBtn').classList.toggle('on',!!rec);$('rAfter').style.display=recUrl&&!rec?'':'none';
  document.querySelectorAll('.fx').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fx))}
 $('rBtn').onclick=async()=>{if(rec){rec.stop();return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];const r=new MediaRecorder(st);rec=r;
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];let rs=st,mixD=null;
+  if(on('lib.studio')){try{AC();mixD=ac.createMediaStreamDestination();ac.createMediaStreamSource(st).connect(mixD);OUTN().connect(mixD);rs=mixD.stream}catch(e){mixD=null}}
+  const r=new MediaRecorder(rs);rec=r;
   r.ondataavailable=e=>recChunks.push(e.data);
-  r.onstop=()=>{st.getTracks().forEach(t=>t.stop());recBlob=new Blob(recChunks,{type:r.mimeType});recUrl=URL.createObjectURL(recBlob);rec=null;clearInterval(recTimer);tone(660,.15);renderRec()};
-  playing=false;player.pause();r.start();recT=0;recTimer=setInterval(()=>{recT++;renderRec();if(recT>=300&&rec)rec.stop()},1000);tone(880,.15);renderRec()}
+  r.onstop=()=>{st.getTracks().forEach(t=>t.stop());if(mixD){try{outG.disconnect(mixD)}catch(e){}}G.clear();recBlob=new Blob(recChunks,{type:r.mimeType});recUrl=URL.createObjectURL(recBlob);rec=null;clearInterval(recTimer);tone(660,.15);renderRec()};
+  playing=false;player.pause();r.start();if(mixD)moodStart();recT=0;recTimer=setInterval(()=>{recT++;renderRec();if(recT>=300&&rec)rec.stop()},1000);tone(880,.15);renderRec()}
  catch(e){rec=null;$('rState').textContent='Hier gibt es kein Mikrofon. Auf der Box nimmt das USB-Mikro auf – zum Ausprobieren kannst du eine Tondatei wählen.';$('rFileW').style.display=''}};
 $('rFile').onchange=e=>{const f=e.target.files[0];if(f){recBlob=f;recUrl=URL.createObjectURL(f);renderRec()}};
 $('rPlay').onclick=()=>playUrl(recUrl,fx);
@@ -768,6 +803,100 @@ function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
  const html=gs.length?`<div class="home">${gs.map(g=>`<button class="card" data-g="${g.id}" ${out?'disabled style="opacity:.4"':''} aria-label="${g.t}">${cover(g)}${LVDEF[g.id]?`<span class="lvc">Stufe ${lvl(g.id)+1}</span>`:''}<span class="ttl">${g.t}</span></button>`).join('')}</div>`:'';
  $('gameGrid').innerHTML=html||'<p class="note">Im Elternbereich sind gerade keine Spiele eingeschaltet.</p>'}
 $('gameGrid').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled&&armed(b))startGame(b.dataset.g)};
+
+
+/* =================== Mein Tag: Wie geht's dir? =================== */
+const headD=t=>`<button class="back" data-hub>‹ Mein Tag</button><div class="ghead"><h2>${t}</h2></div>`;
+document.addEventListener('click',e=>{if(e.target.closest('[data-hub]')){G.clear();stopRead&&stopRead();renderHub();show('vHub')}});
+const FEELS=[['froh','😄','Fröhlich'],['gut','🙂','Gut'],['müde','😴','Müde'],['traurig','😢','Traurig'],['wütend','😠','Wütend'],['ängstlich','😟','Ängstlich']];
+const FEEL_SAY={froh:['Wie schön! Ich freu mich mit dir.','Juhu! Fröhlich sein ist toll.','Da strahl ich gleich mit!'],
+ gut:['Schön, dass es dir gut geht.','Prima! Dann wird das ein schöner Tag.','Das freut mich.'],
+ müde:['Müde sein ist ganz normal. Vielleicht hilft ein bisschen Ausruhen.','Dann machen wir es heute gemütlich.','Kuschel dich doch kurz ein.'],
+ traurig:['Das tut mir leid. Traurig sein ist in Ordnung.','Ich bin bei dir. Magst du es Mama oder Papa erzählen?','Manchmal hilft eine Umarmung.'],
+ wütend:['Wut ist ein starkes Gefühl. Das ist in Ordnung.','Wenn du wütend bist, hilft tiefes Atmen. Wollen wir es zusammen probieren?','Du darfst wütend sein. Lass uns zusammen ruhig werden.'],
+ ängstlich:['Das klingt, als ob du dir Sorgen machst. Du bist nicht allein.','Wenn du Angst hast, erzähl es Mama oder Papa.','Ich atme mit dir, dann wird es leichter.']};
+function wFeel(){show('vW');act='tag:gefuehle';
+ $('vW').innerHTML=headD('Wie geht’s dir?')+`<p class="prompt"><span class="pt">Wie fühlst du dich gerade?</span> <button class="pill" id="say" aria-label="Nochmal vorlesen">🔊 Nochmal</button></p><div class="feel">${FEELS.map(f=>`<button class="op" data-f="${f[0]}" data-s="${f[2]}" aria-label="${f[2]}">${f[1]}<span>${f[2]}</span></button>`).join('')}</div>`;
+ const rd=()=>readAlong([[$('vW').querySelector('.pt'),'Wie fühlst du dich gerade?'],...[...$('vW').querySelectorAll('[data-f]')].map(b=>[b,b.dataset.s])]);G.to(rd,250);$('say').onclick=rd;
+ $('vW').querySelector('.feel').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;stopRead();const k=b.dataset.f,f=FEELS.find(x=>x[0]===k),d=ymd(new Date());
+  (S.moods[d]=S.moods[d]||[]).push([part(),k]);const ks=Object.keys(S.moods).sort();while(ks.length>40)delete S.moods[ks.shift()];save();
+  const hard=['traurig','wütend','ängstlich'].includes(k),line=fresh('feel-'+k,FEEL_SAY[k]);
+  $('vW').innerHTML=headD('Wie geht’s dir?')+`<div class="advbox"><span class="big">${f[1]}</span><p>${line}</p></div><div class="ctl" style="justify-content:center;display:flex;gap:12px;flex-wrap:wrap">${hard||k==='müde'?`<button class="pill" id="fBreath" style="background:#4cb6ff;color:#06263f">🫧 Zusammen atmen</button>`:''}${hard?`<button class="pill" id="fHug">🤗 Kuscheln mit ${esc(S.pet.name||'deinem Wesen')}</button>`:''}<button class="pill" id="fOk">${hard?'Später':'👍 Danke'}</button></div>`;
+  speak(line,'de',true);if(!hard)addStar();
+  if($('fBreath'))$('fBreath').onclick=breathe;if($('fHug'))$('fHug').onclick=()=>{$('vW').querySelector('.advbox').innerHTML=`<span class="big">${on('pet')?'<span style="display:inline-block;width:120px">'+petSvg()+'</span>':'🧸'}💛</span><p>Ich drück dich ganz fest. Du bist nicht allein.</p>`;speak('Ich drück dich ganz fest. Du bist nicht allein.','de',true)};
+  $('fOk').onclick=()=>{renderHub();show('vHub')}}}
+function breathe(){$('vW').innerHTML=headD('Zusammen atmen')+`<p class="prompt" id="brT">Atme mit dem Kreis.</p><div class="breath" id="brC">🫧</div><p class="note" id="brN"></p>`;
+ let k=0;const N=5,step=()=>{if(view!=='vW'||!$('brC'))return;if(k>=N*2){$('brT').textContent='Super! Spürst du, wie du ruhiger wirst?';speak('Super gemacht. Spürst du, wie du ruhiger wirst?','de',true);addStar();return}
+  const inn=k%2===0;$('brC').classList.toggle('in',inn);$('brT').textContent=inn?'Einatmen … 🌸':'Ausatmen … 🌬️';if(inn)$('brN').textContent=`${k/2+1} von ${N}`;
+  speak(inn?'Einatmen':'Und ausatmen','de',true);k++;G.to(step,4400)};G.to(step,600)}
+
+/* =================== Adventskalender =================== */
+const XJOKES=[['Was ist rot-weiß und rutscht den Kamin runter?','Der Weihnachtsmann im Schlitten-Modus!'],['Wie heißt das Rentier, das immer friert?','Brrr-udolf.'],['Was machen Schneemänner zum Frühstück?','Schneeflocken mit kalter Milch.'],['Was sagt der Tannenbaum zum Lametta?','Häng nicht so rum!'],['Warum ist der Schneemann so schlau?','Weil er einen Kopf voller Schnee-Ideen hat.'],['Was ist weiß und fliegt durch die Luft?','Ein Schnee-Ball, der Flügel hat.'],['Was legt der Nikolaus in die Stiefel von Fischen?','Fisch-Stäbchen.'],['Wie nennt man einen Weihnachtsmann am Strand?','Sandy Claus.']];
+const XSTORY=['Im Wald lebte ein kleiner Igel, der den Winter verschlafen wollte. Doch eines Morgens kitzelte ihn eine Schneeflocke an der Nase. Er blinzelte und sah: Alles war weiß und glitzerte. Da beschloss er, nur noch ein kleines bisschen wach zu bleiben, um den Schnee zu bewundern.',
+ 'Ein kleines Rentier konnte noch nicht fliegen. Es übte und übte, hüpfte und sprang. Am Abend hielt es die Augen zu, machte einen großen Satz – und schwebte plötzlich eine Handbreit über dem Schnee. Das war der Anfang von etwas ganz Großem.',
+ 'Die Wichtel in der Weihnachtswerkstatt hatten ein Problem: Ein Spielzeugzug wollte nicht fahren. Sie schraubten und klebten, bis der kleinste Wichtel sagte: Vielleicht braucht er nur eine Umarmung. Er drückte den Zug – und tschu-tschu, fuhr er los.',
+ 'Ein Schneemann stand allein im Garten. Ein Rotkehlchen setzte sich auf seine Mohrrüben-Nase und sang ihm ein Lied. Von da an war der Schneemann nie mehr allein, und jeden Morgen gab es ein kleines Konzert.',
+ 'Eine Schneeflocke fiel vom Himmel und hatte Angst, irgendwo allein zu landen. Doch unten lagen schon tausend andere Schneeflocken und riefen: Komm zu uns! Zusammen wurden sie die weichste Schneedecke der Welt.',
+ 'Der Mond schaute in der Adventszeit in alle Fenster. Überall brannten Lichter, und Kinder bastelten Sterne. Da wurde dem Mond ganz warm ums Herz, und er leuchtete in dieser Nacht besonders hell.'];
+const XMOVES=['Tanz wie eine Schneeflocke, ganz leicht und langsam!','Stapf durch den tiefen Schnee wie ein Schneemann!','Spring wie ein Rentier zehnmal hoch!','Roll dich zusammen wie ein Igel im Winterschlaf!','Flieg mit ausgebreiteten Armen wie ein Engel durch das Zimmer!','Schüttel dich wie ein Hund, der aus dem Schnee kommt!'];
+const XRIDDLE=[['Ich bin weiß, habe eine Karotten-Nase und schmelze in der Sonne. Wer bin ich?','Ein Schneemann ⛄'],['Ich bin grün, habe Nadeln und stehe an Weihnachten im Wohnzimmer. Was bin ich?','Ein Tannenbaum 🎄'],['Ich ziehe einen Schlitten und habe ein Geweih. Wer bin ich?','Ein Rentier 🦌'],['Ich falle vom Himmel, bin kalt und jede von uns ist anders. Was bin ich?','Eine Schneeflocke ❄️']];
+const XSTICK=['🎅','🦌','⛄','🎄','🎁','🍪','🔔','❄️','🧦','🛷','🌟','🧣'];
+function adventKind(n){if((S.adventMsg||{})[n])return 'msg';if(n===24)return 'heilig';return ['witz','sticker','geschichte','bewegung','lied','raetsel'][(n-1)%6]}
+function adventOrder(y){const a=Array.from({length:24},(_,i)=>i+1);let x=y*7919;for(let i=a.length-1;i>0;i--){x=(x*1103515245+12345)%2147483648;const j=x%(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function wAdvent(){show('vW');act='tag:advent';const now=new Date(),y=now.getFullYear(),day=now.getMonth()===11?now.getDate():0;
+ if(S.advent.y!==y)S.advent={y,o:[]};const cols=['#d93a3a','#1f8a5b','#c8901c','#2f6fc0'];
+ $('vW').innerHTML=headD('Adventskalender')+`<p class="prompt"><span class="pt">${day>24?'Frohe Weihnachten! 🎄':S.advent.o.includes(day)?'Das Türchen für heute ist schon offen. Morgen gibt es das nächste!':'Welches Türchen ist heute dran? Such die '+day+'!'}</span></p><div class="adv">${adventOrder(y).map((n,i)=>{const op=S.advent.o.includes(n);
+  return `<button class="door${op?' open':''}${n>day?' lock':''}${n===day&&!op?' today':''}" data-n="${n}" style="background:${cols[i%4]}" aria-label="Türchen ${n}">${op?({witz:'😄',sticker:XSTICK[(n-1)%XSTICK.length],geschichte:'📖',bewegung:'💃',lied:'🎵',raetsel:'❓',msg:'💌',heilig:'🌟'})[adventKind(n)]:n}</button>`}).join('')}</div>`;
+ if(day&&day<=24&&!S.advent.o.includes(day))speak(`Welches Türchen ist heute dran? Such die ${day}!`,'de',true);
+ $('vW').querySelector('.adv').onclick=e=>{const b=e.target.closest('.door');if(!b)return;const n=+b.dataset.n;
+  if(n>day){tone(200,.2,'square');speak(`Das ist die ${n}. Da musst du noch ${n-day} mal schlafen.`,'de',true);return}
+  const first=!S.advent.o.includes(n);if(first){S.advent.o.push(n);save();addStar(n===24?3:1);fanfare()}adventOpen(n)}}
+function adventOpen(n){const k=adventKind(n);let ico='🎁',txt='',extra='';
+ if(k==='msg'){ico='💌';txt=S.adventMsg[n]}
+ else if(k==='heilig'){ico='🌟';txt='Heute ist Heiligabend! Frohe Weihnachten! Danke, dass du jeden Tag ein Türchen aufgemacht hast. Dafür gibt es drei Sterne.'}
+ else if(k==='witz'){const j=XJOKES[Math.floor((n-1)/6)%XJOKES.length];ico='😄';txt=j[0];extra=`<button class="pill" id="axA">Auflösung</button>`;G.to(()=>{if($('axA'))$('axA').onclick=()=>{$('axT').textContent=j[0]+' – '+j[1];speak(j[1],'de',true)}},0)}
+ else if(k==='sticker'){const st=XSTICK[(n-1)%XSTICK.length];ico=st;txt='Ein Weihnachts-Sticker für dich! Den findest du jetzt in deinem Album.';S.xstick=S.xstick||[];if(!S.xstick.includes(st)){S.xstick.push(st);save()}}
+ else if(k==='geschichte'){ico='📖';txt=XSTORY[Math.floor((n-1)/6)%XSTORY.length]}
+ else if(k==='bewegung'){ico='💃';txt=XMOVES[Math.floor((n-1)/6)%XMOVES.length]}
+ else if(k==='raetsel'){const r=XRIDDLE[Math.floor((n-1)/6)%XRIDDLE.length];ico='❓';txt=r[0];extra=`<button class="pill" id="axA">Auflösung</button>`;G.to(()=>{if($('axA'))$('axA').onclick=()=>{$('axT').textContent=r[0]+' – '+r[1];speak(r[1].replace(/\p{Extended_Pictographic}/gu,''),'de',true)}},0)}
+ else if(k==='lied'){ico='🎵';txt='Heute darfst du ein Weihnachtslied auf dem Xylophon spielen!';extra=`<button class="pill" id="axL" style="background:var(--sun);color:#2a1a00">🎹 Lied spielen</button>`;G.to(()=>{if($('axL'))$('axL').onclick=()=>{muMode=n%2?'weihnachtsmann':'jingle';startGame('musik')}},0)}
+ $('vW').innerHTML=headD('Türchen '+n)+`<div class="advbox"><span class="big">${ico}</span><p id="axT">${esc(txt)}</p></div><div class="ctl" style="display:flex;gap:10px;justify-content:center">${extra}<button class="pill" id="axB">🎄 Zum Kalender</button></div>`;
+ speak(txt.replace(/\p{Extended_Pictographic}/gu,''),'de',true);$('axB').onclick=wAdvent}
+
+/* =================== Schule: Stundenplan & Ranzen =================== */
+const SUBJ=[[/deutsch|lesen|schreiben/i,'📖'],[/mathe|rechnen/i,'🔢'],[/sport|turnen/i,'⚽'],[/schwimm/i,'🏊'],[/kunst|malen|basteln/i,'🎨'],[/musik/i,'🎵'],[/sach|hsu|nawi/i,'🌍'],[/englisch/i,'💬'],[/relig|ethik/i,'🕊️'],[/werken|technik/i,'🔨'],[/frei|ag/i,'🎲'],[/pause/i,'🍎']];
+const subjIco=t=>(SUBJ.find(x=>x[0].test(t))||[0,'📚'])[1];
+function wSchool(){show('vW');act='tag:schule';const now=new Date(),even=['abend','nacht'].includes(part());let d=new Date(now);
+ if(even||now.getDay()===0||now.getDay()===6){do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6)}
+ const wd=d.getDay(),DN=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],ABBR=['so','mo','di','mi','do','fr','sa'];
+ const plan=String((S.school.plan||{})[wd]||'').split(/[,;\n]/).map(x=>x.trim()).filter(Boolean);
+ const when=d.toDateString()===now.toDateString()?'Heute':(d-now<2*864e5&&d.getDate()===new Date(now.getTime()+864e5).getDate()?'Morgen':'Am '+DN[wd]);
+ const items=String(S.school.bag||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/\(([^)]*)\)\s*$/);const only=m?m[1].toLowerCase().split(/[ ,]+/):null;const t=x.replace(/\(([^)]*)\)\s*$/,'').trim(),em=(t.match(/\p{Extended_Pictographic}/u)||['🎒'])[0];return {t:t.replace(/\p{Extended_Pictographic}/gu,'').trim(),em,only}})
+  .filter(x=>!x.only||x.only.some(o=>o.startsWith(ABBR[wd])));
+ const key='bag-'+ymd(d);S.school.done=S.school.done&&S.school.done.k===key?S.school.done:{k:key,i:[]};
+ $('vW').innerHTML=headD('Schule')+`<p class="prompt"><span class="pt">${when} hast du:</span> <button class="pill" id="say" aria-label="Nochmal vorlesen">🔊 Nochmal</button></p>
+  <div class="plan">${plan.length?plan.map(p=>`<b data-s="${esc(p)}"><i>${subjIco(p)}</i>${esc(p)}</b>`).join(''):'<span class="note">Im Elternbereich den Stundenplan eintragen.</span>'}</div>
+  <p class="prompt" style="font-size:20px"><span class="pt2">🎒 Pack deinen Ranzen:</span></p><div class="bag">${items.map((x,i)=>`<button data-i="${i}" data-s="${esc(x.t)}" class="${S.school.done.i.includes(i)?'ok':''}"><i>${x.em}</i>${esc(x.t)}</button>`).join('')}</div>`;
+ const rd=()=>readAlong([[$('vW').querySelector('.pt'),when+' hast du:'],...[...$('vW').querySelectorAll('.plan b')].map(b=>[b,b.dataset.s]),[$('vW').querySelector('.pt2'),'Pack deinen Ranzen:'],...[...$('vW').querySelectorAll('.bag button')].map(b=>[b,b.dataset.s])]);
+ G.to(rd,300);$('say').onclick=rd;
+ $('vW').querySelector('.bag').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;stopRead();const i=+b.dataset.i,dn=S.school.done.i;
+  if(dn.includes(i)){dn.splice(dn.indexOf(i),1);b.classList.remove('ok')}else{dn.push(i);b.classList.add('ok');tone(660+dn.length*80,.15,'triangle');speak(b.dataset.s+', eingepackt!','de',true)}save();
+  if(dn.length===items.length&&items.length){addStar();G.to(()=>win('Ranzen fertig! 🎒','Alles eingepackt. Super!',wSchool,'Weiter'),700)}}}
+
+/* =================== Bilderrahmen =================== */
+let frameN=0,frameIdx=Math.floor(Math.random()*100000),frameOn=false,frameT=null;
+function frameTick(){if(!BOX||!S.frame||!on('frame')||!S.frame.on||!S.frame.dir||frameOn)return;
+ if(!['vHome','vHub','vLib','vPlayer'].includes(view)||part()==='nacht'||Date.now()-lastTouch<(S.frame.idle||5)*60000)return;
+ fetch('api/photos').then(r=>r.json()).then(j=>{if(!j.count||frameOn)return;frameN=j.count;frameOn=true;$('frame').classList.add('on');frameNext();frameT=setInterval(frameNext,Math.max(5,S.frame.sec||12)*1000)}).catch(()=>{})}
+function frameNext(){const im=[...$('frame').querySelectorAll('img')],a=im.find(x=>x.classList.contains('on')),b=im.find(x=>x!==a);
+ b.onload=()=>{b.classList.add('on');if(a)a.classList.remove('on')};b.src='api/photo?i='+(frameIdx++);const n=new Date();$('frameC').textContent=n.getHours()+':'+String(n.getMinutes()).padStart(2,'0')}
+function frameOff(e){if(!frameOn)return;frameOn=false;clearInterval(frameT);$('frame').classList.remove('on');$('frame').querySelectorAll('img').forEach(x=>{x.classList.remove('on');x.removeAttribute('src')});lastTouch=Date.now();if(e){e.preventDefault();e.stopPropagation()}}
+setInterval(frameTick,20000);
+
+/* =================== Spielzeit: Sanduhr & freundliches Ende =================== */
+function gameLeft(){return S.gameLim?Math.max(0,S.gameLim*60-S.gameUsed):Infinity}
+function gameLocked(){show('vGame');game=null;$('vGame').innerHTML=`<button class="back" data-back>‹ Alle Spiele</button><div class="lockg"><span class="big">${on('pet')?'<span style="display:inline-block;width:150px">'+petSvg()+'</span>':'😴'}</span><p class="prompt">Die Spiele schlafen jetzt bis morgen.</p><p class="note">Du kannst aber Hörspiele hören, malen oder draußen spielen!</p><div class="ctl" style="display:flex;gap:10px;justify-content:center"><button class="pill" id="lgH" style="background:var(--red)">🎧 Hören</button><button class="pill" id="lgA">🧭 Abenteuer</button></div></div>`;
+ speak('Für heute ist genug gespielt. Die Spiele schlafen jetzt bis morgen. Wie wäre es mit einem Hörspiel?','de',true);$('lgH').onclick=()=>{renderLib();show('vLib')};$('lgA').onclick=()=>openWorld('adv')}
 
 /* ================= Schulvorbereitung ================= */
 const RHYME=[[['Maus','🐭'],['Haus','🏠']],[['Hund','🐶'],['Mund','👄']],[['Kuh','🐄'],['Schuh','👟']],[['Hase','🐰'],['Nase','👃']],[['Katze','🐱'],['Tatze','🐾']],
@@ -866,10 +995,67 @@ function schreiben(){const sl=lvl('schreiben'),tCase=sl>=2?'klein':'gross',guide
   if(fc>=.5&&fo<=.55){S.wrote[L]=1;const up=gain('schreiben',2);if(up){levelUp('schreiben',schreiben);return}addStar();tone(880,.25,'triangle');fanfare();speak(pick(['Wunderschön geschrieben!','Super, das ist ein tolles '+L+'!','Klasse geschrieben!']),'de',true);
    win('Toll geschrieben!',inName&&todo.length>1?'Weiter mit dem nächsten Buchstaben aus deinem Namen.':'Willst du noch einen schreiben?',schreiben,'Weiter')}
   else{tone(300,.2);speak(fc<.5?'Fahr noch mehr vom Buchstaben nach.':'Versuch, auf dem Buchstaben zu bleiben.','de',true)}}}
-const RUN={reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+
+/* ---------- Anlauttabelle: Wörter schreiben wie in der ersten Klasse ---------- */
+const ANL=[['A','🐒','Affe'],['B','🍌','Banane'],['D','🦕','Dino'],['E','🫏','Esel'],['F','🐟','Fisch'],['G','🍴','Gabel'],['H','🐶','Hund'],['I','🦔','Igel'],['J','🪀','Jojo'],['K','🐱','Katze'],['L','🦁','Löwe'],['M','🐭','Maus'],['N','👃','Nase'],['O','👵','Oma'],
+ ['P','🖌️','Pinsel'],['R','🚀','Rakete'],['S','☀️','Sonne'],['T','🍅','Tomate'],['U','⌚','Uhr'],['W','🐳','Wal'],['Z','🦓','Zebra'],['AU','🚗','Auto'],['EI','🥚','Ei'],['SCH','🐑','Schaf'],['CH','👑','Krone (ch wie in Bauch)'],['Ä','🐻','Bär (ä)'],['Ö','🦁','Löwe (ö)']].filter(x=>!/^(CH|Ä|Ö)$/.test(x[0]));
+const AWORD=[['OMA','👵'],['OPA','👴'],['MAMA','👩'],['PAPA','👨'],['AUTO','🚗'],['EIS','🍦'],['MAUS','🐭'],['NASE','👃'],['HASE','🐰'],['ROSE','🌹'],['SOFA','🛋️'],['MOND','🌙'],['HUND','🐶'],['UHR','⌚'],['DOSE','🥫'],['TOR','🥅'],['LAMA','🦙'],['IGEL','🦔'],['NUDEL','🍝'],['TOMATE','🍅'],['RADIO','📻'],['SALAT','🥗'],['SCHAF','🐑'],['FISCH','🐟'],['BEIN','🦵'],['SEIL','🪢'],['DINO','🦕'],['ESEL','🫏']];
+const splitW=w=>{const o=[];for(let i=0;i<w.length;){const t=['SCH','AU','EI'].find(g=>w.startsWith(g,i));if(t){o.push(t);i+=t.length}else{o.push(w[i]);i++}}return o};
+let anlFree=false;
+function anlauttabelle(){const l=lvl('anlauttabelle'),free=anlFree;let goal=null,parts=[],typed=[],mis=0;
+ if(!free){goal=fresh('anlaut-wort',AWORD.filter(w=>splitW(w[0]).length<=[3,4,6][l]&&splitW(w[0]).every(p=>ANL.some(a=>a[0]===p))));parts=splitW(goal[0])}
+ const render=()=>{$('vGame').querySelector('.wrd').innerHTML=free?(typed.length?typed.map(t=>`<span>${t}</span>`).join(''):'<span class="e">…</span>'):parts.map((p,i)=>`<span class="${i<typed.length?'':'e'}">${i<typed.length?typed[i]:'&nbsp;'}</span>`).join('');
+  $('vGame').querySelectorAll('.anl button').forEach(b=>b.classList.toggle('hint',!free&&mis>=2&&b.dataset.a===parts[typed.length]))};
+ const say=free?'Tipp auf die Bilder und schreib ein Wort. Ich lese es dir vor!':`Schreib ${goal[0][0]+goal[0].slice(1).toLowerCase()}. Hör genau hin: ${parts.map(p=>p.toLowerCase()).join(' - ')}.`;
+ $('vGame').innerHTML=head('Anlauttabelle',`<button class="pill" id="anM">${free?'🎯 Wörter-Aufgaben':'✏️ Frei schreiben'}</button>`)+`<div class="prompt" style="margin:0"><span class="pt">${free?'Schreib ein Wort!':`<span style="font-size:1.6em">${goal[1]}</span> Schreib das Wort!`}</span> <button class="pill" id="say" aria-label="Nochmal vorlesen">🔊</button>${free?'<button class="pill" id="anR">🔊 Vorlesen</button><button class="pill" id="anX">⌫</button>':''}</div><div class="wrd"></div>
+  <div class="anl">${ANL.map(a=>`<button data-a="${a[0]}" aria-label="${a[0]} wie ${a[2]}"><i>${a[1]}</i><b>${a[0]}${a[0].length===1?a[0].toLowerCase():''}</b></button>`).join('')}</div>`;render();
+ const rd=()=>readAlong([[$('vGame').querySelector('.pt'),say]]);G.to(rd,250);$('say').onclick=rd;
+ $('anM').onclick=()=>{anlFree=!anlFree;anlauttabelle()};
+ if(free){$('anX').onclick=()=>{typed.pop();render()};$('anR').onclick=()=>{const w=typed.join('');if(w){speak(w.toLowerCase(),'de',true);if(w.length>=3){gain('anlauttabelle')}}}}
+ $('vGame').querySelector('.anl').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;stopRead();const a=ANL.find(x=>x[0]===b.dataset.a);
+  if(free){if(typed.length<12){typed.push(a[0]);tone(520+typed.length*40,.1,'triangle');speak(a[0]+' wie '+a[2].replace(/\s*\(.*\)/,''),'de',true)}render();return}
+  if(a[0]===parts[typed.length]){typed.push(a[0]);mis=0;tone(700+typed.length*90,.15,'triangle');render();
+   if(typed.length===parts.length){const up=gain('anlauttabelle',2);speak(`Super! Da steht ${goal[0][0]+goal[0].slice(1).toLowerCase()}.`,'de',true);G.to(()=>up?levelUp('anlauttabelle',anlauttabelle):anlauttabelle(),2200)}
+   else speak(a[0].toLowerCase(),'de',true)}
+  else{mis++;miss('anlauttabelle');tone(180,.25,'square');speak(`Das ist ${a[0]} wie ${a[2].replace(/\s*\(.*\)/,'')}. Hör nochmal: ${parts.map(p=>p.toLowerCase()).join(' - ')}.`,'de',true);render()}}}
+
+/* ---------- Sicher zur Schule ---------- */
+const WAY=[['🚦🔴🧍','Die Fußgänger-Ampel ist rot. Was machst du?',[['🧍','Stehen bleiben',1],['🏃','Schnell rüberlaufen',0],['🙈','Augen zu und los',0]]],
+ ['🚦🟢🧍','Die Ampel wird grün. Was machst du zuerst?',[['👀','Trotzdem nach links und rechts schauen',1],['🏃','Sofort losrennen',0],['📱','Aufs Handy schauen',0]]],
+ ['🦓🚗','Du willst über den Zebrastreifen. Ein Auto kommt.',[['✋','Warten, bis das Auto steht',1],['🏃','Schnell vor dem Auto rüber',0],['⚽','Erst mal Ball spielen',0]]],
+ ['⚽➡️🛣️','Dein Ball rollt auf die Straße.',[['🧍','Stehen bleiben und einen Erwachsenen holen',1],['🏃','Sofort hinterherrennen',0],['🙈','Einfach weiterlaufen',0]]],
+ ['🛣️⬛','Wo wartest du an der Straße?',[['⬛','Am Bordstein, einen Schritt zurück',1],['🛣️','Mitten auf der Straße',0],['🚙','Zwischen parkenden Autos',0]]],
+ ['🚙🚙','Darf man zwischen parkenden Autos über die Straße gehen?',[['🙅','Nein, da sehen dich die Autos nicht',1],['👍','Ja, das ist der kürzeste Weg',0]]],
+ ['🌙🚶','Es ist dunkel. Was hilft, damit Autos dich sehen?',[['🦺','Leuchtweste und Reflektoren',1],['🖤','Eine schwarze Jacke',0],['🕶️','Eine Sonnenbrille',0]]],
+ ['👀⬅️➡️','In welche Richtung schaust du zuerst, bevor du über die Straße gehst?',[['⬅️','Nach links',1],['⬆️','Nach oben',0],['⬇️','Auf den Boden',0]]],
+ ['🚌🚏','Du wartest auf den Bus. Wo stehst du?',[['🚏','Weiter hinten an der Haltestelle',1],['⬛','Ganz vorne an der Bordsteinkante',0],['🛣️','Auf der Straße',0]]],
+ ['🛴⛑️','Was gehört beim Rollerfahren auf den Kopf?',[['⛑️','Ein Helm',1],['🧢','Eine Kappe',0],['👑','Eine Krone',0]]],
+ ['🧑‍🦺🛑','Ein Schülerlotse hält die Kelle hoch.',[['✋','Warten, bis er dich rüberlässt',1],['🏃','Schnell vorbeilaufen',0],['👋','Winken und weitergehen',0]]],
+ ['🚗🙋','Ein fremder Mensch will dich im Auto mitnehmen.',[['🙅','Nein sagen und weitergehen',1],['🚗','Einsteigen',0],['🍬','Erst fragen, ob er Bonbons hat',0]]],
+ ['🚶🛣️','Wo gehst du, wenn es keinen Gehweg gibt?',[['⬅️','Ganz am Rand, den Autos entgegen',1],['🛣️','In der Mitte der Straße',0]]],
+ ['🎧🚦','Darf man an der Straße mit Kopfhörern laut Musik hören?',[['🙅','Lieber nicht, man hört die Autos nicht',1],['👍','Ja, klar',0]]]];
+function schulweg(){const q=fresh('schulweg',WAY,x=>x[1]),l=lvl('schulweg');
+ round('schulweg','Sicher zur Schule',`<span class="big">${q[0]}</span>${q[1]}`,q[1],shuffle(q[2].slice(0,l>=1?4:3)).map(o=>({h:`<b class="emo">${o[0]}</b><span>${o[1]}</span>`,s:o[1],ok:!!o[2],w:o[2]?'':'Hmm, ist das sicher? Überleg nochmal.',yes:'Richtig! '+q[2].find(x=>x[2])[1]+'. So bist du sicher.'})),schulweg)}
+
+/* ---------- Dirigent: die Kapelle spielt so schnell, wie du den Takt gibst ---------- */
+function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k=0,iv=520,beat=null,task=null,ok=0,last=Date.now(),tbpm=0;cnt.dir=cnt.dir||0;
+ const tasks=[['langsam',60,85,'🐢 Ganz langsam!'],['mittel',90,120,'🚶 Gemütlich gehen!'],['schnell',125,190,'🐇 Schnell!']];
+ $('vGame').innerHTML=head('Dirigent')+`<p class="prompt"><span class="pt" id="dT">Tipp im Takt auf den Taktstock. Die Kapelle spielt mit!</span></p><div class="band" id="dB"><i>🎺</i><i>🎷</i><i>🥁</i><i>🎺</i><i>🎻</i></div>
+  <div class="tempo">🐢<div><i id="dP" style="left:50%"></i></div>🐇</div><button class="baton" id="dS" aria-label="Taktstock">🪄</button>`;
+ const pos=()=>{const bpm=60000/iv;$('dP').style.left=Math.max(0,Math.min(100,(bpm-50)/150*100))+'%';return bpm};
+ const play=()=>{const n=mel[k%mel.length];tone(XF[n],Math.min(.5,iv/1000*.9),'triangle');if(k%2===0)tone(BASS[(k/2|0)%4],Math.min(.6,iv/1000),'sawtooth');if(k%2===1)snare();else kick();k++;
+  const bd=$('dB');if(bd){bd.classList.add('beat');setTimeout(()=>bd&&bd.classList.remove('beat'),110)}
+  if(Date.now()-last>2600){iv=Math.min(1400,iv*1.12)}if(iv>=1400){$('dT').textContent='Die Kapelle wartet auf dich … tipp im Takt!';return}
+  if(task){const b=pos();if(b>=task[1]&&b<=task[2]){ok++;if(ok>=8){cnt.dir++;const up=gain('dirigent');tone(1047,.3,'triangle');speak('Super dirigiert!','de',true);addStar();task=null;ok=0;G.to(()=>{if(up){G.clear();levelUp('dirigent',dirigent)}else newTask()},1500)}}else ok=0}
+  beat=setTimeout(play,iv)};
+ const newTask=()=>{task=pick(tasks.filter(t=>t!==task));ok=0;$('dT').textContent=task[3]+' Dirigier die Kapelle so.';speak(task[3].replace(/\p{Extended_Pictographic}/gu,'')+' Dirigier die Kapelle so.','de',true)};
+ $('dS').onpointerdown=()=>{const t=Date.now();taps.push(t);taps=taps.slice(-4);last=t;if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);if(d>250&&d<1400)iv=d}
+  $('dS').style.transform='rotate(-14deg)';setTimeout(()=>{const s=$('dS');if(s)s.style.transform=''},90);pos();if(beat===null)play();if(!task&&taps.length>=4&&!G._dirT){G._dirT=1;G.to(()=>{G._dirT=0;newTask()},3000)}};
+ G.iv(()=>{if(view!=='vGame'||game!=='dirigent'){clearTimeout(beat);beat=null}},500)}
+const RUN={anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
-function startGame(id,fromJ){backTo=fromJ?'journey':null;show('vGame');game=id;act='spiel:'+id;RUN[id]()}
-const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${extra}</div>`;
+function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');game=id;act='spiel:'+id;RUN[id]()}
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').textContent=t;$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
 $('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
@@ -1018,19 +1204,30 @@ function quiz(){const avail=visStories().filter(s=>QUIZ[s.id]);
 
 /* Musik machen */
 let muMode='xylo',band=false;const XF=[262,294,330,349,392,440,494,523],XN=['C','D','E','F','G','A','H','C'],XC=['#ff5a4e','#ff8f3c','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0','#ff8fb1','#ff5a4e'];
-const SONGS={entchen:['Alle meine Entchen',[0,1,2,3,4,4,5,5,5,5,4,5,5,5,5,4,3,3,3,3,2,2,1,1,1,1,0]],haenschen:['Hänschen klein',[4,2,2,3,1,1,0,1,2,3,4,4,4,4,2,2,3,1,1,0,2,4,4,0]]};
-function musik(){const modes=[['xylo','Xylophon'],['drums','Schlagzeug'],['entchen','🦆 Entchen'],['haenschen','🎵 Hänschen']];
+const SONGS={entchen:['Alle meine Entchen',[0,1,2,3,4,4,5,5,5,5,4,5,5,5,5,4,3,3,3,3,2,2,1,1,1,1,0],'🦆'],
+ haenschen:['Hänschen klein',[4,2,2,3,1,1,0,1,2,3,4,4,4,4,2,2,3,1,1,0,2,4,4,0],'🎒'],
+ weihnachtsmann:['Morgen kommt der Weihnachtsmann',[0,0,4,4,5,5,4,3,3,2,2,1,1,0,4,4,3,3,2,2,1,4,4,3,3,2,2,1,0,0,4,4,5,5,4,3,3,2,2,1,1,0],'🎅'],
+ jakob:['Bruder Jakob',[0,1,2,0,0,1,2,0,2,3,4,2,3,4,4,5,4,3,2,0,4,5,4,3,2,0],'🔔'],
+ jingle:['Jingle Bells',[2,2,2,2,2,2,2,4,0,1,2,3,3,3,3,3,2,2,2,2,1,1,2,1,4,2,2,2,2,2,2,2,4,0,1,2,3,3,3,3,3,2,2,2,4,4,3,1,0],'🛷'],
+ freude:['Freude schöner Götterfunken',[2,2,3,4,4,3,2,1,0,0,1,2,2,1,1,2,2,3,4,4,3,2,1,0,0,1,2,1,0,0],'🎺'],
+ lamm:['Mary hatt’ ein kleines Lamm',[2,1,0,1,2,2,2,1,1,1,2,4,4,2,1,0,1,2,2,2,2,1,1,2,1,0],'🐑']};
+function musik(){const modes=[['xylo','🎹 Frei spielen'],['drums','🥁 Schlagzeug'],['lieder','🎵 Lieder']];
+ if(muMode==='lieder'){$('vGame').innerHTML=head('Musik machen',modes.map(m=>`<button class="pill" data-mm="${m[0]}" aria-pressed="${m[0]==='lieder'}">${m[1]}</button>`).join(''))+`<p class="prompt"><span class="pt">Welches Lied willst du spielen?</span></p><div class="songs">${Object.entries(SONGS).map(([k,x])=>`<button data-song="${k}" data-s="${esc(x[0])}"><i>${x[2]}</i>${esc(x[0])}${(S.songs||{})[k]?' ⭐':''}</button>`).join('')}</div>`;
+  $('vGame').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{G.clear();muMode=b.dataset.mm;musik()});
+  $('vGame').querySelector('.songs').onclick=e=>{const b=e.target.closest('[data-song]');if(b){stopRead();muMode=b.dataset.song;musik()}};
+  G.to(()=>readAlong([[$('vGame').querySelector('.pt'),'Welches Lied willst du spielen?'],...[...$('vGame').querySelectorAll('[data-song]')].map(b=>[b,b.dataset.s])]),250);return}
  const song=SONGS[muMode];let step=0;
  const body=muMode==='drums'?`<div class="pads">${[['🥁','Bass','#ff5a4e'],['🪘','Trommel','#4cb6ff'],['✨','Becken','#ffc93c'],['🎯','Tom','#3ddc97']].map((p,i)=>`<button class="pad" data-d="${i}" style="background:${p[2]}">${p[0]}<span>${p[1]}</span></button>`).join('')}</div>`
   :`${song?`<p class="prompt" id="muMsg">Spiel nach: tipp immer auf den hüpfenden Balken!</p>`:''}<div class="xy" id="xy">${XF.map((f,i)=>`<button class="bar" data-x="${i}" style="background:${XC[i]};height:${240-i*18}px">${XN[i]}</button>`).join('')}</div>`;
- $('vGame').innerHTML=head('Musik machen',modes.map(m=>`<button class="pill" data-mm="${m[0]}" aria-pressed="${muMode===m[0]}">${m[1]}</button>`).join('')+(muMode==='drums'?'':`<button class="pill" id="band" aria-pressed="${band}">🥁 Begleitband</button>`))+body;
+ $('vGame').innerHTML=head(song?song[2]+' '+song[0]:'Musik machen',modes.map(m=>`<button class="pill" data-mm="${m[0]}" aria-pressed="${muMode===m[0]||(song&&m[0]==='lieder')}">${m[1]}</button>`).join('')+(song?`<button class="pill" id="demo">▶ Vorspielen</button>`:'')+(muMode==='drums'?'':`<button class="pill" id="band" aria-pressed="${band}">🥁 Begleitband</button>`))+body;
+ if($('demo'))$('demo').onclick=()=>{G.clear();step=0;mark();song[1].forEach((n,k)=>G.to(()=>{const b=bars[n];tone(XF[n],.45,'triangle');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220)},k*420));G.to(()=>{$('muMsg').textContent='Jetzt du! Tipp immer auf den hüpfenden Balken.'},song[1].length*420+200)};
  $('vGame').querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>{G.clear();muMode=b.dataset.mm;musik()});
  if($('band')){$('band').onclick=()=>{G.clear();band=!band;musik()};if(band){let st=0;G.iv(()=>{const k=st++%8;if(k===0||k===4)kick();if(k===2||k===6)snare();noise(.03,8000)},260)}}
  const bars=[...$('vGame').querySelectorAll('.bar')];
  const mark=()=>bars.forEach((b,i)=>b.classList.toggle('next',!!song&&song[1][step]===i));mark();
  if(muMode==='drums'){$('vGame').querySelector('.pads').onpointerdown=e=>{const p=e.target.closest('.pad');if(p)[kick,snare,hat,tom][p.dataset.d]()};return}
  $('xy').onpointerdown=e=>{const b=e.target.closest('.bar');if(!b)return;const i=+b.dataset.x;tone(XF[i],.6,'triangle');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150);
-  if(song&&song[1][step]===i){step++;if(step>=song[1].length){addStar();G.to(()=>win('Toll gespielt!',`Du hast „${song[0]}“ gespielt.`,musik),600)}mark()}}}
+  if(song&&song[1][step]===i){step++;if(step>=song[1].length){S.songs=S.songs||{};const neu=!S.songs[muMode];S.songs[muMode]=1;save();addStar(neu?2:1);G.to(()=>win('Toll gespielt!',`Du hast „${song[0]}“ gespielt.`+(neu?' Ein neues Lied gelernt – 2 Sterne!':''),()=>{muMode='lieder';musik()},'Weiteres Lied'),600)}mark()}}}
 
 /* Hoch oder tief */
 function hochtief(){const l=lvl('hochtief'),R=[[6,12],[4,7],[2,4],[1,2]][l],base=220*Math.pow(2,Math.random()*1.5),st=(R[0]+(Math.random()*(R[1]-R[0]+1)|0))*(Math.random()<.5?1:-1),f2=base*Math.pow(2,st/12);
@@ -1139,11 +1336,15 @@ function storyReader(i){const s=S.ai.saved[i];if(!s)return;show('vW');
  stopMain();renderMini();speak(s.t+'.\n'+s.body,'de',true)}
 
 /* ---------- Hörspiel-Studio ---------- */
-let bgOn=false;
-function renderStudio(){$('stFx').innerHTML=SOUNDS.slice(0,8).map((x,i)=>`<button class="pill" data-sf="${i}">${x[0]} ${x[1]}</button>`).join('');$('stBg').setAttribute('aria-pressed',bgOn)}
-$('stFx').onclick=e=>{const b=e.target.closest('[data-sf]');if(b)SOUNDS[+b.dataset.sf][3]()};
-$('stBg').onclick=()=>{bgOn=!bgOn;$('stBg').setAttribute('aria-pressed',bgOn);
- if(bgOn){let k=0;const ns=[262,330,392,330,294,349,440,349];G.iv(()=>{if(bgOn)tone(ns[k++%8],.35)},400)}else G.clear()};
+let bgOn=false,bgMood='';const MOODS={froh:['☀️ Fröhlich',[262,330,392,523,392,330],330],spannend:['⚡ Spannend',[220,233,220,262,247,233],300],traum:['🌙 Träumerisch',[392,330,294,262,294,330],620],abenteuer:['🗺️ Abenteuer',[196,262,330,392,330,262],260]};
+const SFX=[['🚪','Tür',()=>{noise(.08,900,'bandpass');setTimeout(()=>sweep(220,140,.25,'square'),90)}],['👣','Schritte',()=>{for(let i=0;i<4;i++)setTimeout(()=>noise(.06,600,'lowpass'),i*320)}],['🌧️','Regen',()=>{for(let i=0;i<25;i++)setTimeout(()=>noise(.03,5000+Math.random()*3000),i*60)}],['⛈️','Donner',()=>{noise(1.4,180,'lowpass');noise(.4,700,'lowpass')}],
+ ['🐉','Drache',()=>{sweep(90,60,.9,'sawtooth');noise(.9,400,'lowpass')}],['🐴','Pferd',()=>{for(let i=0;i<6;i++)setTimeout(()=>tone(i%2?180:240,.06,'square'),i*130)}],['🦉','Eule',()=>{tone(392,.35);setTimeout(()=>tone(330,.5),420)}],['✨','Zauber',()=>{for(let i=0;i<8;i++)setTimeout(()=>tone(1200+i*180,.12,'triangle'),i*60)}],
+ ['🔔','Glocke',()=>{tone(1568,.8);tone(2093,.6)}],['🚀','Rakete',()=>{sweep(80,900,1.4,'sawtooth');noise(1.2,1200,'lowpass')}],['👏','Applaus',()=>{for(let i=0;i<30;i++)setTimeout(()=>noise(.03,2500,'bandpass'),i*45+Math.random()*30)}],['🎉','Tadaa',fanfare]];
+function renderStudio(){$('stMood').innerHTML=`<button class="pill" data-md="" aria-pressed="${!bgMood}">🔇 Ohne Musik</button>`+Object.entries(MOODS).map(([k,m])=>`<button class="pill" data-md="${k}" aria-pressed="${bgMood===k}">${m[0]}</button>`).join('');
+ $('stFx').innerHTML=SFX.map((x,i)=>`<button class="pill" data-sf="${i}">${x[0]} ${x[1]}</button>`).join('')}
+function moodStart(){G.clear();if(!bgMood)return;const m=MOODS[bgMood];let k=0;G.iv(()=>{tone(m[1][k%m[1].length],m[2]/1000*1.3,'triangle');if(k%2===0)tone(m[1][0]/2,m[2]/1000*1.8,'sine');k++},m[2])}
+$('stMood').onclick=e=>{const b=e.target.closest('[data-md]');if(!b)return;bgMood=b.dataset.md;renderStudio();moodStart()};
+$('stFx').onclick=e=>{const b=e.target.closest('[data-sf]');if(b)SFX[+b.dataset.sf][2]()};
 
 /* ---------- Englisch & Noten ---------- */
 /* ---------- Stufen: jedes Spiel wird mit der Zeit schwerer ---------- */
@@ -1165,7 +1366,8 @@ const LVDEF={
  hochtief:['Großer Sprung','Mittlerer Sprung','Kleiner Sprung','Ganz knapp'],
  rhythmus:['Kurz','Länger','Lang','Ganz genau'],
  simon:['Langsam','Schneller','Blitzschnell'],
- maulwurf:['Langsam','Schneller','Blumen schonen','Zwei auf einmal']};
+ maulwurf:['Langsam','Schneller','Blumen schonen','Zwei auf einmal'],
+ anlauttabelle:['Kurze Wörter','Mittlere Wörter','Lange Wörter'],schulweg:['Erste Regeln','Profi'],dirigent:['Takt halten','Profi-Dirigent']};
 const need=l=>6+l*2;
 S.gp=S.gp||{};
 for(const g in LVDEF)if(!S.gp[g])S.gp[g]={lv:Math.min(LVDEF[g].length-1,Math.floor((S.prog[g]||0)/5)),xp:0,best:0,run:0};
@@ -1379,16 +1581,19 @@ const TILES={
  album:{t:'Meine Sticker',ico:'⭐',c:['#ffc93c','#d9821b'],m:['stars'],go:()=>{renderAlbum();show('vAlbum')}}};
 TILES.day={t:'Mein Tag',ico:'☀️',c:['#ffc93c','#d9821b'],m:['tab.day'],go:()=>{renderHub();show('vHub')}};
 TILES.explore.c=['#3ddc97','#118a6a'];
-const homeList=()=>['day','hear','play','paint','explore',on('pet')?'pet':'album'],HUB=['rout','dress','today','teeth','light','night'];
-const HL={morgen:['day','rout','dress','teeth'],tag:['play','today'],abend:['day','teeth','rout','night'],nacht:['day','night']};
+TILES.feel={t:'Wie geht’s dir?',ico:'😊',c:['#ff8fb1','#b4476e'],m:['tab.day','day.feel'],go:()=>wFeel()};
+TILES.advent={t:'Adventskalender',ico:'🎄',c:['#3ddc97','#0f6b4c'],m:['tab.day','day.advent'],go:()=>wAdvent(),when:()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=26}};
+TILES.school={t:'Schule',ico:'🎒',c:['#4cb6ff','#1b5fa6'],m:['tab.day','day.school'],go:()=>wSchool(),when:()=>!!(S.school&&S.school.on)};
+const homeList=()=>['day','hear','play','paint','explore',on('pet')?'pet':'album'],HUB=['advent','rout','school','feel','dress','today','teeth','light','night'];
+const HL={morgen:['day','rout','dress','advent'],tag:['play','today'],abend:['day','teeth','night','feel','school'],nacht:['day','night']};
 const PARTN={morgen:'Morgen',tag:'Nachmittag',abend:'Abend',nacht:'Nacht'};
 function part(){if(S.dayMode&&S.dayMode!=='auto')return S.dayMode;const h=new Date().getHours();return h<5||h>=21?'nacht':h<11?'morgen':h<17?'tag':'abend'}
-const tileOk=k=>TILES[k].m.every(on);
+const tileOk=k=>TILES[k].m.every(on)&&(!TILES[k].when||TILES[k].when());
 const tileHtml=k=>{const x=TILES[k],t=k==='pet'?(S.pet.name||'Mein Wesen'):x.t,cv=k==='pet'?`<div class="cv" style="background:linear-gradient(160deg,#ffd6e5,#b48cff)">${petSvg()}</div>`:cover(x);
  return `<button class="card${HL[part()].includes(k)?' hl':''}" data-h="${k}" aria-label="${esc(t)}">${cv}<span class="ttl">${esc(t)}</span></button>`};
 TILES.pet={t:'Mein Wesen',ico:'🐣',c:['#ffd6e5','#b48cff'],m:['pet'],go:wPet};
 function renderHome(){petGreet();const ks=homeList().filter(tileOk);$('homeGrid').classList.toggle('few',ks.length<=2);$('homeGrid').innerHTML=ks.map(tileHtml).join('')}
-function renderHub(){$('hubGrid').innerHTML=HUB.filter(tileOk).map(tileHtml).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>'}
+function renderHub(){const ks=HUB.filter(tileOk);$('hubGrid').classList.toggle('n4',ks.length>=7&&ks.length<=8);$('hubGrid').classList.toggle('n5',ks.length>8);$('hubGrid').innerHTML=ks.map(tileHtml).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>'}
 const tileClick=e=>{const b=e.target.closest('[data-h]');if(b&&armed(b))TILES[b.dataset.h].go()};
 $('homeGrid').onclick=tileClick;$('hubGrid').onclick=tileClick;
 $('dayBack').onclick=()=>{renderHub();show('vHub')};
@@ -1563,7 +1768,7 @@ function boxEvent(e){if(!e||!e.type)return;
 /* ---------- Anbindung an das Box-Backend (nur wenn die Seite vom Pi kommt) ---------- */
 let boxSaveT=null;
 function normalizeS(){S.ai=Object.assign({len:'kurz',tone:'ruhig',tabu:'',voice:'rounded',saved:[]},S.ai||{});S.pet=Object.assign({name:'',color:'#ff8fb1',earned:0,wear:[],greet:''},S.pet||{});
- S.series=Object.assign({world:'',eps:[]},S.series||{});S.prog=S.prog||{};S.qlog=S.qlog||[];S.drawings=S.drawings||[];S.off=S.off||{};S.pos=S.pos||{};S.stick=S.stick||[];S.themes=S.themes||['std'];S.usage=S.usage||{};S.adv=Object.assign({done:[]},S.adv||{});S.read=Object.assign({lvl:1,ok:0,total:0},S.read||{})}
+ S.series=Object.assign({world:'',eps:[]},S.series||{});S.prog=S.prog||{};S.qlog=S.qlog||[];S.drawings=S.drawings||[];S.off=S.off||{};S.pos=S.pos||{};S.stick=S.stick||[];S.themes=S.themes||['std'];S.usage=S.usage||{};S.adv=Object.assign({done:[]},S.adv||{});S.moods=S.moods||{};S.advent=S.advent||{y:0,o:[]};S.school=Object.assign({on:false,plan:{},bag:'Federmäppchen ✏️\nHausaufgabenheft 📒\nTrinkflasche 🚰\nBrotdose 🥪\nSportbeutel 👟 (Di)'},S.school||{});S.frame=Object.assign({on:true,dir:'',idle:5,sec:12},S.frame||{});S.read=Object.assign({lvl:1,ok:0,total:0},S.read||{})}
 function boxSave(){clearTimeout(boxSaveT);boxSaveT=setTimeout(()=>{const st={...S};delete st.pin;delete st.pos;
  fetch('api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({state:st,from:'kind'})}).catch(()=>{})},1500)}
 async function boxCmd(cmd,extra={}){try{const r=await fetch('api/player',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cmd,...extra})});if(!r.ok){const j=await r.json().catch(()=>({}));alertShow('😕','Das klappt gerade nicht',j.error||'Die Box konnte das Hörspiel nicht starten.')}}catch(e){}}
@@ -1602,7 +1807,7 @@ async function boxMic(){if(boxRec){boxRec.stop();return}
 
 /* ---------- Nutzung mitzählen (für die Eltern-Seite) ---------- */
 S.usage=S.usage||{};let act='start',lastTouch=Date.now(),usageN=0;
-document.addEventListener('pointerdown',()=>{lastTouch=Date.now()},true);
+document.addEventListener('pointerdown',e=>{if(frameOn){frameOff(e);return}lastTouch=Date.now()},true);document.addEventListener('click',e=>{if(Date.now()-lastTouch<400&&e.target.closest&&e.target.closest('#frame'))e.stopPropagation()},true);
 const ACTMAP={vHome:'start',vHub:'tag',vLib:'hoeren-liste',vPlayer:'hoeren',vRec:'aufnehmen',vGames:'spiele-liste',vWorld:'entdecken-liste',vPet:'wesen',vAlbum:'sticker',vDay:'tag'};
 function trackUsage(){if(document.hidden)return;const d=ymd(new Date()),u=S.usage[d]||(S.usage[d]={});
  if(Date.now()-lastTouch<120000){u[act]=(u[act]||0)+1;u._bild=(u._bild||0)+1}
@@ -1780,7 +1985,7 @@ setInterval(()=>{const n=clk();
  if(cur&&playing&&!BOX){const p=pos(cur.id);p.t++;if(p.t>=cur.ch[p.ci]){if(p.ci<cur.ch.length-1){p.ci++;p.t=0}else{p.ci=0;p.t=0;playing=false}}save();renderPlayer();if(view==='vLib'&&n.getSeconds()%5===0)renderLib()}
  if(cur&&playing&&sleepLeft>0&&--sleepLeft===0){playing=false;if(BOX)boxCmd('pause');renderPlayer()}
  renderNight();checkAlarm(n);trackUsage();
- if(view==='vGame'&&S.gameLim){S.gameUsed++;save();if(S.gameUsed>=S.gameLim*60){renderGames();show('vGames')}}},1000);
+ if(view==='vGame'&&S.gameLim&&game&&game!=='malen'){S.gameUsed++;if(S.gameUsed%10===0)save();const l=gameLeft();const sg=document.getElementById('sandG');if(sg)sg.textContent='⏳ '+Math.ceil(l/60)+' Min';if(l===120)speak('Noch zwei Minuten Spielzeit.','de',true);if(l<=0){G.clear();gameLocked()}}},1000);
 
 /* ---------- Lautstärke ---------- */
 function renderVol(){$('bars').innerHTML=Array.from({length:10},(_,i)=>`<i class="${i<S.vol?'on':''}" style="height:${8+i*2}px;${i>=S.max?'opacity:.25':''}"></i>`).join('')}
