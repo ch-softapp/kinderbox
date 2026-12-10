@@ -94,7 +94,7 @@ Nach Änderungen: `sudo systemctl restart kinderbox`.
 Die eingebaute Piper-Stimme läuft ohne Internet, klingt aber eher technisch. Viel schöner klingen die Azure-Stimmen von Microsoft – bis 500.000 Zeichen im Monat kostenlos, und jeder Satz wird nur einmal erzeugt und dann auf der Box gespeichert.
 
 Den Schlüssel trägst du auf der Eltern-Seite ein: **KI → Schlüssel für Stimme und KI → Natürliche Stimme**. Dort steht die Anleitung Schritt für Schritt, und mit **Testen** siehst du sofort, ob alles passt. Ein Neustart ist nicht nötig.
-Genauso trägst du dort den KI-Schlüssel (Anthropic) und optional den für die Spracherkennung (OpenAI) ein, den GitHub-Token für Updates unter **System**.
+Derselbe Azure-Schlüssel übernimmt auch die Spracherkennung (Lese-Pate, Fragen ans Mikrofon, 5 Stunden im Monat kostenlos). Dort trägst du außerdem den KI-Schlüssel (Anthropic) ein, den GitHub-Token für Updates unter **System**. OpenAI wird nicht gebraucht.
 
 Kurz: portal.azure.com → *Ressource erstellen* → „Speech-Dienst“ (direkt, nicht über Microsoft Foundry) → Region *West Europe*, Tarif *Free F0* → *Schlüssel und Endpunkt* → Schlüssel 1 kopieren.
 Danach unter *KI → Stimmen der Box* jede Stimme mit ▶ anhören und auswählen.

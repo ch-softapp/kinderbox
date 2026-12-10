@@ -98,10 +98,26 @@ export class TTS {
 
 /** Spracherkennung (optional, z. B. whisper.cpp). */
 export class STT {
-  constructor(cfg, dataDir, fetchImpl) { this.cfg = cfg; this.fetch = fetchImpl; this.dir = path.join(dataDir, 'stt'); fs.mkdirSync(this.dir, { recursive: true }); }
-  get enabled() { return !!(this.cfg.cmd?.length || this.cfg.openaiKey); }
+  constructor(cfg, dataDir, fetchImpl, azure = {}) { this.cfg = cfg; this.azure = azure; this.fetch = fetchImpl; this.dir = path.join(dataDir, 'stt'); fs.mkdirSync(this.dir, { recursive: true }); }
+  get enabled() { return !!(this.azure?.key || this.cfg.cmd?.length || this.cfg.openaiKey); }
+  /** Aufnahme (webm/ogg aus dem Browser) in 16-kHz-Mono-WAV umwandeln. */
+  async toWav(buf) {
+    const src = path.join(this.dir, crypto.randomBytes(6).toString('hex'));
+    fs.writeFileSync(src + '.webm', buf);
+    try { await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', src + '.webm', '-ar', '16000', '-ac', '1', '-f', 'wav', src + '.wav'], { timeout: 30000 }); return fs.readFileSync(src + '.wav'); }
+    finally { for (const e of ['.webm', '.wav']) fs.rm(src + e, () => {}); }
+  }
   async text(buf) {
     if (!this.enabled) throw Object.assign(new Error('Keine Spracherkennung eingerichtet'), { status: 501 });
+    // 1. Azure – derselbe Schlüssel wie für die Stimme (5 Stunden im Monat kostenlos)
+    if (this.azure?.key) {
+      const wav = await this.toWav(buf);
+      const r = await (this.fetch || fetch)(`https://${this.azure.region || 'westeurope'}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=de-DE&format=simple`,
+        { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': this.azure.key, 'content-type': 'audio/wav; codecs=audio/pcm; samplerate=16000', accept: 'application/json' }, body: wav });
+      if (!r.ok) throw Object.assign(new Error('Spracherkennung: ' + r.status), { status: 502 });
+      const j = await r.json();
+      return j.RecognitionStatus === 'Success' ? String(j.DisplayText || '').trim() : '';
+    }
     if (this.cfg.openaiKey) {
       const fd = new FormData();
       fd.append('file', new Blob([buf], { type: 'audio/webm' }), 'frage.webm');

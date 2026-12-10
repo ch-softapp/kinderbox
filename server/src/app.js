@@ -47,7 +47,7 @@ export function createApp(cfg, deps = {}) {
   const saveKeys = () => { const tmp = keysFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(keys), { mode: 0o600 }); fs.renameSync(tmp, keysFile); applyKeys(); };
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
   const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
-  const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch);
+  const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch, cfg.tts.azure);
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
   const hw = deps.hw || new Hardware(cfg);
   const updater = deps.updater || new Updater(cfg.update, { fetchImpl: deps.fetch });
@@ -280,7 +280,7 @@ export function createApp(cfg, deps = {}) {
         if (which === 'azure') {
           if (!cfg.tts.azure.key) return send(res, 200, { ok: false, msg: 'Noch kein Schlüssel eingetragen.' });
           const r = await f(`https://${cfg.tts.azure.region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`, { method: 'POST', headers: { 'Ocp-Apim-Subscription-Key': cfg.tts.azure.key, 'content-length': '0' } });
-          return send(res, 200, r.ok ? { ok: true, msg: 'Schlüssel funktioniert. Die Box spricht jetzt mit den natürlichen Stimmen.' } : { ok: false, msg: r.status === 401 ? 'Schlüssel oder Region passt nicht (Fehler 401). Prüfe, ob die Region zur Ressource gehört.' : 'Azure antwortet mit Fehler ' + r.status + '.' });
+          return send(res, 200, r.ok ? { ok: true, msg: 'Schlüssel funktioniert. Die Box spricht jetzt mit natürlichen Stimmen und versteht gesprochene Wörter.' } : { ok: false, msg: r.status === 401 ? 'Schlüssel oder Region passt nicht (Fehler 401). Prüfe, ob die Region zur Ressource gehört.' : 'Azure antwortet mit Fehler ' + r.status + '.' });
         }
         if (which === 'ai') {
           if (!cfg.ai.apiKey) return send(res, 200, { ok: false, msg: 'Noch kein Schlüssel eingetragen.' });
