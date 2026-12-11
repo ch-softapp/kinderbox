@@ -182,10 +182,10 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
       <div class="pn" id="wLight"><h3>Mein Zimmerlicht</h3><div class="light"><div id="bulb"></div><div class="lctl"><button class="pill" id="lOn" style="background:#3a3245">Licht an</button><input type="range" id="lB" min="5" max="100" aria-label="Helligkeit"><div class="lcs" id="lcs"></div></div></div></div>
       <div class="pn" id="wCal"><h3>📅 Was ist los?</h3><div class="cal" id="calL"></div></div>
       <div class="pn" id="wTeeth"><button class="gn" id="teethBtn" style="background:linear-gradient(160deg,#4cb6ff,#1b5fa6);box-shadow:0 6px 0 #0f3f6e">🪥 Zähneputzen</button><p class="note" style="margin:10px 0 0">Zwei Minuten Musik. Die Box sagt, wann die nächste Seite dran ist.</p></div>
-      <div class="pn" id="wGarden"><h3>🌿 Mein Garten</h3><div class="gst" id="gst"></div><p class="note" style="margin:10px 0 6px">Heute im Garten gehört (tippen zum Anhören):</p><div class="birds" id="birds"></div></div>
+      <div class="pn" id="wGarden"><h3>🌿 Mein Garten</h3><div class="gst" id="gst"></div><p class="note" style="margin:10px 0 6px">Vögel aus dem Garten – tipp zum Anhören:</p><div class="birds" id="birds"></div></div>
       <div class="pn" id="wNight"><button class="gn" id="gnBtn">🌙 Gute Nacht</button><p class="note" style="margin:10px 0 0" id="gnNote"></p></div>
     </div>
-    <p class="note" style="margin-top:12px">Wetter, Garten, Kalender und Licht sind hier simuliert. Auf der Box kommen sie aus der Wetter-App, dem Garten-Sensor (ESP32) und Home Assistant.</p>
+    <p class="note" id="simNote" style="margin-top:12px">Wetter, Garten, Kalender und Licht sind hier simuliert. Auf der Box kommen sie aus der Wetter-App, dem Garten-Sensor (ESP32) und Home Assistant.</p>
   </section>
 
   <section class="view" id="vLib">
@@ -346,6 +346,31 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 @keyframes yay{30%{transform:translateY(-26px) scale(1.12) rotate(-6deg)}60%{transform:translateY(0) scale(.95)}}@keyframes hmm{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 .buddy .bub{position:absolute;left:78%;bottom:78%;background:#fff;color:#2a1a00;border-radius:16px 16px 16px 4px;padding:4px 12px;font-weight:900;font-size:17px;white-space:nowrap;opacity:0;transform:scale(.6);transition:all .2s;box-shadow:0 3px 8px rgba(0,0,0,.3)}
 .buddy .bub.on{opacity:1;transform:none}
+.rb-wrap{display:flex;gap:16px;align-items:flex-start;justify-content:center}
+.rb-board{position:relative;display:grid;background:rgba(255,255,255,.1);border-radius:16px;padding:0;flex:none;overflow:hidden}
+.rb-c{display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.12);line-height:1}
+.rb-c.got{animation:glowO 1s}
+.rb-me{position:absolute;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none;z-index:2}
+.rb-me.bump{animation:rbBump .45s}@keyframes rbBump{0%,100%{translate:0}25%{translate:-8px}75%{translate:8px}}
+.rb-side,.tk-side{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.rb-prog,.tk-prog{display:flex;flex-wrap:wrap;gap:6px;min-height:62px;padding:8px;background:rgba(0,0,0,.25);border-radius:14px;align-items:center}
+.rb-hint{opacity:.8;font-weight:700}
+.rb-blk{position:relative;width:52px;height:52px;border-radius:12px;background:#ffd54f;font-size:28px;line-height:1}
+.rb-blk b{position:absolute;right:-4px;bottom:-6px;background:#ff7043;color:#fff;border-radius:9px;font-size:15px;padding:1px 6px}
+.rb-blk.now{outline:4px solid #fff;transform:scale(1.12)}.rb-blk.bad{background:#ff6b6b}
+.rb-keys,.tk-keys{display:flex;flex-wrap:wrap;gap:8px}
+.rb-k{width:64px;height:64px;border-radius:16px;background:var(--panel);font-size:34px;line-height:1}
+.rb-x{font-size:24px;font-weight:800;background:#ff7043;color:#fff}
+.rb-run{display:flex;gap:10px}.rb-go{flex:1;height:66px;border-radius:18px;background:#3ddc97;color:#06331f;font-size:38px;font-weight:800}
+.rb-max{font-size:20px;letter-spacing:2px}.rb-max.full{animation:glowO 1s}
+.rb-bots,.tk-row{display:flex;gap:8px;flex-wrap:wrap}.rb-bot,.tk-f{width:52px;height:52px;border-radius:14px;background:var(--panel);font-size:30px;line-height:1}
+.rb-bot.on,.tk-f.on,.tk-bg.on{outline:3px solid var(--sun)}
+.tk-bg{width:52px;height:40px;border-radius:10px;background-size:cover}
+.tk-wrap{display:flex;gap:16px;align-items:stretch}
+.tk-stage{position:relative;flex:1.2;height:calc(100vh - 200px);min-height:240px;border-radius:18px;overflow:hidden;background-size:cover}
+.tk-me{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;font-size:70px;line-height:90px;text-align:center;transition:transform .4s ease,opacity .3s}
+.tk-say{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff;color:#222;padding:8px 14px;border-radius:14px;font-weight:800;opacity:0;transition:opacity .2s}.tk-say.on{opacity:1}
+.tk-keys .rb-k{width:50px;height:50px;font-size:25px;border-radius:13px}.tk-f{width:44px;height:44px;font-size:25px}.tk-bg{width:44px;height:34px}.tk-side{gap:7px}.tk-side .rb-go{height:56px}.tk-prog{min-height:54px}.tk-prog .rb-blk{width:44px;height:44px;font-size:24px}
 @media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
 /* Konfetti & fliegender Stern */
 .cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
@@ -657,7 +682,9 @@ const GAMES=[
  {id:'notenlesen',cat:'Musik',t:'Noten lesen',ico:'🎼',c:['#4cb6ff','#1b5fa6']},
  {id:'rhythmus',cat:'Musik',t:'Rhythmus klopfen',ico:'🥁',c:['#c58a4a','#6e4219']},
  {id:'mixer',cat:'Musik',t:'Geräusche-Mixer',ico:'🔊',c:['#ff8fb1','#c2366b']},
- {id:'malen',cat:'Kreativ',t:'Malen & Stempeln',ico:'🖍️',c:['#3ddc97','#118a6a']}];
+ {id:'malen',cat:'Kreativ',t:'Malen & Stempeln',ico:'🖍️',c:['#3ddc97','#118a6a']},
+ {id:'robo',cat:'Technik',t:'Roboter programmieren',ico:'🤖',c:['#4cb6ff','#1b5fa6']},
+ {id:'trickfilm',cat:'Technik',t:'Trickfilm-Bühne',ico:'🎬',c:['#b388ff','#5e35b1']}];
 const WORLD=[{id:'story',t:'Geschichten-Erfinder',ico:'🪄',c:['#7c6cf0','#2e2477']},{id:'ask',t:'Frag die Box',ico:'💬',c:['#4cb6ff','#1b5fa6']},{id:'journey',t:'Lernreise',ico:'🗺️',c:['#3ddc97','#118a6a']},
  {id:'serie',t:'Meine Hörspiel-Serie',ico:'🎭',c:['#ff8fb1','#c2366b']},{id:'wand',t:'Zauberbuch',ico:'🪄',c:['#3b3486','#0b0a1d']},
  {id:'adv',t:'Abenteuer',ico:'🌳',c:['#3ddc97','#118a6a']},{id:'read',t:'Lesen üben',ico:'📖',c:['#4cb6ff','#1b5fa6']},{id:'duo',t:'Zusammen spielen',ico:'👨‍👦',c:['#ffc93c','#d9821b']},
@@ -924,7 +951,7 @@ $('night').onpointerdown=e=>{if(e.target.id!=='nDemo')nHold=setTimeout(closeNigh
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('night').addEventListener(ev,()=>clearTimeout(nHold)));
 
 /* ---------- Spiele-Rahmen ---------- */
-const CATS=['Spaß','Schule','Knobeln','Lernen','Musik','Kreativ'];
+const CATS=['Spaß','Schule','Knobeln','Lernen','Technik','Musik','Kreativ'];
 function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
  $('gameNote').textContent=out?'Für heute ist genug gespielt – morgen geht es weiter!':S.gameLim?`Heute noch ${Math.ceil((S.gameLim*60-S.gameUsed)/60)} Minuten Spielzeit.`:'';
  const pool=gamePool(),CI={Spaß:'🎈',Schule:'🎒',Knobeln:'🧩',Lernen:'🔤',Musik:'🎵',Kreativ:'🎨'};
@@ -1214,7 +1241,7 @@ const drawE=(x,e,px,py,sz)=>{const c=spr(e,sz);x.drawImage(c,px-c.width/2,py-c.h
 function fun(id){S.fun=S.fun||{};return S.fun[id]=S.fun[id]||{best:0,plays:0}}
 function arena(title,hud){$('vGame').innerHTML=head(title,hud)+`<canvas class="arena" id="ar"></canvas><div class="banner" id="bn"></div>`;const c=$('ar'),r=c.getBoundingClientRect();const w=Math.round(r.width),h=Math.max(220,Math.round(innerHeight-r.top-14));c.width=w;c.height=h;c.style.height=h+'px';return {c,x:c.getContext('2d'),w,h}}
 function banner(t,ms=1300){const b=$('bn');if(!b)return;b.textContent=t;b.classList.add('on');clearTimeout(banner.t);banner.t=setTimeout(()=>b.classList.remove('on'),ms)}
-function loop(id,fn){let last=performance.now();const f=t=>{if(view!=='vGame'||game!==id)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(fn(dt)!==false)requestAnimationFrame(f)};requestAnimationFrame(f)}
+function loop(id,fn){let last=performance.now();const f=t=>{if(view!=='vGame'||game!==id)return;if(!Number.isFinite(t))t=performance.now();let dt=Math.min(.05,(t-last)/1000);if(!Number.isFinite(dt)||dt<0)dt=0;last=t;if(fn(dt)!==false)requestAnimationFrame(f)};requestAnimationFrame(f)}
 const ptr=(c,e)=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
 function funEnd(id,score,tiers,extra=''){const F=fun(id),rec=score>(F.best||0);if(rec)F.best=score;F.plays++;const st=score>=tiers[2]?3:score>=tiers[1]?2:score>=tiers[0]?1:0;if(st)addStar(st);let up=false;if(st>=2)up=gain(id,st-1);save();
  speak(rec&&F.plays>1?'Neuer Rekord!':st===3?'Wahnsinn!':st?'Gut gemacht!':'Gleich nochmal!','de',true);
@@ -1289,7 +1316,7 @@ function dinoGo(){const l=lvl('dino'),F=fun('dino');const A=arena('Dino-Lauf',`<
  const jump=()=>{if(over)return;if(y>=gy-1){vy=-640;jumps=1;sweep(300,600,.12,'triangle')}else if(jumps<2&&l>=1){vy=-560;jumps=2;sweep(400,800,.1,'triangle')}};
  c.onpointerdown=jump;
  loop('dino',dt=>{if(over)return false;dist+=spd*dt/10;spd+=dt*4;vy+=1700*dt;y=Math.min(gy,y+vy*dt);if(y>=gy){vy=0;jumps=0}if(inv>0)inv-=dt;
-  const nb=Math.min(BIOME.length-1,Math.floor(dist/400));if(nb!==bi){bi=nb;banner(`Neue Welt: ${BIOME[bi][0]}!`);$('dB').textContent=BIOME[bi][0];tone(880,.2,'triangle')}
+  const nb=Math.max(0,Math.min(BIOME.length-1,Math.floor(dist/400)));if(nb!==bi){bi=nb;banner(`Neue Welt: ${BIOME[bi][0]}!`);$('dB').textContent=BIOME[bi][0];tone(880,.2,'triangle')}
   sp-=dt;if(sp<=0){const r=Math.random();if(r<.62)obs.push({x:w+30,e:pick(BIOME[bi][3]),fly:false});else if(r<.75&&l>=1)obs.push({x:w+30,e:'🦅',fly:true});
    for(let k=0;k<(Math.random()<.5?3:1);k++)col.push({x:w+90+k*46,y:gy-60-Math.random()*130,e:Math.random()<.06?'🥚':Math.random()<.04?'🛡️':'⭐'});sp=Math.max(.7,1.6-dist/2500)*(.8+Math.random()*.5)}
   const B=BIOME[bi];x.fillStyle=B[1];x.fillRect(0,0,w,h);x.fillStyle=B[2];x.fillRect(0,gy+22,w,h-gy);
@@ -1356,10 +1383,111 @@ function monster(){const l=lvl('monster'),F=fun('monster');F.meals=F.meals||0;co
    else{mon.classList.remove('yuck');void mon.offsetWidth;mon.classList.add('yuck');miss('monster');sweep(300,90,.35,'sawtooth');speak(pick([`Bäh! ${f[1]}? Das will ich nicht!`,`Nee, kein ${f[1]}! Hör nochmal hin.`,`Igitt! Ich wollte was anderes!`]),'de',true)}}};
  next()}
 
-const RUN={ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+
+/* ---------- Technik: Roboter programmieren (wie Bee-Bot / ScratchJr, ganz ohne Lesen) ---------- */
+const RDIR={u:[0,-1,'⬆️','hoch'],r:[1,0,'➡️','nach rechts'],d:[0,1,'⬇️','runter'],l:[-1,0,'⬅️','nach links']};
+const RGOAL=['⭐','🔋','🍪','🎁','🏁'],RWALL=['🌳','🪨','🧱','🌵'],RBOTS=[['🤖','Robi',0],['🐞','Käfer',5],['🚗','Auto',15],['🚀','Rakete',30]];
+let RB=null;
+const rkey=p=>p[0]+','+p[1];
+// kürzester Weg mit möglichst wenigen Richtungswechseln (= wenigsten Befehlen)
+function roboRuns(W,H,walls,a,b){const INF=1e9,dist={},q=[];const ok=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&!walls.has(x+','+y);
+ for(const d in RDIR){dist[rkey(a)+d]=1;q.push([a[0],a[1],d,1])}
+ while(q.length){q.sort((m,n)=>m[3]-n[3]);const [x,y,d,c]=q.shift();if(x===b[0]&&y===b[1])return c;
+  for(const nd in RDIR){const nx=x+RDIR[nd][0],ny=y+RDIR[nd][1];if(!ok(nx,ny))continue;const nc=c+(nd===d?0:1),k=nx+','+ny+nd;if((dist[k]??INF)>nc){dist[k]=nc;q.push([nx,ny,nd,nc])}}}
+ return -1}
+function roboSteps(W,H,walls,a,b){const seen={[rkey(a)]:0},q=[a];while(q.length){const p=q.shift();if(rkey(p)===rkey(b))return seen[rkey(p)];
+ for(const d in RDIR){const n=[p[0]+RDIR[d][0],p[1]+RDIR[d][1]];if(n[0]<0||n[1]<0||n[0]>=W||n[1]>=H||walls.has(rkey(n))||seen[rkey(n)]!=null)continue;seen[rkey(n)]=seen[rkey(p)]+1;q.push(n)}}return -1}
+function roboMake(l){const W=[4,5,5,6,6][l],H=[3,4,4,5,5][l],nw=[0,3,3,4,5][l],ni=[0,0,1,0,2][l],minS=[2,4,5,6,7][l],maxS=[4,7,9,11,13][l];
+ for(let t=0;t<400;t++){const rnd=()=>[Math.random()*W|0,Math.random()*H|0],walls=new Set(),s=rnd(),g=rnd();if(rkey(s)===rkey(g))continue;
+  for(let i=0;i<nw;i++){const w=rnd();if(rkey(w)!==rkey(s)&&rkey(w)!==rkey(g))walls.add(rkey(w))}
+  const items=[];for(let i=0;i<ni*4&&items.length<ni;i++){const it=rnd();if(!walls.has(rkey(it))&&rkey(it)!==rkey(s)&&rkey(it)!==rkey(g)&&!items.some(x=>rkey(x)===rkey(it)))items.push(it)}
+  const pts=[s,...items,g];let steps=0,runs=0,bad=false;for(let i=0;i<pts.length-1;i++){const st=roboSteps(W,H,walls,pts[i],pts[i+1]),rn=roboRuns(W,H,walls,pts[i],pts[i+1]);if(st<1){bad=true;break}steps+=st;runs+=rn}
+  if(bad||steps<minS||steps>maxS)continue;
+  return {W,H,walls,s,g,items,steps,maxB:l>=3?runs+1:0,goal:pick(RGOAL),wall:pick(RWALL)}}
+ return roboMake(Math.max(0,l-1))}
+function robo(){const l=lvl('robo'),F=fun('robo');F.solved=F.solved||0;const bot=(RBOTS.find(b=>b[0]===F.skin&&F.solved>=b[2])||RBOTS[0]);
+ RB={...roboMake(l),l,prog:[],run:false,bot:bot[0]};const B=RB;
+ const say=B.items.length?`Sammle die Diamanten ein und bring ${bot[1]} zum Ziel!`:B.maxB?`Bring ${bot[1]} zum Ziel. Du hast nur ${B.maxB} Befehle. Nimm die Mal-Knöpfe!`:`Bring ${bot[1]} zum Ziel!`;
+ const unl=RBOTS.filter(b=>F.solved>=b[2]);
+ $('vGame').innerHTML=head('Roboter programmieren',`<span class="score">🧩 ${F.solved}</span>`)+`<p class="prompt"><span class="pt">${esc(B.items.length?'Erst 💎 sammeln, dann zum Ziel!':B.maxB?`Nur ${B.maxB} Befehle – nimm ×!`:`Bring ${bot[1]} zum Ziel!`)}</span> <button class="pill" id="rbAgain" aria-label="Nochmal vorlesen">🔊</button></p>
+ <div class="rb-wrap"><div class="rb-board" id="rbB" style="grid-template-columns:repeat(${B.W},1fr)"></div>
+ <div class="rb-side"><div class="rb-prog" id="rbP" aria-label="Dein Programm"></div>${B.maxB?`<div class="rb-max" id="rbM"></div>`:''}
+ <div class="rb-keys">${Object.entries(RDIR).map(([k,d])=>`<button class="rb-k" data-k="${k}" aria-label="${d[3]}">${d[2]}</button>`).join('')}${l>=3?`<button class="rb-k rb-x" data-x="2" aria-label="zweimal">×2</button><button class="rb-k rb-x" data-x="3" aria-label="dreimal">×3</button><button class="rb-k rb-x" data-x="4" aria-label="viermal">×4</button><button class="rb-k rb-x" data-x="5" aria-label="fünfmal">×5</button>`:''}</div>
+ <div class="rb-run"><button class="rb-go" id="rbGo" aria-label="Start">▶</button><button class="rb-k" id="rbDel" aria-label="Alles löschen">🗑️</button></div>
+ ${unl.length>1?`<div class="rb-bots">${unl.map(b=>`<button class="rb-bot${b[0]===B.bot?' on':''}" data-b="${b[0]}" aria-label="${b[1]}">${b[0]}</button>`).join('')}</div>`:''}</div></div>`;
+ const brd=$('rbB');for(let y=0;y<B.H;y++)for(let x=0;x<B.W;x++){const k=x+','+y,c=document.createElement('div');c.className='rb-c';c.textContent=B.walls.has(k)?B.wall:rkey(B.g)===k?B.goal:B.items.some(i=>rkey(i)===k)?'💎':'';c.dataset.k=k;brd.append(c)}
+ const wr=$('vGame').querySelector('.rb-wrap'),bt=brd.getBoundingClientRect().top,cs=Math.max(36,Math.floor(Math.min(wr.clientWidth*.56/B.W,(innerHeight-bt-14)/B.H,110)));brd.style.width=cs*B.W+'px';brd.style.height=cs*B.H+'px';brd.style.fontSize=Math.round(cs*.58)+'px';brd.style.gridTemplateRows=`repeat(${B.H},1fr)`;
+ const me=document.createElement('div');me.className='rb-me';me.textContent=B.bot;brd.append(me);B.me=me;B.pos=[...B.s];roboPlace(false);
+ const draw=()=>{$('rbP').innerHTML=B.prog.length?B.prog.map((p,i)=>`<button class="rb-blk" data-i="${i}" aria-label="${RDIR[p.d][3]}${p.n>1?' '+p.n+' mal':''}">${RDIR[p.d][2]}${p.n>1?`<b>×${p.n}</b>`:''}</button>`).join(''):'<span class="rb-hint">👆 Tipp auf die Pfeile</span>';
+  if(B.maxB){const m=$('rbM');m.textContent='🧩'.repeat(Math.max(0,B.maxB-B.prog.length))+'▫️'.repeat(Math.min(B.maxB,B.prog.length));m.classList.toggle('full',B.prog.length>=B.maxB)}};
+ B.draw=draw;draw();
+ const vg=$('vGame');vg.onclick=e=>{if(B.run)return;const k=e.target.closest('[data-k]:not(.rb-c)'),x=e.target.closest('[data-x]'),blk=e.target.closest('.rb-blk'),bt=e.target.closest('[data-b]');
+  if(k){if(B.maxB&&B.prog.length>=B.maxB){tone(200,.15,'square');speak('Kein Platz mehr. Nimm die Mal-Knöpfe!','de',true);return}B.prog.push({d:k.dataset.k,n:1});tone(500+B.prog.length*40,.06,'triangle');draw();return}
+  if(x){const p=B.prog.at(-1);if(!p){speak('Tipp erst auf einen Pfeil.','de',true);return}p.n=+x.dataset.x;tone(900,.08,'triangle');draw();return}
+  if(blk){B.prog.splice(+blk.dataset.i,1);tone(300,.06);draw();return}
+  if(bt){F.skin=bt.dataset.b;save();robo();return}};
+ $('rbDel').onclick=e=>{e.stopPropagation();if(B.run)return;B.prog=[];draw();sweep(600,200,.15)};
+ $('rbGo').onclick=e=>{e.stopPropagation();roboRun()};
+ $('rbAgain').onclick=e=>{e.stopPropagation();speak(say,'de',true)};
+ setTimeout(()=>{if(RB===B)speak(say,'de',true)},300)}
+function roboPlace(anim=true){const B=RB,me=B.me;me.style.transition=anim?'left .35s ease,top .35s ease':'none';me.style.left=(B.pos[0]/B.W*100)+'%';me.style.top=(B.pos[1]/B.H*100)+'%';me.style.width=(100/B.W)+'%';me.style.height=(100/B.H)+'%'}
+async function roboRun(){const B=RB;if(B.run)return;if(!B.prog.length){speak('Tipp erst auf die Pfeile, dann auf Start.','de',true);return}
+ B.run=true;B.pos=[...B.s];const got=new Set();roboPlace(false);document.querySelectorAll('.rb-c.got').forEach(c=>{c.classList.remove('got');c.textContent='💎'});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),blks=[...document.querySelectorAll('.rb-blk')];await wait(150);
+ for(let i=0;i<B.prog.length;i++){blks.forEach(b=>b.classList.remove('now'));blks[i]?.classList.add('now');const p=B.prog[i];
+  for(let n=0;n<p.n;n++){if(RB!==B||view!=='vGame')return;const nx=B.pos[0]+RDIR[p.d][0],ny=B.pos[1]+RDIR[p.d][1];
+   if(nx<0||ny<0||nx>=B.W||ny>=B.H||B.walls.has(nx+','+ny)){B.me.classList.add('bump');tone(120,.25,'square');await wait(500);B.me.classList.remove('bump');
+    blks[i]?.classList.add('bad');miss('robo');speak(nx<0||ny<0||nx>=B.W||ny>=B.H?'Bumm! Da ist der Rand. Tipp auf den roten Befehl, um ihn zu löschen, und versuch es nochmal.':'Bumm! Da steht etwas im Weg. Tipp auf den roten Befehl und versuch es nochmal.','de',true);B.run=false;return}
+   B.pos=[nx,ny];roboPlace();tone(420+i*30,.07,'triangle');await wait(420);
+   const it=B.items.findIndex(t=>rkey(t)===rkey(B.pos));if(it>=0&&!got.has(it)){got.add(it);tone(1200,.12,'triangle');const c=document.querySelector(`.rb-c[data-k="${rkey(B.pos)}"]`);if(c){c.classList.add('got');c.textContent='✨'}}}}
+ blks.forEach(b=>b.classList.remove('now'));B.run=false;
+ if(rkey(B.pos)===rkey(B.g)&&got.size===B.items.length){const F=fun('robo');F.solved=(F.solved||0)+1;const nb=RBOTS.find(b=>b[2]===F.solved);save();
+  const up=gain('robo');fanfare();
+  if(nb){win(`Neuer Roboter: ${nb[0]}`,`${nb[1]} ist freigeschaltet!`,robo,'Weiter');speak(`Geschafft! Du hast einen neuen Roboter: ${nb[1]}!`,'de',true);return}
+  if(up)return levelUp('robo',robo);
+  speak(pick(['Geschafft! Super programmiert!','Juhu, angekommen!','Toll! Dein Programm hat funktioniert!']),'de',true);setTimeout(()=>{if(RB===B)robo()},1800)}
+ else{miss('robo');speak(got.size<B.items.length?'Fast! Es fehlen noch Diamanten.':'Fast! Der Roboter ist noch nicht am Ziel. Mach weiter oder lösche etwas.','de',true);setTimeout(()=>{if(RB===B&&!B.run){B.pos=[...B.s];roboPlace()}},900)}}
+
+/* ---------- Technik: Trickfilm-Bühne (freies Programmieren wie ScratchJr) ---------- */
+const TKB=[['r','➡️','nach rechts'],['l','⬅️','nach links'],['u','⬆️','hoch'],['d','⬇️','runter'],['j','🦘','hüpfen'],['t','🔄','drehen'],['g','➕','größer'],['s','➖','kleiner'],['h','🙈','verstecken'],['z','🔊','Geräusch'],['w','💬','Hallo sagen'],['p','⏸️','warten'],['o','🔁','nochmal von vorn']];
+const TKF=[['🐱','Katze','Miau!'],['🐶','Hund','Wuff!'],['🦄','Einhorn','Hallo, ich bin ein Einhorn!'],['🚀','Rakete','Drei, zwei, eins, los!'],['🐠','Fisch','Blubb!'],['🤖','Roboter','Piep piep!'],['🦖','Dino','Roaaar!'],['🐸','Frosch','Quak!']];
+const TKBG=['wiese','meer','weltall','buehne','strasse'];
+function trickfilm(){S.trick=Object.assign({f:'🐱',bg:'wiese',prog:[]},S.trick||{});const T=S.trick;TF.run=0;
+ $('vGame').innerHTML=head('Trickfilm-Bühne')+`<div class="tk-wrap"><div class="tk-stage sc-${T.bg}" id="tkS"><div class="tk-me" id="tkM">${T.f}</div><div class="tk-say" id="tkW"></div></div>
+ <div class="tk-side"><div class="tk-row">${TKF.map(f=>`<button class="tk-f${f[0]===T.f?' on':''}" data-f="${f[0]}" aria-label="${f[1]}">${f[0]}</button>`).join('')}</div>
+ <div class="tk-row">${TKBG.map(b=>`<button class="tk-bg sc-${b}${b===T.bg?' on':''}" data-bg="${b}" aria-label="Bühne ${b}"></button>`).join('')}</div>
+ <div class="tk-prog" id="tkP"></div><div class="tk-keys">${TKB.map(b=>`<button class="rb-k" data-c="${b[0]}" aria-label="${b[2]}">${b[1]}</button>`).join('')}</div>
+ <div class="rb-run"><button class="rb-go" id="tkGo" aria-label="Start">▶</button><button class="rb-k" id="tkDel" aria-label="Alles löschen">🗑️</button></div></div></div>`;
+ const draw=()=>{$('tkP').innerHTML=T.prog.length?T.prog.map((c,i)=>{const b=TKB.find(x=>x[0]===c);return `<button class="rb-blk" data-i="${i}" aria-label="${b[2]}">${b[1]}</button>`}).join(''):'<span class="rb-hint">👆 Tipp auf die Befehle, dann auf ▶</span>'};draw();
+ const vg=$('vGame');vg.onclick=e=>{const c=e.target.closest('[data-c]'),f=e.target.closest('[data-f]'),bg=e.target.closest('[data-bg]'),blk=e.target.closest('.rb-blk');
+  if(c){if(T.prog.length>=24){speak('Dein Film ist voll!','de',true);return}T.prog.push(c.dataset.c);tone(500+T.prog.length*25,.05,'triangle');save();draw();return}
+  if(blk){T.prog.splice(+blk.dataset.i,1);save();draw();return}
+  if(f){T.f=f.dataset.f;save();trickfilm();return}if(bg){T.bg=bg.dataset.bg;save();trickfilm();return}};
+ $('tkDel').onclick=e=>{e.stopPropagation();T.prog=[];save();draw()};
+ $('tkGo').onclick=e=>{e.stopPropagation();tkRun()};
+ if(!fun('trickfilm').seen){fun('trickfilm').seen=1;save();setTimeout(()=>speak('Das ist deine Bühne. Tipp auf die Befehle. Dann drück auf den grünen Start-Knopf und schau, was passiert!','de',true),300)}}
+const TF={run:0};
+async function tkRun(){const T=S.trick,tok=++TF.run,me=$('tkM'),st=$('tkS'),wait=ms=>new Promise(r=>setTimeout(r,ms));if(!T.prog.length){speak('Tipp erst auf ein paar Befehle.','de',true);return}
+ let x=0,y=0,rot=0,sc=1,hid=false;const W=()=>st.clientWidth/2-40,H=()=>st.clientHeight/2-40;
+ const set=()=>{me.style.transform=`translate(${x}px,${y}px) rotate(${rot}deg) scale(${sc})`;me.style.opacity=hid?0:1};set();
+ const f=TKF.find(t=>t[0]===T.f)||TKF[0],FT=fun('trickfilm');FT.runs=(FT.runs||0)+1;if(T.prog.length>=5&&FT.starDay!==today){FT.starDay=today;addStar()}save();
+ for(let rep=0;rep<3;rep++){const blks=[...document.querySelectorAll('#tkP .rb-blk')];
+  for(let i=0;i<T.prog.length;i++){if(TF.run!==tok||view!=='vGame'||game!=='trickfilm')return;blks.forEach(b=>b.classList.remove('now'));blks[i]?.classList.add('now');const c=T.prog[i];
+   if(c==='r')x=Math.min(W(),x+70);if(c==='l')x=Math.max(-W(),x-70);if(c==='u')y=Math.max(-H(),y-60);if(c==='d')y=Math.min(H(),y+60);
+   if(c==='t')rot+=360;if(c==='g')sc=Math.min(2.2,sc+.35);if(c==='s')sc=Math.max(.4,sc-.35);if(c==='h')hid=!hid;
+   if(c==='j'){y-=70;set();sweep(300,700,.15,'triangle');await wait(260);y+=70}
+   if(c==='z')tone(300+Math.random()*600,.2,pick(['triangle','square','sine']));
+   if(c==='w'){const s=$('tkW');s.textContent=f[2];s.classList.add('on');speak(f[2],'de',true);await wait(1300);s.classList.remove('on')}
+   if(c==='p')await wait(600);
+   if(c==='o')continue;
+   set();await wait(c==='t'?650:420)}
+  if(!T.prog.includes('o'))break}
+ document.querySelectorAll('#tkP .rb-blk').forEach(b=>b.classList.remove('now'))}
+
+const RUN={robo,trickfilm,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
-function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');game=id;setScene(id);act='spiel:'+id;RUN[id]()}
-const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster'].includes(game)?buddyHtml():''}`;
+function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;game=id;setScene(id);act='spiel:'+id;RUN[id]()}
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm'].includes(game)?buddyHtml():''}`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
 $('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
@@ -1619,9 +1747,9 @@ const BIRDS=[['Amsel',()=>[[1800,2400],[2400,1600],[1600,2100]].forEach((f,i)=>s
  ['Kohlmeise',()=>{for(let i=0;i<4;i++)setTimeout(()=>{tone(4200,.08);setTimeout(()=>tone(3100,.1),110)},i*260)}],
  ['Rotkehlchen',()=>{for(let i=0;i<6;i++)setTimeout(()=>sweep(2500+Math.random()*2000,2000+Math.random()*3000,.08),i*90)}],
  ['Spatz',()=>{for(let i=0;i<3;i++)setTimeout(()=>sweep(3000,2600,.07,'square'),i*150)}]];
-function renderGarden(){$('gst').innerHTML=GARDEN.map(g=>`<div class="gv"><b>${g[0]} ${g[1]}</b><span>${g[2]}</span></div>`).join('');
+function renderGarden(){const G=BOX&&WX.real?[['🌡️',WX.t+'°','Draußen'],['🌧️',String(WX.rainSum??0).replace('.',',')+' mm','Regen heute'],['💨',(WX.wind??0)+' km/h','Wind']]:GARDEN;$('gst').innerHTML=G.map(g=>`<div class="gv"><b>${g[0]} ${g[1]}</b><span>${g[2]}</span></div>`).join('');
  $('birds').innerHTML=BIRDS.map((b,i)=>`<button class="bird" data-b="${i}">🐦 ${b[0]}</button>`).join('')}
-$('birds').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const x=BIRDS[+b.dataset.b];x[1]();setTimeout(()=>speak('Das war die '+x[0]+'.'),900)};
+$('birds').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;const x=BIRDS[+b.dataset.b];x[1]();setTimeout(()=>speak('Das war die '+x[0]+'.','de',true),900)};
 
 /* ---------- Familie & erfundene Geschichten in der Bibliothek ---------- */
 const FAM=[];
@@ -1667,6 +1795,7 @@ function starFly(x=tapX,y=tapY){const t=$('stars');if(!t)return;const r=t.getBou
  requestAnimationFrame(()=>{d.style.transform=`translate(${r.left+r.width/2-x}px,${r.top+r.height/2-y}px) scale(.6)`;d.style.opacity='.3'});setTimeout(()=>d.remove(),850)}
 /* ---------- Stufen: jedes Spiel wird mit der Zeit schwerer ---------- */
 const LVDEF={
+ robo:['Kurze Wege','Um Hindernisse','Diamanten sammeln','Mit Wiederholen','Profi'],
  reime:['3 Bilder','4 Bilder','Reimt sich das?','Alles gemischt'],
  passtnicht:['Leicht','4 Sachen','Knifflig','Profi'],
  muster:['Kurze Muster','Lange Muster','Zahlen-Reihen','Zweier-Schritte','Große Sprünge'],
@@ -1690,7 +1819,7 @@ const need=l=>6+l*2;
 S.gp=S.gp||{};
 for(const g in LVDEF)if(!S.gp[g])S.gp[g]={lv:Math.min(LVDEF[g].length-1,Math.floor((S.prog[g]||0)/5)),xp:0,best:0,run:0};
 const gp=g=>{if(!S.gp[g])S.gp[g]={lv:0,xp:0,best:0,run:0};return S.gp[g]};
-const lvl=g=>LVDEF[g]?Math.min(gp(g).lv,LVDEF[g].length-1):Math.min(3,Math.floor((S.prog[g]||0)/5));
+const lvl=g=>LVDEF[g]?Math.max(0,Math.min(Number(gp(g).lv)||0,LVDEF[g].length-1)):Math.min(3,Math.floor((S.prog[g]||0)/5));
 const lvMax=g=>LVDEF[g]?LVDEF[g].length-1:0;
 function lvBadge(g){if(!LVDEF[g])return '';const p=gp(g),l=lvl(g),max=l>=lvMax(g),n=need(l),dots=Math.min(n,10),on=max?dots:Math.round(p.xp/n*dots);
  return `<span class="lvb" title="${LVDEF[g][l]}">Stufe ${l+1}${max?' ⭐':''} ${Array.from({length:dots},(_,i)=>`<i class="${i<on?'on':''}"></i>`).join('')}</span>`}
@@ -1920,8 +2049,18 @@ document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('i
 
 /* Einmal tippen = Name vorlesen, zweimal = starten */
 let armB=null,armT=0;
-function armed(b,say=true){if(!S.tap2){if(say)speak(b.getAttribute('aria-label'));return true}if(armB===b&&Date.now()-armT<6000){b.classList.remove('armed');armB=null;return true}
- if(armB)armB.classList.remove('armed');armB=b;armT=Date.now();b.classList.add('armed');tone(700,.06);speak(b.getAttribute('aria-label'));return false}
+
+/* ---------- Menü vorlesen: alles, was ein Kind antippt, wird vorgelesen (er kann noch nicht lesen) ---------- */
+let mSaid='',mT=0;
+function menuLabel(b){let t=b.getAttribute('aria-label')||b.getAttribute('title')||'';if(!t){t=(b.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,2).join('. ')}
+ return t.replace(/\p{Extended_Pictographic}|️|‍|[‹›▶⏳]/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)}
+function sayMenu(t){if(!t||S.readAlong===false||(S.speech||'wenig')==='aus')return;t=String(t).replace(/\p{Extended_Pictographic}|️|‍|[‹›]/gu,' ').replace(/\s+/g,' ').trim();if(!t||(t===mSaid&&Date.now()-mT<1500))return;mSaid=t;mT=Date.now();speak(t,'de',true)}
+document.addEventListener('click',e=>{const b=e.target.closest('button,.card,.tile,[role=button],a');if(!b||b.dataset.nosay!=null)return;
+ if(b.closest('#vGame')&&!(b.matches('[data-back]')||b.closest('.rb-wrap,.tk-wrap')))return;
+ if(b.closest('#parents,#pinOv,#pinBox'))return;
+ const t=menuLabel(b);if(t&&!/^\d+$/.test(t))sayMenu(t)},true);
+function armed(b,say=true){if(!S.tap2){if(say)sayMenu(b.getAttribute('aria-label'));return true}if(armB===b&&Date.now()-armT<6000){b.classList.remove('armed');armB=null;return true}
+ if(armB)armB.classList.remove('armed');armB=b;armT=Date.now();b.classList.add('armed');tone(700,.06);sayMenu(b.getAttribute('aria-label'));return false}
 
 /* Spiele der Woche */
 const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return d.getFullYear()+'-'+(1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7))};
@@ -2111,7 +2250,7 @@ function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss:
   else if(e.type==='state'){if(e.from==='eltern')boxReloadState();else if(e.from==='volume'&&e.state){S.vol=e.state.vol;S.max=e.state.max;renderVol()}}
   else boxEvent(e)};
  ws.onclose=()=>setTimeout(boxWs,3000)}
-async function boxInit(info){BOX=info;if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
+async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
  try{const st=await (await fetch('api/state')).json();Object.assign(S,st)}catch(e){}
  wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
@@ -2136,7 +2275,7 @@ function trackUsage(){if(document.hidden)return;const d=ymd(new Date()),u=S.usag
 /* ---------- Echtes Wetter vom Box-Server ---------- */
 let wxAt=0,wxKey='';
 async function loadWeather(){const k=S.lat+','+S.lon;if(!BOX||(Date.now()-wxAt<20*60e3&&k===wxKey))return;wxAt=Date.now();wxKey=k;
- try{const w=await (await fetch('api/weather')).json();if(w.t==null){wxAt-=18*60e3;return}Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,tmax:w.tmax});
+ try{const w=await (await fetch('api/weather')).json();if(w.t==null){wxAt-=18*60e3;return}Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,tmax:w.tmax,rainSum:w.rainSum,wind:w.wind,real:true});try{renderGarden()}catch(e){}
   const el=$('wxT');if(el)el.textContent=`Heute: ${w.t}°${w.tmax!=null?' (bis '+w.tmax+'°)':''}${w.snow?', Schnee':w.rain?', Regen':w.sun?', Sonne':''}`;renderDay()}catch(e){}}
 
 /* ---------- Abenteuer-Aufträge ---------- */
@@ -2245,7 +2384,7 @@ async function wRead(){if(!readItem)await nextRead();const canListen=!!DICT||!!(
 function readCheck(heard){const s=similar(heard,readItem);
  if(s>=.72)readOk(false);else{$('rdMsg').textContent=`Fast! Ich habe „${heard}“ gehört. Hör mal:`;speak(readItem.replace(/-/g,'').toLowerCase(),'de',true)}}
 async function readOk(self){S.read.ok++;S.read.total++;$('rdMsg').textContent=pick(['Super gelesen!','Toll!','Klasse, weiter so!','Wow, richtig gut!']);
- [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle'),i*90));speak(pick(['Super gelesen!','Toll!','Klasse!']));
+ [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.15,'triangle'),i*90));speak(pick(['Super gelesen!','Toll!','Klasse!']),'de',true);
  if(S.read.ok%4===0)addStar();
  if(S.read.ok>=8&&S.read.lvl<4){S.read.lvl++;S.read.ok=0;save();readItem='';await nextRead();win('Neue Stufe!',`Jetzt kommen ${READ_N[S.read.lvl]}.`,wRead,'Weiter');return}
  if(S.read.ok>=8)S.read.ok=0;save();readItem='';await nextRead();setTimeout(()=>{if($('rdTxt'))wRead()},1300)}
@@ -2289,7 +2428,7 @@ function duoNext(){if(duo.mode!=='quiz')return;if(duo.round>=7){const best=Objec
 function duoScore(){const el=$('duoS');if(el)el.textContent=Object.entries(duo.scores).map(([n,s])=>`${n}: ${s}`).join('   ·   ')}
 function duoAnswer(who,i,btn){const q=duo.q;if(!q||q.done)return;if(btn)stopRead();
  if(i===q.c){q.done=true;duo.scores[who]=(duo.scores[who]||0)+1;if(btn)btn.classList.add('ok');else{const b=$('duoO')&&$('duoO').children[q.c];if(b)b.classList.add('ok')}
-  tone(880,.25,'triangle');speak(who+' war schneller!');duoSend({act:'result',id:q.id,correct:q.c,winner:who});duoScore();setTimeout(duoNext,2200)}
+  tone(880,.25,'triangle');speak(who+' war schneller!','de',true);duoSend({act:'result',id:q.id,correct:q.c,winner:who});duoScore();setTimeout(duoNext,2200)}
  else if(btn){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');tone(180,.3,'square')}}
 function duoMsg(m){if(m.act==='hello'&&m.name){duo.players[String(m.name).slice(0,20)]=Date.now();duoPlayers();if(duo.mode)duoSend({act:'mode',mode:duo.mode})}
  else if(m.act==='jam'&&duo.mode==='jam'){if(m.inst==='drum')[kick,snare,hat,tom][m.k|0]?.();else{tone(XF[m.k|0]||440,.6,'triangle');const b=$('jamXy')&&$('jamXy').children[m.k|0];if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
@@ -2352,7 +2491,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
+window.__kb={robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
 fetch('api/info').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null).then(j=>{if(j&&j.kinderbox)boxInit(j)}).catch(()=>{});
