@@ -62,6 +62,8 @@ export function createApp(cfg, deps = {}) {
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
   const hw = deps.hw || new Hardware(cfg);
   const updater = deps.updater || new Updater(cfg.update, { fetchImpl: deps.fetch });
+  // Token aus dem Eltern-Menü sofort nutzen, nicht erst nach Neustart
+  if (updater.cfg && updater.cfg !== cfg.update) Object.defineProperty(updater.cfg, 'token', { get: () => cfg.update.token, set: v => { cfg.update.token = v; }, enumerable: true, configurable: true });
   const weather = deps.weather || new Weather(deps.fetch);
   let lastBackup = null;
   const doBackup = () => { stateStore.flush(); libStore.flush(); recStore.flush(); lastBackup = backup(dataDir, cfg.backup?.dir); return lastBackup; };

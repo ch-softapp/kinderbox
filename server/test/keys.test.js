@@ -54,3 +54,17 @@ test('Notfall-WLAN-Passwort: pro Box zufällig und bleibt nach Neustart gleich',
   await new Promise(r => setTimeout(r, 20));
   assert.notEqual(JSON.parse(fs.readFileSync(path.join(testConfig(other).dataDir, 'keys.json'), 'utf8')).hotspot, k1);
 });
+
+test('GitHub-Token aus dem Eltern-Menü wird vom Updater sofort genutzt', async t => {
+  const dir = tmpDir(), cfg = testConfig(dir); const auth = [];
+  const fetch = async (u, o) => { auth.push(o?.headers?.authorization || ''); return { status: 200, ok: true, json: async () => ({ sha: 'abcdef1234567', commit: { message: 'x' } }) }; };
+  const app = createApp(cfg, { mpv: new FakeMpv(), fetch });
+  const { port } = await app.start(); t.after(() => app.stop());
+  const base = `http://127.0.0.1:${port}`; let cookie = '';
+  const r1 = await globalThis.fetch(base + '/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: '0000' }) });
+  cookie = r1.headers.get('set-cookie').split(';')[0];
+  await globalThis.fetch(base + '/api/keys', { method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ github: 'github_pat_abc123456789' }) });
+  const r = await (await globalThis.fetch(base + '/api/keys/test', { method: 'POST', headers: { cookie, 'content-type': 'application/json' }, body: JSON.stringify({ which: 'github' }) })).json();
+  assert.equal(r.ok, true, r.msg);
+  assert.equal(auth.at(-1), 'Bearer github_pat_abc123456789');
+});
