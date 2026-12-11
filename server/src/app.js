@@ -174,6 +174,13 @@ export function createApp(cfg, deps = {}) {
     if (m === 'GET' && p === '/api/info') return send(res, 200, { kinderbox: true, version: updater.current, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
     // Familienfotos nur für den Bildschirm der Box selbst (oder mit Eltern-PIN), nicht für jedes Gerät im WLAN
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
+    // Fehler der Oberfläche auf dem Display ins Protokoll schreiben (journalctl -u kinderbox), nur von der Box selbst
+    if (m === 'POST' && p === '/api/clientlog') {
+      if (!local) return send(res, 403, { error: 'Nur auf der Box' });
+      const b = await readJson(req, 4e3).catch(() => ({}));
+      console.log('[Oberfläche] ' + String(b.msg || '').replace(/[\r\n]+/g, ' | ').slice(0, 600));
+      return send(res, 200, { ok: true });
+    }
     if ((p === '/api/photos' || p === '/api/photo') && !local && !authed(req)) return send(res, 403, { error: 'Nur auf der Box' });
     if (m === 'GET' && p === '/api/photos') return send(res, 200, photos.info((stateStore.data.frame || {}).dir || ''));
     if (m === 'GET' && p === '/api/photo') {

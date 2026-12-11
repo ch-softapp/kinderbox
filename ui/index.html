@@ -2353,6 +2353,8 @@ if(window.claude&&typeof window.claude.use==='function'){
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
 window.__kb={S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
+{let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
+ addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
 fetch('api/info').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null).then(j=>{if(j&&j.kinderbox)boxInit(j)}).catch(()=>{});
 }
 </script>
