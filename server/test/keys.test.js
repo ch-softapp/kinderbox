@@ -68,3 +68,19 @@ test('GitHub-Token aus dem Eltern-Menü wird vom Updater sofort genutzt', async 
   assert.equal(r.ok, true, r.msg);
   assert.equal(auth.at(-1), 'Bearer github_pat_abc123456789');
 });
+
+test('Automatische Updates im Eltern-Menü an/aus, bleibt nach Neustart', async t => {
+  const dir = tmpDir(), cfg = testConfig(dir);
+  const fetch = async () => ({ status: 200, ok: true, json: async () => ({ sha: 'abcdef1234567', commit: { message: 'x' } }) });
+  const app = createApp(cfg, { mpv: new FakeMpv(), fetch });
+  const { port } = await app.start(); t.after(() => app.stop());
+  const base = `http://127.0.0.1:${port}`;
+  const r1 = await globalThis.fetch(base + '/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pin: '0000' }) });
+  const cookie = r1.headers.get('set-cookie').split(';')[0];
+  assert.equal((await globalThis.fetch(base + '/api/update/auto', { method: 'PUT', body: '{"auto":true}' })).status, 401);
+  const r = await (await globalThis.fetch(base + '/api/update/auto', { method: 'PUT', headers: { cookie, 'content-type': 'application/json' }, body: '{"auto":true}' })).json();
+  assert.equal(r.auto, true);
+  assert.equal((await (await globalThis.fetch(base + '/api/update', { headers: { cookie } })).json()).auto, true);
+  const cfg2 = testConfig(dir); const app2 = createApp(cfg2, { mpv: new FakeMpv(), fetch }); t.after(() => app2.stop?.());
+  assert.equal(cfg2.update.auto, true);
+});

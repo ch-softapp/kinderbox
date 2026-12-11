@@ -81,10 +81,10 @@ export class Updater {
     for (const p of list.slice(Math.max(0, keep - 2))) fs.rmSync(p, { recursive: true, force: true });
   }
 
-  /** Optional: nachts automatisch aktualisieren (zwischen 3 und 4 Uhr). */
+  /** Optional: nachts automatisch aktualisieren (zwischen 3 und 4 Uhr). Schalter im Eltern-Menü. */
   startAuto() {
-    if (!this.cfg.auto) return;
-    this.timer = setInterval(() => { const h = new Date().getHours(); if (h === 3 && !this.busy) this.apply().catch(() => {}); }, 3600e3);
+    clearInterval(this.timer);
+    this.timer = setInterval(() => { const h = new Date().getHours(); if (this.cfg.auto && h === 3 && !this.busy) this.apply().catch(() => {}); }, 3600e3);
     this.timer.unref?.();
   }
 }

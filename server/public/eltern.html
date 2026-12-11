@@ -167,7 +167,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <button class="b" id="wfAdd" style="margin-top:10px">WLAN speichern</button></div>
   <div class="card"><h2>Schlüssel für Updates</h2><div id="keyListSys"></div></div>
   <div class="card"><h2>Software-Update</h2><div id="upd" class="note">Lädt …</div>
-    <div class="row" style="margin-top:10px"><button class="b" id="updBtn" hidden>Jetzt aktualisieren</button><button class="b s" id="updCheck">Nach Updates suchen</button><button class="b d" id="updBack">Zur vorigen Version</button></div></div>
+    <div class="row" style="margin-top:10px"><button class="b" id="updBtn" hidden>Jetzt aktualisieren</button><button class="b s" id="updCheck">Nach Updates suchen</button><button class="b d" id="updBack">Zur vorigen Version</button></div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:12px"><input type="checkbox" id="updAuto" style="width:22px;height:22px"> Automatisch aktualisieren (nachts zwischen 3 und 4 Uhr)</label></div>
   <div class="card"><h2>Status</h2><div id="sys">Lädt …</div><div class="row" style="margin-top:10px"><button class="b s" id="ytdlpBtn">yt-dlp aktualisieren</button></div><pre id="ytdlpOut" class="note" style="white-space:pre-wrap"></pre></div>
 </section>
 </main>
@@ -371,10 +372,11 @@ $('bkBtn').onclick=async()=>{$('bkBtn').disabled=true;try{const r=await post('ap
 /* ---------- Update ---------- */
 async function loadUpd(){const u=$('upd');u.textContent='Suche nach Updates …';$('updBtn').hidden=true;
  try{const j=await api('api/update');const cur=j.current==='dev'?'Entwicklungsversion':j.current.slice(0,7);
-  if(j.error){u.textContent=`Installiert: ${cur}. ${j.error}`;return}
-  const l=j.last;u.textContent=l.available?`Neue Version ${l.short} vom ${new Date(l.date).toLocaleString('de-DE')}: „${l.message}“ (installiert: ${cur})`:`Aktuell – Version ${cur} ist die neueste auf dem Zweig „${j.branch}“.`;
+  $('updAuto').checked=!!j.auto;if(j.error){u.textContent=`Installiert: ${cur}. ${j.error}`;return}
+  $('updAuto').checked=!!j.auto;const l=j.last;u.textContent=l.available?`Neue Version ${l.short} vom ${new Date(l.date).toLocaleString('de-DE')}: „${l.message}“ (installiert: ${cur})`:`Aktuell – Version ${cur} ist die neueste auf dem Zweig „${j.branch}“.`;
   $('updBtn').hidden=!l.available||!j.supported;if(l.available&&!j.supported)u.textContent+=' Updates gehen nur auf der installierten Box.'}catch(e){u.textContent=e.message}}
 $('updCheck').onclick=loadUpd;
+$('updAuto').onchange=async e=>{try{const r=await api('api/update/auto',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({auto:e.target.checked})});msg(r.auto?'Updates kommen jetzt automatisch nachts':'Automatische Updates aus')}catch(x){msg(x.message);e.target.checked=!e.target.checked}};
 $('updBtn').onclick=async()=>{$('updBtn').disabled=true;$('upd').textContent='Update wird geladen und installiert … das kann auf dem Pi ein paar Minuten dauern.';
  try{const r=await post('api/update',{});$('upd').textContent=r.updated?'Fertig! Die Box startet neu und lädt die neue Version.':'Schon aktuell.';setTimeout(()=>location.reload(),15000)}catch(e){$('upd').textContent=e.message}$('updBtn').disabled=false};
 $('updBack').onclick=async()=>{if(!window.confirm('Zur vorigen Version zurück?'))return;try{await post('api/update/rollback',{});msg('Box startet mit der vorigen Version neu');setTimeout(()=>location.reload(),15000)}catch(e){msg(e.message)}};

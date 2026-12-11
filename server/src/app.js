@@ -62,8 +62,11 @@ export function createApp(cfg, deps = {}) {
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
   const hw = deps.hw || new Hardware(cfg);
   const updater = deps.updater || new Updater(cfg.update, { fetchImpl: deps.fetch });
+  // Automatische Updates: Schalter aus dem Eltern-Menü (überschreibt config.json)
+  const updFile = path.join(dataDir, 'update.json');
+  try { const u = JSON.parse(fs.readFileSync(updFile, 'utf8')); if (typeof u.auto === 'boolean') cfg.update.auto = u.auto; } catch {}
   // Token aus dem Eltern-Menü sofort nutzen, nicht erst nach Neustart
-  if (updater.cfg && updater.cfg !== cfg.update) Object.defineProperty(updater.cfg, 'token', { get: () => cfg.update.token, set: v => { cfg.update.token = v; }, enumerable: true, configurable: true });
+  if (updater.cfg && updater.cfg !== cfg.update) for (const k of ['token', 'auto']) Object.defineProperty(updater.cfg, k, { get: () => cfg.update[k], set: v => { cfg.update[k] = v; }, enumerable: true, configurable: true });
   const weather = deps.weather || new Weather(deps.fetch);
   let lastBackup = null;
   const doBackup = () => { stateStore.flush(); libStore.flush(); recStore.flush(); lastBackup = backup(dataDir, cfg.backup?.dir); return lastBackup; };
@@ -177,6 +180,11 @@ export function createApp(cfg, deps = {}) {
       need(req, authed(req));
       if (m === 'GET') { let last = null, error = ''; try { last = await updater.check(); } catch (e) { error = e.message; } return send(res, 200, { current: updater.current, supported: updater.supported, branch: updater.cfg.branch, auto: !!updater.cfg.auto, last, error }); }
       if (m === 'POST') { const r = await updater.apply(); if (r.updated) broadcast({ type: 'update' }); return send(res, 200, r); }
+    }
+    if (m === 'PUT' && p === '/api/update/auto') {
+      need(req, authed(req)); const b = await readJson(req);
+      cfg.update.auto = !!b.auto; fs.writeFileSync(updFile, JSON.stringify({ auto: cfg.update.auto }));
+      return send(res, 200, { auto: cfg.update.auto });
     }
     if (m === 'POST' && p === '/api/update/rollback') { need(req, authed(req)); const r = updater.rollback(); broadcast({ type: 'update' }); return send(res, 200, r); }
     if (p === '/api/backup') {
