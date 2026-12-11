@@ -91,8 +91,11 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Kind</h2>
     <div class="row"><div><label for="kidName">Name</label><input id="kidName"></div><div class="fix" style="width:150px"><label for="kidPron">Pronomen</label><select id="kidPron"><option value="">egal</option><option value="er">er</option><option value="sie">sie</option></select></div></div>
     <label for="cdName">Countdown bis …</label><div class="row"><input id="cdName" placeholder="Weihnachten"><input id="cdDate" type="date"></div>
-    <label for="lat">Standort für „Himmel heute“ (Breite, Länge)</label><div class="row"><input id="lat" inputmode="decimal"><input id="lon" inputmode="decimal"></div>
   </div>
+  <div class="card"><h2>🌦️ Wetter &amp; Ort</h2><p class="note">Für „Was ziehe ich an?“ und „Himmel heute“. Das Wetter kommt aus dem Internet (Open-Meteo, kostenlos, ohne Anmeldung).</p>
+    <div class="row"><input id="wxQ" placeholder="Ort, z. B. Taldorf oder Ravensburg"><button class="b fix" id="wxFind">Suchen</button></div>
+    <div id="wxRes"></div><p class="note" id="wxNow" style="margin-top:8px">Lädt …</p>
+    <details><summary class="note">Genaue Koordinaten</summary><div class="row"><input id="lat" inputmode="decimal" aria-label="Breite"><input id="lon" inputmode="decimal" aria-label="Länge"></div><p class="note">Werden mit „Speichern“ oben übernommen.</p></details></div>
   <div class="card"><h2>PIN ändern</h2><div class="row"><input id="newPin" type="password" inputmode="numeric" maxlength="4" placeholder="Neue PIN (4 Ziffern)"><button class="b fix" id="pinBtn">Ändern</button></div></div>
   <button class="b" id="saveSet" style="width:100%">Einstellungen speichern</button>
 </section>
@@ -238,7 +241,7 @@ async function loadShare(){try{const j=await api('api/share-info');const d=$('sh
 
 /* ---------- Zustand ---------- */
 const F=['sleep','gameLim','wake','alarm','dayMode','kidName','kidPron','cdName','cdDate','lat','lon'];
-async function loadState(quiet){S=await api('api/state');
+async function loadState(quiet){S=await api('api/state');loadWx();
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
  $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;$('weekOnly').checked=!!S.weekOnly;
@@ -261,6 +264,13 @@ $('wfAdd').onclick=async()=>{try{await post('api/wifi',{ssid:$('wfSsid').value,p
 async function saveState(patch){await api('api/state',{method:'PUT',body:JSON.stringify({state:patch,from:'eltern'})});Object.assign(S,patch);msg('Gespeichert')}
 $('vol').oninput=()=>$('volO').textContent=$('vol').value;$('max').oninput=()=>$('maxO').textContent=$('max').value;
 $('vol').onchange=$('max').onchange=async()=>{try{await post('api/volume',{vol:+$('vol').value,max:+$('max').value});msg('Lautstärke gespeichert')}catch(e){msg(e.message)}};
+async function loadWx(){const n=$('wxNow');try{const w=await api('api/weather');n.textContent=`${S.wxPlace?S.wxPlace+': ':''}jetzt ${w.t}°, heute bis ${w.tmax}°${w.snow?', Schnee':w.rain?', Regen':w.sun?', Sonne':''}`}catch(e){n.textContent='⚠️ Wetter nicht abrufbar: '+e.message}}
+$('wxFind').onclick=async()=>{const q=$('wxQ').value.trim();if(!q)return;const box=$('wxRes');box.textContent='Suche …';
+ try{const j=await api('api/geocode?q='+encodeURIComponent(q));box.innerHTML='';if(!j.results.length){box.textContent='Nichts gefunden.';return}
+  for(const r of j.results){const b=el('button',{className:'b s',textContent:`📍 ${r.name}${r.region?' ('+r.region+')':''}`});b.style.cssText='display:block;width:100%;margin-top:6px;text-align:left';
+   b.onclick=async()=>{await saveState({lat:r.lat,lon:r.lon,wxPlace:r.name});$('lat').value=r.lat;$('lon').value=r.lon;box.innerHTML='';$('wxQ').value='';msg('Ort gespeichert: '+r.name);loadWx()};box.append(b)}}
+ catch(e){box.textContent=e.message}};
+$('wxQ').onkeydown=e=>{if(e.key==='Enter')$('wxFind').click()};
 $('saveSet').onclick=()=>{const p={};for(const k of F)p[k]=$(k).value;p.sleep=+p.sleep;p.gameLim=+p.gameLim;p.lat=parseFloat(String(p.lat).replace(',','.'))||47.78;p.lon=parseFloat(String(p.lon).replace(',','.'))||9.61;p.wake=p.wake||'07:00';saveState(p).catch(e=>msg(e.message))};
 $('pinBtn').onclick=async()=>{try{await post('api/pin',{pin:$('newPin').value});$('newPin').value='';msg('PIN geändert')}catch(e){msg(e.message)}};
 

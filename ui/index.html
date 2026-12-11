@@ -2134,9 +2134,9 @@ function trackUsage(){if(document.hidden)return;const d=ymd(new Date()),u=S.usag
  if(++usageN%30===0){const keys=Object.keys(S.usage).sort();while(keys.length>60)delete S.usage[keys.shift()];save()}}
 
 /* ---------- Echtes Wetter vom Box-Server ---------- */
-let wxAt=0;
-async function loadWeather(){if(!BOX||Date.now()-wxAt<20*60e3)return;wxAt=Date.now();
- try{const w=await (await fetch('api/weather')).json();if(w.t==null)return;Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,tmax:w.tmax});
+let wxAt=0,wxKey='';
+async function loadWeather(){const k=S.lat+','+S.lon;if(!BOX||(Date.now()-wxAt<20*60e3&&k===wxKey))return;wxAt=Date.now();wxKey=k;
+ try{const w=await (await fetch('api/weather')).json();if(w.t==null){wxAt-=18*60e3;return}Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,tmax:w.tmax});
   const el=$('wxT');if(el)el.textContent=`Heute: ${w.t}°${w.tmax!=null?' (bis '+w.tmax+'°)':''}${w.snow?', Schnee':w.rain?', Regen':w.sun?', Sonne':''}`;renderDay()}catch(e){}}
 
 /* ---------- Abenteuer-Aufträge ---------- */

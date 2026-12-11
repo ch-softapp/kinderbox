@@ -187,6 +187,14 @@ export function createApp(cfg, deps = {}) {
       const f = await photos.file((stateStore.data.frame || {}).dir || '', Number(url.searchParams.get('i')) || 0);
       return f ? sendFile(req, res, f, 'max-age=3600') : send(res, 404, { error: 'Keine Fotos' });
     }
+    if (m === 'GET' && p === '/api/geocode') {
+      need(req, authed(req));
+      const q = String(url.searchParams.get('q') || '').trim().slice(0, 80); if (!q) return send(res, 400, { error: 'Ort fehlt' });
+      const r = await (deps.fetch || fetch)(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=de&format=json`).catch(() => null);
+      if (!r || !r.ok) return send(res, 502, { error: 'Ortssuche gerade nicht erreichbar (Internet?)' });
+      const j = await r.json();
+      return send(res, 200, { results: (j.results || []).map(x => ({ name: x.name, region: [x.admin3 || x.admin2, x.admin1, x.country_code !== 'DE' ? x.country : ''].filter(Boolean).join(', '), lat: Math.round(x.latitude * 1e4) / 1e4, lon: Math.round(x.longitude * 1e4) / 1e4 })) });
+    }
     if (m === 'GET' && p === '/api/weather') return send(res, 200, await weather.get(stateStore.data.lat || 47.78, stateStore.data.lon || 9.61));
     if (m === 'GET' && p === '/api/qr') { const t = String(url.searchParams.get('text') || '').slice(0, 300); if (!t) return send(res, 400, { error: 'text fehlt' }); return send(res, 200, await QRCode.toString(t, { type: 'svg', margin: 1 }), { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' }); }
     if (p === '/api/update') {
