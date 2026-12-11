@@ -68,6 +68,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
     <div class="bars" id="bars"></div>
     <button class="ib" id="vUp" aria-label="Lauter"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 9h4l5-4v14l-5-4H4zM17 11h2V9h2v2h2v2h-2v2h-2v-2h-2z"/></svg></button>
   </div>
+  <button class="ib" id="sleepB" hidden aria-label="Box ausschalten" style="font-size:26px">🌙</button>
   <button class="ib lock" id="lock" aria-label="Elternbereich (gedrückt halten)"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></button>
 </header>
 
@@ -376,6 +377,14 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .profbox{background:var(--panel);border-radius:24px;padding:20px 24px;max-width:92vw}.profbox h2{margin:0 0 14px;text-align:center}
 .profl{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.profk{display:flex;flex-direction:column;align-items:center;gap:6px;width:130px;padding:14px 8px;border-radius:20px;background:rgba(255,255,255,.08);font-weight:800;font-size:18px}
 .profk span{font-size:56px;line-height:1}.profk.on{outline:4px solid var(--sun)}
+.duog{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:6px}.duok{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:16px;color:#1b1424;font-weight:800;font-size:14px}.duok span{font-size:30px;line-height:1.1}
+.react{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:calc(100vh - 230px);min-height:200px;border-radius:26px;background:#d93a3a;color:#fff;font-size:44px;font-weight:800}.react span{font-size:80px}.react.go{background:#2fbf71}.react.early{background:#7a6a8a}
+.petfly{position:fixed;z-index:70;font-size:40px;transition:transform .6s ease-in,opacity .6s;pointer-events:none}
+.petbig.tr-spin{animation:trSpin .9s}@keyframes trSpin{to{transform:rotate(360deg)}}
+.petbig.tr-flip{animation:trFlip .9s}@keyframes trFlip{40%{transform:translateY(-60px) rotate(180deg)}80%{transform:translateY(0) rotate(360deg)}to{transform:rotate(360deg)}}
+.petbig.tr-dance{animation:trDance 1.2s}@keyframes trDance{20%{transform:translateX(-14px) rotate(-10deg)}40%{transform:translateX(14px) rotate(10deg)}60%{transform:translateX(-14px) rotate(-10deg)}80%{transform:translateX(14px) rotate(10deg)}}
+.petbig.tr-wiggle{animation:trWig .8s}@keyframes trWig{25%{transform:scale(1.15,.85)}50%{transform:scale(.85,1.15)}75%{transform:scale(1.1,.9)}}
+.petbig.tr-hop{animation:trHop 1s}@keyframes trHop{15%,45%,75%{transform:translateY(-30px)}30%,60%,90%{transform:translateY(0)}}
 @media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
 /* Konfetti & fliegender Stern */
 .cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
@@ -1838,7 +1847,7 @@ function gain(g,n=1){burst();starFly();buddy('yay');const p=gp(g);S.prog[g]=(S.p
  save();const bd=document.querySelector('#vGame .lvb');if(bd)bd.outerHTML=lvBadge(g);return up}
 function miss(g){const p=gp(g);p.run=0;buddy('hmm')}
 function levelUp(g,next){addStar();addStar();fanfare();const l=lvl(g);
- speak(`Super! Du bist jetzt auf Stufe ${l+1}. ${LVDEF[g][l]}.`,'de',true);
+ speak(`Super! Du bist jetzt auf Stufe ${l+1}. ${LVDEF[g][l]}.${on('pet')&&S.pet.name?' '+S.pet.name+' ist ganz stolz auf dich!':''}`,'de',true);
  win(`🎉 Stufe ${l+1}!`,`Neu: ${LVDEF[g][l]}. Dafür gibt es 2 Sterne.`,next,'Los geht’s')}
 const EN=[['dog','🐶',0],['cat','🐱',0],['fish','🐟',0],['bird','🐦',0],['horse','🐴',0],['cow','🐄',0],['apple','🍎',0],['ball','⚽',0],['car','🚗',0],['house','🏠',0],['sun','☀️',0],['tree','🌳',0],
  ['red','🔴',1],['blue','🔵',1],['green','🟢',1],['yellow','🟡',1],['one','1',2],['two','2',2],['three','3',2],['four','4',2],['five','5',2]];
@@ -2122,7 +2131,7 @@ function petSvg(o={}){const st=o.stage??stage(),c=S.pet.color,mood=o.mood||petMo
  return `<svg viewBox="0 0 100 100" class="pet${o.anim===false?'':' bob'}"><g transform="translate(50 92) scale(${sc}) translate(-50 -92)"><ellipse cx="50" cy="94" rx="30" ry="4" fill="rgba(0,0,0,.25)"/><path d="M50 18 C78 18 86 44 86 64 C86 84 72 92 50 92 C28 92 14 84 14 64 C14 44 22 18 50 18Z" fill="${c}"/><ellipse cx="50" cy="72" rx="20" ry="15" fill="rgba(255,255,255,.35)"/><ellipse cx="26" cy="74" rx="7" ry="5" fill="${c}" stroke="rgba(0,0,0,.08)"/><ellipse cx="74" cy="74" rx="7" ry="5" fill="${c}" stroke="rgba(0,0,0,.08)"/>${st>=2?`<path d="M34 22 q-6 -14 4 -16 q2 8 -1 16z M66 22 q6 -14 -4 -16 q-2 8 1 16z" fill="${c}"/>`:''}${eye}<circle cx="32" cy="58" r="4.5" fill="#ff7a8a" opacity=".45"/><circle cx="68" cy="58" r="4.5" fill="#ff7a8a" opacity=".45"/>${mouth}${wear}</g>${sleep?'<text x="74" y="22" font-size="14" fill="#fff7ee" class="zz">z Z</text>':''}</svg>`}
 const PET_MORE=["Weißt du, was Schnecken frühstücken? Ich auch nicht!", "Ich hab heute einen Purzelbaum geübt. Fast!", "Ich glaube, ich bin heute ein bisschen größer geworden.", "Kannst du pfeifen? Ich kann nur pusten.", "Ich mag es, wenn du mir Geschichten erzählst.", "Was ist deine Lieblingsfarbe? Meine wechselt dauernd.", "Ich hab einen Witz gehört, aber den Schluss vergessen.", "Kitzel mich nochmal! Hihi!", "Ich würde gern mal auf einer Wolke sitzen.", "Heute ist ein Sternen-Tag, das spüre ich!", "Wollen wir zusammen tanzen?", "Weißt du, was ich toll finde? Dich!", "Ich hab Bauchkribbeln vor Freude.", "Ich zähle bis drei … eins, zwei, ähm … drei!", "Ich träume davon, mal ein Hörspiel zu hören, in dem ich vorkomme.", "Psst, ich verrate dir ein Geheimnis: Ich mag Kekse.", "Hast du heute schon gelacht? Ich schon!", "Ich bin so froh, dass es dich gibt.", "Was machen wir als Nächstes?", "Ich übe Zaubern. Abrakadabra … nichts passiert.", "Manchmal bin ich ein bisschen schüchtern. Du auch?", "Wenn ich groß bin, möchte ich Rakete fahren.", "Ich hab heute ein Lied gesummt. Summ mit!", "Weißt du, was ich gesehen hab? Einen Vogel, der gewinkt hat!", "Ich wette, du kannst höher springen als ich."];
 function petLine(){const n=S.kidName?', '+S.kidName:'',p=part(),m=petMood();
- if(m==='schlaf')return 'Chrrr … pssst, ich schlafe.';if(m==='wartet')return `Guten Morgen${n}! Machen wir zusammen deine Aufgaben?`;
+ if(m==='schlaf')return 'Chrrr … pssst, ich schlafe.';if(stage()>0&&!petFedToday()&&p!=='morgen'&&Math.random()<.5)return pick(['Ich hab ein bisschen Hunger … hast du einen Stern für mich?','Mein Bauch grummelt! Fütterst du mich?','Ich hätte so Lust auf eine Erdbeere!']);if(m==='wartet')return `Guten Morgen${n}! Machen wir zusammen deine Aufgaben?`;
  if(p==='abend')return 'Ich werde schon ein bisschen müde … Zähneputzen und dann Gute Nacht?';
  return fresh('wesen',[...PET_MORE,`Hallo${n}! Schön, dass du da bist!`,'Hihi, das kitzelt!','Ich hab Lust auf eine Geschichte!',`Weißt du was? Du bist super${n}!`,'Lass uns was spielen!',
   'Ich hab heute von Wolken aus Zuckerwatte geträumt.','Wollen wir zusammen ein Abenteuer machen?','Ich zähl schon deine Sterne – du hast echt viele!','Weißt du, was ich am liebsten mag? Wenn du lachst.',
@@ -2137,17 +2146,20 @@ function renderPet(){const el=$('petView');
  el.innerHTML=`<div class="petwrap"><div class="petbig" id="petBig">${petSvg()}</div><div class="petside"><h2>${esc(S.pet.name)}</h2><div class="bubble" id="petSay"></div>
   <p class="note" style="margin:6px 0 2px">${st===3?'Ganz groß geworden!':`Noch ${nx-S.pet.earned} Sterne, dann wachse ich!`}</p><div class="bar2" style="margin:0 0 12px"><i style="width:${prog}%"></i></div>
   <div class="qs" style="justify-content:flex-start">${WEAR.map(w=>{const ok=S.pet.earned>=w[2],onw=S.pet.wear.includes(w[0]);return `<button class="ch${onw?' on':''}" data-w="${w[0]}" ${ok?'':'disabled'} aria-pressed="${onw}" aria-label="${w[0]}">${ok?w[1]:'🔒'}</button>`}).join('')}</div>
-  <div class="ctl" style="justify-content:flex-start"><button class="pill" id="petCol">🎨 Farbe</button>${on('stars')?'<button class="pill" id="petAlb" style="background:var(--sun);color:#2a1b00">⭐ Sticker</button>':''}</div></div></div>`;
+  ${st>0?`<p class="note" style="margin:8px 0 4px">${petFedToday()>=3?'Ich bin pappsatt!':'Füttern (kostet Sterne):'}</p><div class="qs" id="petFood" style="justify-content:flex-start">${PFOOD.map(f=>`<button class="ch" data-f="${f[0]}" aria-label="${f[1]}, ${f[2]} ${f[2]>1?'Sterne':'Stern'}" ${petFedToday()>=3||(S.stars||0)<f[2]?'disabled':''}>${f[0]}<small style="font-size:12px;display:block">${'⭐'.repeat(f[2])}</small></button>`).join('')}</div>`:''}
+  <div class="ctl" style="justify-content:flex-start">${st>0?'<button class="pill" id="petTrick">🤸 Kunststück</button>':''}<button class="pill" id="petCol">🎨 Farbe</button>${on('stars')?'<button class="pill" id="petAlb" style="background:var(--sun);color:#2a1b00">⭐ Sticker</button>':''}</div></div></div>`;
  $('petSay').textContent=petLine();
  $('petBig').onclick=()=>{const b=$('petBig');b.classList.remove('jump');void b.offsetWidth;b.classList.add('jump');[660,880,990].forEach((f,i)=>setTimeout(()=>tone(f,.12,'triangle'),i*90));const t=petLine();$('petSay').textContent=t;sayAwait(t,'wesen').catch(()=>{})};
  el.querySelector('.qs').onclick=e=>{const b=e.target.closest('[data-w]');if(!b||b.disabled)return;const w=b.dataset.w;S.pet.wear=S.pet.wear.includes(w)?S.pet.wear.filter(x=>x!==w):[...S.pet.wear,w];save();tone(700,.1);renderPet();renderHome()};
  $('petCol').onclick=()=>{S.pet.color=PET_COLORS[(PET_COLORS.indexOf(S.pet.color)+1)%PET_COLORS.length];save();renderPet();renderHome()};
- if($('petAlb'))$('petAlb').onclick=()=>{renderAlbum();show('vAlbum')}}
+ if($('petAlb'))$('petAlb').onclick=()=>{renderAlbum();show('vAlbum')};
+ if($('petFood'))$('petFood').onclick=e=>{const b=e.target.closest('[data-f]');if(!b||b.disabled)return;petFeed(b.dataset.f,b)};
+ if($('petTrick'))$('petTrick').onclick=petTrick}
 let toastT;
 function petCheer(n){if(!on('pet')||!S.pet.name)return;const t=$('petToast'),before=STAGE_AT.findIndex(x=>S.pet.earned-n<x),now=stage();
  t.innerHTML=petSvg({mood:'froh'})+`<span>${now>before?'Ich bin gewachsen!':pick(['Juhu!','Super!','Ein Stern!','Toll gemacht!'])}</span>`;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600);
  if(now>before){fanfare();setTimeout(()=>speak(S.pet.name+' ist gewachsen!'),600)}}
-function petGreet(){if(!on('pet')||!S.pet.name)return;const p=part(),k=today+p;if(!['morgen','abend'].includes(p)||S.pet.greet===k)return;S.pet.greet=k;save();if(S.speech==='an')setTimeout(()=>sayAwait(petLine(),'wesen').catch(()=>{}),800)}
+function petGreet(){if(!on('pet')||!S.pet.name)return;const p=part(),k=today+p;if(!['morgen','abend'].includes(p)||S.pet.greet===k)return;S.pet.greet=k;save();if((S.speech||'wenig')!=='aus')setTimeout(()=>sayAwait(petLine(),'wesen').catch(()=>{}),800)}
 
 /* ---------- Hörspiel-Serie ---------- */
 S.series=Object.assign({world:'',eps:[]},S.series||{});S.drawings=S.drawings||[];
@@ -2257,6 +2269,33 @@ function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss:
   else boxEvent(e)};
  ws.onclose=()=>setTimeout(boxWs,3000)}
 
+
+/* Wesen füttern (gibt den Sternen einen Sinn) und Kunststücke */
+const PFOOD=[['🍎','Apfel',1],['🥕','Karotte',1],['🍓','Erdbeere',1],['🍪','Keks',2],['🧁','Törtchen',3]];
+const petFedToday=()=>S.pet.fedDay===today?(S.pet.fed||0):0;
+function petFeed(e,btn){const f=PFOOD.find(x=>x[0]===e);if(!f||(S.stars||0)<f[2]||petFedToday()>=3)return;
+ S.stars-=f[2];S.pet.fed=petFedToday()+1;S.pet.fedDay=today;S.pet.likes=S.pet.likes||{};S.pet.likes[e]=(S.pet.likes[e]||0)+1;save();renderStars();
+ const big=$('petBig'),r1=btn.getBoundingClientRect(),r2=big.getBoundingClientRect(),fl=document.createElement('div');fl.className='petfly';fl.textContent=e;fl.style.left=r1.left+'px';fl.style.top=r1.top+'px';document.body.append(fl);
+ requestAnimationFrame(()=>{fl.style.transform=`translate(${r2.left+r2.width/2-r1.left-20}px,${r2.top+r2.height*.55-r1.top}px) scale(.4)`;fl.style.opacity='.2'});
+ setTimeout(()=>{fl.remove();[300,260,300].forEach((fq,i)=>setTimeout(()=>tone(fq,.07,'square'),i*120));big.classList.remove('jump');void big.offsetWidth;big.classList.add('jump');
+  const fav=Object.entries(S.pet.likes).sort((a,b)=>b[1]-a[1])[0][0]===e&&S.pet.likes[e]>2;
+  const t=S.pet.fed>=3?`Mmmh! Jetzt bin ich pappsatt. Danke${S.kidName?', '+S.kidName:''}!`:fav?`${f[1]}! Das ist mein Lieblingsessen!`:pick([`Mmmh, ${f[1]}! Lecker!`,'Mampf mampf! Danke!','Njam! Noch eins?','Schmatz! Das war gut!']);
+  renderPet();$('petSay').textContent=t;sayAwait(t,'wesen').catch(()=>{})},650)}
+const TRICKS=[['spin','Ich dreh mich!'],['flip','Ein Salto!'],['dance','Ich tanze!'],['wiggle','Wackel-wackel!'],['hop','Hüpf, hüpf, hüpf!']];
+function petTrick(){const b=$('petBig');if(!b)return;const t=pick(TRICKS);b.classList.remove(...TRICKS.map(x=>'tr-'+x[0]),'jump');void b.offsetWidth;b.classList.add('tr-'+t[0]);
+ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.1,'triangle'),i*110));$('petSay').textContent=t[1];sayAwait(t[1],'wesen').catch(()=>{});if(Math.random()<.5)setTimeout(()=>burst(innerWidth/2,innerHeight/2,18),500)}
+
+/* Box ausschalten – auch für Kinder: das Wesen sagt Gute Nacht */
+$('sleepB').onclick=()=>{const ov=document.createElement('div');ov.className='profov';const nm=S.pet.name&&on('pet')?S.pet.name:'';
+ ov.innerHTML=`<div class="profbox" style="text-align:center"><div style="width:150px;margin:0 auto">${on('pet')?petSvg({mood:'schlaf'}):'<div style="font-size:90px">🌙</div>'}</div><h2>Box ausschalten?</h2>
+ <div class="profl"><button class="profk" data-y="1" aria-label="Ja, ausschalten"><span>✅</span>Ja</button><button class="profk" data-y="0" aria-label="Nein, weiterspielen"><span>❌</span>Nein</button></div></div>`;
+ document.body.append(ov);sayMenu('Box ausschalten?');
+ ov.onclick=async e=>{const b=e.target.closest('[data-y]');if(!b){if(e.target===ov)ov.remove();return}if(b.dataset.y!=='1'){ov.remove();return}
+  ov.innerHTML=`<div class="profbox" style="text-align:center"><div style="width:180px;margin:0 auto">${on('pet')?petSvg({mood:'schlaf'}):'<div style="font-size:100px">🌙</div>'}</div><h2>Gute Nacht${S.kidName?', '+esc(S.kidName):''}!</h2><p class="note">${nm?esc(nm)+' schläft jetzt auch.':'Bis morgen!'}</p></div>`;
+  clearTimeout(boxSaveT);const st={...S};delete st.pin;delete st.pos;try{await fetch('api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({state:st,from:'kind'})})}catch(x){}
+  try{await sayAwait(nm?`Gute Nacht${S.kidName?', '+S.kidName:''}! Ich schlafe jetzt auch. Bis morgen!`:'Gute Nacht! Bis morgen!','wesen')}catch(x){}
+  try{await fetch('api/system/poweroff',{method:'POST'})}catch(x){}
+  setTimeout(()=>{document.body.style.transition='opacity 2s';document.body.style.opacity='0'},1500)}};
 /* ---------- Mehrere Kinder: „Wer spielt?“ ---------- */
 let PROF={cur:'',list:[]};
 async function profLoad(){try{PROF=await (await fetch('api/profiles')).json();const b=$('profB'),me=PROF.list.find(x=>x.id===PROF.cur);b.hidden=PROF.list.length<2;if(me){b.textContent=me.ico;b.setAttribute('aria-label','Wer spielt? Jetzt: '+me.name)}}catch(e){}}
@@ -2267,7 +2306,7 @@ async function boxPower(a){if(!window.confirm(a==='poweroff'?'Box jetzt ausschal
 $('pOff').onclick=()=>boxPower('poweroff');$('pReboot').onclick=()=>boxPower('reboot');
 async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
  try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st)}catch(e){}
- wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();$('pOff').hidden=$('pReboot').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();$('pOff').hidden=$('pReboot').hidden=false;$('sleepB').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];
@@ -2415,31 +2454,51 @@ function readListen(){const btn=$('rdMic');
 /* ---------- Zusammen spielen (Handy der Eltern als Mitspieler) ---------- */
 let duo={mode:'',players:{},q:null,round:0,scores:{}};
 function duoSend(m){if(boxSock&&boxSock.readyState===1)boxSock.send(JSON.stringify({type:'duo',...m}))}
-function wDuo(){duo.mode='';const url=location.protocol+'//'+location.host+'/mitspielen';
+async function duoAddr(){try{const j=await (await fetch('api/info')).json();if(j.addr)return 'http://'+j.addr+'/mitspielen'}catch(e){}return location.protocol+'//'+location.host+'/mitspielen'}
+async function wDuo(){duo.mode='';const url=BOX&&/^(localhost|127\.)/.test(location.hostname)?await duoAddr():location.protocol+'//'+location.host+'/mitspielen';S.duoWait=S.duoWait??2;
  $('vW').innerHTML=headW('Zusammen spielen')+(BOX?`<div class="duo"><div class="qrbox"><img src="api/qr?text=${encodeURIComponent(url)}" alt="QR-Code"><small>${esc(url.replace(/^https?:\/\//,''))}</small></div>
   <div><p class="prompt" style="text-align:left;margin:0 0 8px">Papa oder Mama scannen den Code mit dem Handy.</p><div class="qs" id="duoP" style="justify-content:flex-start"></div>
-  <div class="ctl" style="justify-content:flex-start"><button class="pill" id="duoJam" style="background:var(--sun);color:#2a1b00">🎵 Musik-Jam</button><button class="pill" id="duoQuiz" style="background:var(--sky);color:#00213a">❓ Quiz-Duell</button></div></div></div>`
+  <div class="duog" id="duoG">${DUOT.map(t=>`<button class="duok" data-t="${t[0]}" style="background:${t[3]}" aria-label="${t[2]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>
+  <div class="ctl" style="justify-content:flex-start;margin-top:8px"><span class="note" style="margin-right:6px">Vorsprung fürs Kind:</span>${[0,2,4].map(w=>`<button class="pill" data-w="${w}" aria-pressed="${S.duoWait===w}">${w?w+' Sek.':'keiner'}</button>`).join('')}</div></div></div>`
   :'<p class="prompt">Das geht nur auf der echten Box: Dort spielt Papa oder Mama mit dem Handy mit.</p>');
  if(!BOX)return;duoPlayers();duoSend({act:'who'});duoSend({act:'mode',mode:''});
- $('duoJam').onclick=duoJam;$('duoQuiz').onclick=duoQuiz}
+ $('duoG').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;if(t==='jam')duoJam();else if(t==='react')duoReact();else duoQuiz(t)};
+ $('vW').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{S.duoWait=+b.dataset.w;save();$('vW').querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',x===b))})}
+const DUOT=[['mix','🎲','Quiz gemischt','#4cb6ff'],['tiere','🐮','Tier-Quiz','#3ddc97'],['zaehlen','🔢','Zählen','#ffc93c'],['rechnen','➕','Rechnen','#ff8f3c'],['buchstaben','🔤','Anfangs-Laute','#b48cff'],['englisch','🇬🇧','Englisch','#ff8fb1'],['react','⚡','Wer ist schneller?','#ff5a4e'],['jam','🎵','Musik-Jam','#7c6cf0']];
 function duoPlayers(){const el=$('duoP');if(!el)return;const n=Object.keys(duo.players);el.innerHTML=n.length?n.map(x=>`<span class="qb">📱 ${esc(x)}</span>`).join(''):'<span class="note">Noch niemand verbunden …</span>'}
 function duoJam(){duo.mode='jam';duoSend({act:'mode',mode:'jam'});
  $('vW').innerHTML=headW('Musik-Jam','<span class="score" id="jamWho"></span>')+`<div class="xy" id="jamXy">${XF.map((f,i)=>`<button class="bar" data-x="${i}" style="background:${XC[i]};height:${240-i*18}px">${XN[i]}</button>`).join('')}</div>`;
  $('jamXy').onpointerdown=e=>{const b=e.target.closest('.bar');if(!b)return;tone(XF[+b.dataset.x],.6,'triangle');b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
-const DUOQ=()=>{const r=Math.random();
+const DUOQ=(t='mix')=>{const r=t==='tiere'?.1:t==='zaehlen'?.5:t==='englisch'?.7:t==='buchstaben'?.95:t==='rechnen'?-1:Math.random()*1.15;
+ if(r<0||r>=1){const l=Math.min(3,Math.floor(duo.round/2)),mx=[5,8,10,15][l],a=1+(Math.random()*(mx-1)|0),minus=l>=2&&Math.random()<.4,b=minus?1+(Math.random()*a|0):1+(Math.random()*Math.max(1,mx-a)|0),n=minus?a-b:a+b,os=new Set([n]);while(os.size<4)os.add(Math.max(0,n+(Math.random()*7|0)-3));const o=shuffle([...os]);
+  return {text:`${a} ${minus?'−':'+'} ${b} = ?`,say:`Wie viel ist ${a} ${minus?'minus':'plus'} ${b}?`,opts:o.map(String),names:o.map(String),c:o.indexOf(n)}}
  if(r<.4){const g=fresh('duo-tier',ANIM),o=shuffle([g,...shuffle(ANIM.filter(a=>a[1]!==g[1])).slice(0,3)]);return {text:`Wer macht „${g[2]}“?`,opts:o.map(a=>a[1]),names:o.map(a=>a[0]),c:o.indexOf(g)}}
  if(r<.6){const it=pick(ITEMS),n=2+(Math.random()*7|0),os=new Set([n]);while(os.size<4)os.add(Math.max(1,n+(Math.random()*7|0)-3));const o=shuffle([...os]);return {text:`Wie viele? ${it[0].repeat(n)}`,say:`Wie viele ${it[1]} sind das?`,opts:o.map(String),names:o.map(String),c:o.indexOf(n)}}
  if(r<.82){const g=fresh('duo-en',EN.filter(e=>e[2]===0)),o=shuffle([g,...shuffle(EN.filter(e=>e[2]===0&&e!==g)).slice(0,3)]);return {text:`Was heißt „${g[0]}“?`,opts:o.map(e=>e[1]),c:o.indexOf(g)}}
  if(r<.9){const g=fresh('duo-silben',SYL.filter(x=>x[0].split('-').length<5)),n=g[0].split('-').length,o=[1,2,3,4];return {text:`Wie viele Silben hat ${g[1]} ${g[0].replace(/-/g,'')}?`,opts:o.map(String),names:o.map(String),c:o.indexOf(n)}}
  const g=fresh('duo-wort',WORDS),L=g[0][0],oth=shuffle(WORDS.filter(w=>w[0][0]!==L)).slice(0,3),o=shuffle([g,...oth]);return {text:`Was fängt mit ${L} an?`,opts:o.map(w=>w[1]),names:o.map(w=>w[0]),c:o.indexOf(g)}};
-function duoQuiz(){duo.mode='quiz';duo.round=0;duo.scores={[S.kidName||'Ich']:0};Object.keys(duo.players).forEach(p=>duo.scores[p]=0);duoSend({act:'mode',mode:'quiz'});setTimeout(duoNext,800)}
+function duoQuiz(t){duo.topic=typeof t==='string'?t:(duo.topic||'mix');duo.mode='quiz';duo.round=0;duo.scores={[S.kidName||'Ich']:0};Object.keys(duo.players).forEach(p=>duo.scores[p]=0);duoSend({act:'mode',mode:'quiz'});setTimeout(duoNext,800)}
 function duoNext(){if(duo.mode!=='quiz')return;if(duo.round>=7){const best=Object.entries(duo.scores).sort((a,b)=>b[1]-a[1]);const txt=best[0][1]===(best[1]||[0,-1])[1]?'Unentschieden!':best[0][0]+' gewinnt!';
   duoSend({act:'end',text:txt,scores:duo.scores});fanfare();addStar();win(txt,Object.entries(duo.scores).map(([n,s])=>n+': '+s).join(' · '),duoQuiz,'Nochmal');return}
- duo.round++;const q=DUOQ();q.id=Date.now()+'';q.done=false;duo.q=q;duoSend({act:'q',id:q.id,text:q.text,opts:q.opts});
+ duo.round++;const q=DUOQ(duo.topic);q.id=Date.now()+'';q.done=false;duo.q=q;duoSend({act:'q',id:q.id,text:q.text,opts:q.opts,wait:(S.duoWait||0)*1000});
  $('vW').innerHTML=headW('Quiz-Duell',`<span class="score">Frage ${duo.round}/7</span>`)+`<div class="score2" id="duoS"></div><p class="prompt"><span class="pt">${esc(q.text)}</span> <button class="pill" id="duoSay" aria-label="Nochmal vorlesen">🔊 Nochmal</button></p><div class="opts" id="duoO">${q.opts.map((o,i)=>`<button class="op" data-i="${i}"><b class="${/^\d+$/.test(o)?'num':'emo'}">${esc(o)}</b></button>`).join('')}</div>`;duoScore();
  const duoRead=()=>{const st=[[$('vW').querySelector('.prompt .pt'),q.say||q.text.replace(/[^\p{L}\p{N}?„“ ]/gu,'')]];if(readOn()&&q.names)[...$('duoO').children].forEach((b,i)=>st.push([b,q.names[i]]));readAlong(st)};
  G.to(duoRead,300);$('duoSay').onclick=duoRead;
  $('duoO').onclick=e=>{const b=e.target.closest('.op');if(b)duoAnswer(S.kidName||'Ich',+b.dataset.i,b)}}
+/* Wer ist schneller? – erst rot, dann grün: wer zuerst tippt, gewinnt. Zu früh getippt = Punkt für die anderen */
+function duoReact(){duo.mode='react';duo.round=0;duo.scores={[S.kidName||'Ich']:0};Object.keys(duo.players).forEach(p=>duo.scores[p]=0);duoSend({act:'mode',mode:'react'});setTimeout(duoRNext,900)}
+function duoRNext(){if(duo.mode!=='react')return;if(duo.round>=5){const best=Object.entries(duo.scores).sort((a,b)=>b[1]-a[1]);const txt=best[0][1]===(best[1]||[0,-1])[1]?'Unentschieden!':best[0][0]+' gewinnt!';
+  duoSend({act:'end',text:txt,scores:duo.scores});fanfare();addStar();win(txt,Object.entries(duo.scores).map(([n,s])=>n+': '+s).join(' · '),duoReact,'Nochmal');return}
+ duo.round++;const id=Date.now()+'';duo.r={id,go:false,done:false};
+ $('vW').innerHTML=headW('Wer ist schneller?',`<span class="score">Runde ${duo.round}/5</span>`)+`<div class="score2" id="duoS"></div><button class="react" id="rct" data-nosay aria-label="Tippen, wenn es grün wird"><span>✋</span>Warte …</button>`;duoScore();
+ duoSend({act:'react',id,go:false});speak('Warte, bis es grün wird!','de',true);
+ const go=()=>{if(duo.r.id!==id||duo.mode!=='react')return;duo.r.go=true;duo.r.at=performance.now();const b=$('rct');if(b){b.classList.add('go');b.innerHTML='<span>👆</span>JETZT!'}tone(1200,.15,'square');duoSend({act:'react',id,go:true,wait:(S.duoWait||0)*500})};
+ G.to(go,1800+Math.random()*3200);
+ $('rct').onpointerdown=()=>duoTap(S.kidName||'Ich',id)}
+function duoTap(who,id){const r=duo.r;if(!r||r.id!==id||r.done)return;r.done=true;
+ if(!r.go){const oth=Object.keys(duo.scores).filter(n=>n!==who);oth.forEach(n=>duo.scores[n]++);const b=$('rct');if(b){b.classList.add('early');b.innerHTML=`<span>🙈</span>${esc(who)}: zu früh!`}tone(160,.3,'square');speak(who+' war zu früh!','de',true);duoSend({act:'result',winner:'',text:who+' war zu früh!'})}
+ else{duo.scores[who]=(duo.scores[who]||0)+1;const b=$('rct');if(b)b.innerHTML=`<span>🏆</span>${esc(who)}!`;fanfare();speak(who+' war schneller!','de',true);duoSend({act:'result',winner:who})}
+ duoScore();setTimeout(duoRNext,2300)}
 function duoScore(){const el=$('duoS');if(el)el.textContent=Object.entries(duo.scores).map(([n,s])=>`${n}: ${s}`).join('   ·   ')}
 function duoAnswer(who,i,btn){const q=duo.q;if(!q||q.done)return;if(btn)stopRead();
  if(i===q.c){q.done=true;duo.scores[who]=(duo.scores[who]||0)+1;if(btn)btn.classList.add('ok');else{const b=$('duoO')&&$('duoO').children[q.c];if(b)b.classList.add('ok')}
@@ -2448,7 +2507,8 @@ function duoAnswer(who,i,btn){const q=duo.q;if(!q||q.done)return;if(btn)stopRead
 function duoMsg(m){if(m.act==='hello'&&m.name){duo.players[String(m.name).slice(0,20)]=Date.now();duoPlayers();if(duo.mode)duoSend({act:'mode',mode:duo.mode})}
  else if(m.act==='jam'&&duo.mode==='jam'){if(m.inst==='drum')[kick,snare,hat,tom][m.k|0]?.();else{tone(XF[m.k|0]||440,.6,'triangle');const b=$('jamXy')&&$('jamXy').children[m.k|0];if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
   if($('jamWho'))$('jamWho').textContent='📱 '+String(m.name||'').slice(0,20)+' spielt mit'}
- else if(m.act==='ans'&&duo.mode==='quiz'&&duo.q&&m.id===duo.q.id)duoAnswer(String(m.name||'Papa').slice(0,20),m.i|0,null)}
+ else if(m.act==='ans'&&duo.mode==='quiz'&&duo.q&&m.id===duo.q.id)duoAnswer(String(m.name||'Papa').slice(0,20),m.i|0,null);
+ else if(m.act==='tap'&&duo.mode==='react')duoTap(String(m.name||'Papa').slice(0,20),m.id)}
 
 /* ---------- Takt ---------- */
 let lastPart='';

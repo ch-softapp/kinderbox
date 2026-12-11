@@ -22,6 +22,13 @@ const AUDIO_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4
 const IMG_EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 const SPELLS = ['kreis', 'hoch', 'runter', 'schuetteln', 'stoss'];
 
+// Adresse der Box im Heimnetz (für QR-Codes: „localhost“ funktioniert auf dem Handy nicht)
+export function lanAddr(nets = os.networkInterfaces()) {
+  const all = Object.entries(nets).flatMap(([n, l]) => (l || []).map(x => ({ n, ...x }))).filter(x => (x.family === 'IPv4' || x.family === 4) && !x.internal);
+  const pick = all.find(x => /^wlan|^eth|^en|^wl/.test(x.n) && !x.address.startsWith('169.254.')) || all[0];
+  return pick ? pick.address : '';
+}
+
 export function createApp(cfg, deps = {}) {
   const dataDir = cfg.dataDir;
   for (const d of ['rec', 'family', 'files', 'drawings']) fs.mkdirSync(path.join(dataDir, 'media', d), { recursive: true });
@@ -189,7 +196,7 @@ export function createApp(cfg, deps = {}) {
     if (!p.startsWith('/api/')) return send(res, 404, { error: 'Nicht gefunden' });
 
     // ---- Allgemein ----
-    if (m === 'GET' && p === '/api/info') return send(res, 200, { kinderbox: true, version: updater.current, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
+    if (m === 'GET' && p === '/api/info') return send(res, 200, { addr: lanAddr(), kinderbox: true, version: updater.current, ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, authed: authed(req) });
     // Familienfotos nur für den Bildschirm der Box selbst (oder mit Eltern-PIN), nicht für jedes Gerät im WLAN
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
     // Fehler der Oberfläche auf dem Display ins Protokoll schreiben (journalctl -u kinderbox), nur von der Box selbst

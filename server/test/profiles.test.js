@@ -29,3 +29,9 @@ test('Mehrere Kinder: anlegen, wechseln, eigener Stand, gemeinsame Einstellungen
   const off = await j('/api/system/poweroff', { method: 'POST', body: '{}' }); assert.equal(off.status, 200);
   await new Promise(r => setTimeout(r, 1700)); assert.deepEqual(power, ['poweroff']);
 });
+
+test('QR-Code-Adresse: WLAN-Adresse statt localhost', async () => {
+  const { lanAddr } = await import('../src/app.js');
+  assert.equal(lanAddr({ lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }], wlan0: [{ family: 'IPv4', address: '192.168.0.42', internal: false }] }), '192.168.0.42');
+  assert.equal(lanAddr({ lo: [{ family: 'IPv4', address: '127.0.0.1', internal: true }] }), '');
+});

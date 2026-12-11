@@ -39,18 +39,25 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
  ws.onopen=()=>{$('st').textContent='verbunden';$('st').classList.add('on');send({act:'hello',name:me})};
  ws.onclose=()=>{$('st').textContent='getrennt';$('st').classList.remove('on');setTimeout(connect,2000)};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.type!=='duo')return;
-  if(m.act==='mode'){mode=m.mode;render()}else if(m.act==='q')showQ(m);else if(m.act==='result')showRes(m);else if(m.act==='end')showEnd(m);else if(m.act==='who')send({act:'hello',name:me})}}
+  if(m.act==='mode'){mode=m.mode;render()}else if(m.act==='q')showQ(m);else if(m.act==='react')showReact(m);else if(m.act==='result')showRes(m);else if(m.act==='end')showEnd(m);else if(m.act==='who')send({act:'hello',name:me})}}
 function render(){const v=$('view');
  if(mode==='jam'){v.innerHTML=`<p class="msg" style="padding:6px">🎵 Musik-Jam – du trommelst!</p><div class="pads">${[['🥁','#ff5a4e'],['🪘','#4cb6ff'],['✨','#ffc93c'],['🎯','#3ddc97']].map((p,i)=>`<button class="pad" data-d="${i}" style="background:${p[1]}">${p[0]}</button>`).join('')}</div><div class="xy">${XC.map((c,i)=>`<button data-x="${i}" style="background:${c};height:${100-i*7}%">${XN[i]}</button>`).join('')}</div>`;
   v.onpointerdown=e=>{const d=e.target.closest('[data-d]'),x=e.target.closest('[data-x]');if(d)send({act:'jam',inst:'drum',k:+d.dataset.d,name:me});if(x)send({act:'jam',inst:'xylo',k:+x.dataset.x,name:me});if(navigator.vibrate)navigator.vibrate(15)}}
  else if(mode==='quiz')v.innerHTML='<p class="msg">❓ Quiz-Duell – gleich kommt die erste Frage!</p>';
+ else if(mode==='react')v.innerHTML='<p class="msg">⚡ Wer ist schneller? Tipp, sobald es grün wird – nicht vorher!</p>';
  else v.innerHTML='<p class="msg">Auf der Box „Entdecken → Zusammen spielen“ öffnen und ein Spiel wählen.</p>'}
 let curQ=null;
+let rq=null;
+function showReact(m){const v=$('view');v.onpointerdown=null;rq=m;
+ v.innerHTML=`<button id="rb" style="width:100%;height:60vh;border:0;border-radius:24px;font-size:40px;font-weight:800;color:#fff;background:${m.go?'#2fbf71':'#d93a3a'}">${m.go?'JETZT!':'Warte …'}</button>`;
+ const b=$('rb');let ok=!m.go||!m.wait;if(m.go&&m.wait){b.style.opacity=.5;b.textContent='⏳ Vorsprung fürs Kind …';setTimeout(()=>{ok=true;b.style.opacity=1;b.textContent='JETZT!'},m.wait)}
+ b.onpointerdown=()=>{if(!rq||rq.sent||!ok)return;rq.sent=true;send({act:'tap',id:m.id,name:me});b.style.outline='6px solid #fff';if(navigator.vibrate)navigator.vibrate(30)}}
 function showQ(m){curQ=m;const v=$('view');v.onpointerdown=null;
  v.innerHTML=`<p class="msg" style="padding:8px">${m.text.replace(/[<>&]/g,'')}</p><div class="opts">${m.opts.map((o,i)=>`<button data-i="${i}">${String(o).replace(/[<>&]/g,'')}</button>`).join('')}</div>`;
- v.querySelector('.opts').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||!curQ||curQ.done)return;curQ.done=true;send({act:'ans',id:curQ.id,i:+b.dataset.i,name:me});b.style.outline='4px solid #fff'}}
+ const bs=v.querySelectorAll('.opts button');if(m.wait){curQ.lock=true;bs.forEach(b=>b.style.opacity=.4);const hint=document.createElement('p');hint.className='msg';hint.textContent='⏳ Das Kind hat '+Math.round(m.wait/1000)+' Sekunden Vorsprung …';v.append(hint);setTimeout(()=>{if(curQ===m){curQ.lock=false;bs.forEach(b=>b.style.opacity=1);hint.remove()}},m.wait)}
+ v.querySelector('.opts').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||!curQ||curQ.done||curQ.lock)return;curQ.done=true;send({act:'ans',id:curQ.id,i:+b.dataset.i,name:me});b.style.outline='4px solid #fff'}}
 function showRes(m){const v=$('view').querySelector('.opts');if(v){const bs=v.querySelectorAll('button');if(bs[m.correct])bs[m.correct].classList.add('ok')}
- const p=document.createElement('p');p.className='msg';p.textContent=m.winner?`${m.winner} war schneller!`:'Niemand hatte es richtig.';$('view').append(p)}
+ const p=document.createElement('p');p.className='msg';p.textContent=m.text||(m.winner?`${m.winner} war schneller!`:'Niemand hatte es richtig.');$('view').append(p)}
 function showEnd(m){$('view').innerHTML=`<p class="msg">🏆 ${String(m.text||'Fertig!').replace(/[<>&]/g,'')}</p><div class="score">${Object.entries(m.scores||{}).map(([n,s])=>`<span>${n.replace(/[<>&]/g,'')}: ${+s}</span>`).join('')}</div>`}
 who();connect();
 }
