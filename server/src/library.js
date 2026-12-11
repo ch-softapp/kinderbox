@@ -115,10 +115,15 @@ export class Library {
     } catch { return ''; }
   }
 
-  async add(url, { title } = {}) {
+  async add(url, { title, duration } = {}) {
     const c = classify(url);
     if (!c) throw Object.assign(new Error('Das ist kein Spotify- oder YouTube-Link.'), { status: 400 });
     if (c.kind === 'spotify') return [await this.addSpotify(c, title)];
+    // aus der Suche: Titel und Länge sind schon bekannt – kein langsamer yt-dlp-Aufruf auf dem Pi nötig
+    if (c.type === 'video' && title && Number(duration) > 0) {
+      if (this.items.some(i => i.kind === 'youtube' && i.ytid === c.id)) throw Object.assign(new Error('Ist schon in der Bibliothek.'), { status: 409 });
+      return [await this.pushYt({ id: c.id, title: String(title), duration: Number(duration), thumb: `https://i.ytimg.com/vi/${c.id}/hqdefault.jpg` })];
+    }
     return this.addYouTube(c, title);
   }
 

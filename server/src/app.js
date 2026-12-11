@@ -237,8 +237,8 @@ export function createApp(cfg, deps = {}) {
     // ---- Bibliothek ----
     if (m === 'GET' && p === '/api/library') return send(res, 200, { items: library.publicList(), pos: libStore.data.pos || {} });
     if (m === 'POST' && p === '/api/library') {
-      need(req, authed(req)); const { url: link, title } = await readJson(req);
-      const added = await library.add(link, { title }); broadcast({ type: 'library' });
+      need(req, authed(req)); const { url: link, title, duration } = await readJson(req);
+      const added = await library.add(link, { title, duration }); broadcast({ type: 'library' });
       return send(res, 200, { added: added.map(a => ({ id: a.id, t: a.title })) });
     }
     if (m === 'POST' && p === '/api/library/upload') {

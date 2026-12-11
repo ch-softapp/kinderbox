@@ -99,3 +99,10 @@ test('YouTube offline speichern: Warteschlange, Datei, Abspielen lokal, Löschen
   assert.equal(fs.readdirSync(path.join(dir, 'offline')).length, 0, 'Löschen räumt die Offline-Datei mit weg');
   assert.throws(() => l.addFile({ file: 'x.mp3' }) && l.queueOffline(l.items[0].id), /Nur YouTube/);
 });
+
+test('Aus der Suche hinzufügen geht sofort, ohne yt-dlp', async () => {
+  const l = lib(tmpDir(), async () => ({ ok: false })); l.ytdlp = '/nonexistent/yt-dlp'; const L = l;
+  const [it] = await L.add('https://www.youtube.com/watch?v=abcdefghijk', { title: 'Bibi & Tina – Folge 1', duration: 2520 });
+  assert.equal(it.ytid, 'abcdefghijk'); assert.equal(it.title, 'Bibi & Tina – Folge 1'); assert.deepEqual(it.chapters, [2520]);
+  await assert.rejects(L.add('https://youtu.be/abcdefghijk', { title: 'x', duration: 5 }), /schon/);
+});

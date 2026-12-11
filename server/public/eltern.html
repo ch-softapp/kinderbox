@@ -195,7 +195,7 @@ async function start(){const info=await api('api/info');if(!info.authed){showLog
  ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
 
 /* ---------- Bibliothek ---------- */
-async function loadOff(){try{const o=await api('api/offline');$('offAuto').checked=o.auto;
+let offT;async function loadOff(){try{const o=await api('api/offline');clearTimeout(offT);if(o.waiting)offT=setTimeout(loadOff,15000);$('offAuto').checked=o.auto;
  $('offStat').textContent=`${o.count} Hörspiele offline · ${o.usedMB>1024?(o.usedMB/1024).toFixed(1)+' GB':o.usedMB+' MB'} belegt`+(o.freeMB!=null?` · ${o.freeMB>1024?(o.freeMB/1024).toFixed(1)+' GB':o.freeMB+' MB'} frei auf der SD-Karte`:'')+(o.waiting?` · ${o.waiting} in der Warteschlange`:'')}catch(e){}}
 $('offAuto').onchange=async()=>{await api('api/offline',{method:'PUT',body:JSON.stringify({auto:$('offAuto').checked})});msg($('offAuto').checked?'Neue YouTube-Hörspiele werden automatisch gespeichert':'Automatisch speichern ist aus');loadOff()};
 $('offAll').onclick=async()=>{const j=await post('api/offline/all',{});msg(j.queued?`${j.queued} Hörspiele werden heruntergeladen`:'Alles ist schon offline');loadOff()};
@@ -217,7 +217,7 @@ $('addBtn').onclick=async()=>{const u=$('addUrl').value.trim();if(!u)return;$('a
 $('qBtn').onclick=async()=>{const q=$('q').value.trim();if(!q)return;const box=$('results');box.textContent='Suche …';
  try{const j=await api('api/search?q='+encodeURIComponent(q));box.innerHTML='';
   j.results.forEach(r=>{const add=el('button',{textContent:'＋',title:'Hinzufügen'});add.setAttribute('aria-label','Hinzufügen: '+r.title);
-   add.onclick=async()=>{add.disabled=true;try{await post('api/library',{url:r.url});add.textContent='✓'}catch(e){msg(e.message);add.disabled=false}};
+   add.onclick=async()=>{add.disabled=true;add.textContent='⏳';try{const j=await post('api/library',{url:r.url,title:r.title,duration:r.duration});add.textContent='✓';msg(`„${j.added[0].t}“ ist in der Bibliothek`+($('offAuto').checked?' und wird offline gespeichert':''))}catch(e){msg(e.message);add.textContent='＋';add.disabled=false}};
    const mins=r.duration?Math.round(r.duration/60)+' min · ':'';box.append(el('div',{className:'item'},el('img',{src:r.thumb,alt:''}),el('div',{className:'t'},r.title,el('small',{textContent:mins+r.channel})),add))})}
  catch(e){box.textContent=e.message}};
 $('q').onkeydown=e=>{if(e.key==='Enter')$('qBtn').click()};
