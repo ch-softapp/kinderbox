@@ -16,20 +16,29 @@ export class MpvEngine extends EventEmitter {
     if (this.spawnMpv) {
       fs.mkdirSync(path.dirname(this.socket), { recursive: true });
       try { fs.rmSync(this.socket); } catch {}
-      this.proc = spawn(this.bin, ['--idle=yes', '--no-video', '--no-terminal', `--input-ipc-server=${this.socket}`, '--ytdl-format=bestaudio/best',
-        `--script-opts=ytdl_hook-ytdl_path=${this.ytdlp}`, '--keep-open=no', ...this.extraArgs], { stdio: 'ignore' });
-      this.proc.on('exit', () => { this.conn = null; setTimeout(() => this.start().catch(() => {}), 3000); });
+      const proc = spawn(this.bin, ['--idle=yes', '--no-video', '--no-terminal', `--input-ipc-server=${this.socket}`, '--ytdl-format=bestaudio/best',
+        `--script-opts=ytdl_hook-ytdl_path=${this.ytdlp}`, '--keep-open=no', ...this.extraArgs], { stdio: ['ignore', 'ignore', 'pipe'] });
+      this.proc = proc; let err = '';
+      proc.stderr?.on('data', d => { err = (err + d).slice(-1500); });
+      proc.on('error', e => console.log('mpv lässt sich nicht starten: ' + e.message));
+      // Abgestürzt oder beendet: Grund ins Protokoll und neu starten (nur, wenn es noch der aktuelle Prozess ist)
+      proc.on('exit', (code, sig) => {
+        if (this.proc !== proc) return;
+        console.log(`mpv beendet (${sig || code})${err.trim() ? ': ' + err.trim().split('\n').slice(-4).join(' | ') : ''}`);
+        this.conn = null; this.proc = null; this.restarts = (this.restarts || 0) + 1;
+        setTimeout(() => this.start().catch(e => console.log('mpv: ' + e.message)), Math.min(30000, 3000 * this.restarts));
+      });
     }
     for (let i = 0; i < 50 && !this.conn; i++) {
       try { await this.connect(); } catch { await new Promise(r => setTimeout(r, 200)); }
     }
     if (!this.conn) throw new Error('mpv nicht erreichbar');
-    let n = 1; for (const p of ['time-pos', 'pause', 'duration', 'playlist-pos', 'idle-active', 'chapter']) this.send(['observe_property', n++, p]);
+    this.restarts = 0;
   }
   connect() {
     return new Promise((resolve, reject) => {
       const c = net.createConnection(this.socket);
-      c.once('connect', () => { this.conn = c; resolve(); });
+      c.once('connect', () => { this.conn = c; let n = 1; for (const p of ['time-pos', 'pause', 'duration', 'playlist-pos', 'idle-active', 'chapter']) this.send(['observe_property', n++, p]).catch(() => {}); resolve(); });
       c.once('error', reject);
       c.on('data', d => this.onData(d));
       c.on('close', () => { if (this.conn === c) this.conn = null; });
@@ -48,8 +57,12 @@ export class MpvEngine extends EventEmitter {
       else if (m.event === 'file-loaded') this.emit('loaded');
     }
   }
-  send(command) {
-    if (!this.conn) return Promise.reject(new Error('mpv nicht verbunden'));
+  async send(command) {
+    // Selbstheilung: Verbindung weg? Einmal neu verbinden bzw. mpv neu starten, statt dem Kind einen Fehler zu zeigen
+    if (!this.conn && this.spawnMpv) {
+      try { await this.connect(); } catch { if (!this.proc) { this.restarts = 0; await this.start().catch(() => {}); } else { for (let i = 0; i < 25 && !this.conn; i++) { try { await this.connect(); } catch { await new Promise(r => setTimeout(r, 200)); } } } }
+    }
+    if (!this.conn) throw new Error('Der Hörspiel-Player startet gerade neu. Bitte gleich nochmal probieren.');
     const request_id = ++this.reqId;
     return new Promise((res, rej) => {
       this.pending.set(request_id, { res, rej });
