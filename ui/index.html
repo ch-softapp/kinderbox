@@ -385,6 +385,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .petbig.tr-dance{animation:trDance 1.2s}@keyframes trDance{20%{transform:translateX(-14px) rotate(-10deg)}40%{transform:translateX(14px) rotate(10deg)}60%{transform:translateX(-14px) rotate(-10deg)}80%{transform:translateX(14px) rotate(10deg)}}
 .petbig.tr-wiggle{animation:trWig .8s}@keyframes trWig{25%{transform:scale(1.15,.85)}50%{transform:scale(.85,1.15)}75%{transform:scale(1.1,.9)}}
 .petbig.tr-hop{animation:trHop 1s}@keyframes trHop{15%,45%,75%{transform:translateY(-30px)}30%,60%,90%{transform:translateY(0)}}
+.lvp{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}.lvk{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:150px;padding:14px 16px;border-radius:20px;background:var(--panel);font-size:20px}.lvk span{font-size:18px}.lvk small{font-size:14px;opacity:.85;max-width:170px}.lvk.cur{background:var(--sun);color:#2a1a00;order:-1;min-width:220px;font-size:26px}
 @media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
 /* Konfetti & fliegender Stern */
 .cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
@@ -1501,7 +1502,14 @@ async function tkRun(){const T=S.trick,tok=++TF.run,me=$('tkM'),st=$('tkS'),wait
 
 const RUN={robo,trickfilm,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
-function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;game=id;setScene(id);act='spiel:'+id;RUN[id]()}
+
+/* Beim Öffnen: weiter auf der erreichten Stufe – oder eine leichtere nochmal spielen (Fortschritt bleibt erhalten) */
+function lvPick(id){if(!LVDEF[id])return false;const p=gp(id),top=Math.max(p.top||0,lvl(id));p.top=top;if(top<1)return false;
+ const g=GAMES.find(x=>x.id===id)||{t:'',ico:''};game=id;setScene(id);
+ $('vGame').innerHTML=head(g.t)+`<p class="prompt"><span class="pt">Wie willst du spielen?</span></p><div class="lvp">${LVDEF[id].slice(0,top+1).map((n,i)=>`<button class="lvk${i===lvl(id)?' cur':''}" data-l="${i}" aria-label="${i===lvl(id)?'Weiter auf ':''}Stufe ${i+1}: ${esc(n)}"><b>${i===lvl(id)?'▶ Weiter':'Stufe '+(i+1)}</b><span>${'⭐'.repeat(Math.min(i+1,5))}</span><small>${i===lvl(id)?'Stufe '+(i+1)+' · ':''}${esc(n)}</small></button>`).join('')}</div>`;
+ setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))speak(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`,'de',true)},250);
+ $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]()};return true}
+function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;if(!fromJ&&lvPick(id))return;game=id;setScene(id);act='spiel:'+id;RUN[id]()}
 const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm'].includes(game)?buddyHtml():''}`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
@@ -1843,7 +1851,7 @@ function streakShow(t){if(!streakEl){streakEl=document.createElement('div');stre
 /** Richtige Antwort: Fortschritt zählen. Gibt true zurück, wenn eine neue Stufe erreicht ist. */
 function gain(g,n=1){burst();starFly();buddy('yay');const p=gp(g);S.prog[g]=(S.prog[g]||0)+n;p.run=(p.run||0)+1;p.best=Math.max(p.best||0,p.run);
  if(p.run>0&&p.run%5===0){streakShow('🔥 '+p.run+' richtig hintereinander!');sweep(500,1200,.25,'triangle');if(p.run%10===0)addStar()}
- let up=false;if(LVDEF[g]&&lvl(g)<lvMax(g)){p.xp+=n;if(p.xp>=need(lvl(g))){p.lv=lvl(g)+1;p.xp=0;up=true}}
+ let up=false;if(LVDEF[g]&&lvl(g)<lvMax(g)){p.xp+=n;if(p.xp>=need(lvl(g))){p.lv=lvl(g)+1;p.xp=0;up=true}}p.top=Math.max(p.top||0,lvl(g));
  save();const bd=document.querySelector('#vGame .lvb');if(bd)bd.outerHTML=lvBadge(g);return up}
 function miss(g){const p=gp(g);p.run=0;buddy('hmm')}
 function levelUp(g,next){addStar();addStar();fanfare();const l=lvl(g);
