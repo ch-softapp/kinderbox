@@ -12,7 +12,20 @@ polkit.addRule(function(action, subject) {
   if ((action.id.indexOf("org.freedesktop.login1.power-off") === 0 || action.id.indexOf("org.freedesktop.login1.reboot") === 0) && subject.user === "kinderbox") return polkit.Result.YES;
 });
 POLKIT
-# 2) Mauszeiger ausblenden
+# 2) Ton: mehrere Töne gleichzeitig auch übers HDMI-Display (Loopback-Karte + Brücke)
+printf 'snd-aloop\n' > /etc/modules-load.d/kinderbox-ton.conf
+printf 'options snd-aloop index=7 pcm_substreams=1\n' > /etc/modprobe.d/kinderbox-ton.conf
+modprobe snd-aloop index=7 pcm_substreams=1 2>/dev/null || echo "Hinweis: snd-aloop wird nach dem nächsten Neustart geladen"
+install -m 644 "$DIR/systemd/kinderbox-hdmiton.service" /etc/systemd/system/kinderbox-hdmiton.service
+install -m 755 "$DIR/kinderbox-mic.sh" /usr/local/sbin/kinderbox-mic && /usr/local/sbin/kinderbox-mic || true
+# frühere Handarbeit (HDMI direkt in /etc/asound.conf) entfernen – die Auswahl läuft jetzt über die Eltern-Seite
+if grep -q kbhdmi /etc/asound.conf 2>/dev/null; then
+  sed -i '/kbhdmi/d' /etc/asound.conf
+  [ -f /var/lib/kinderbox/audio.json ] || { printf '{"out":"hdmi"}' > /var/lib/kinderbox/audio.json; chown kinderbox: /var/lib/kinderbox/audio.json 2>/dev/null || true; }
+fi
+systemctl daemon-reload 2>/dev/null || true
+systemctl enable kinderbox-hdmiton.service 2>/dev/null || true
+# 3) Mauszeiger ausblenden
 sh "$DIR/hide-cursor.sh" --no-restart
-[ "${1:-}" = "--no-restart" ] || systemctl restart kinderbox-kiosk 2>/dev/null || true
+[ "${1:-}" = "--no-restart" ] || systemctl restart kinderbox-hdmiton kinderbox kinderbox-kiosk 2>/dev/null || true
 echo "Fertig eingerichtet."

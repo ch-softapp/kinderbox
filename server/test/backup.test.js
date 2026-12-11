@@ -32,6 +32,14 @@ test('Tonausgang: Display, Klinke, USB und zurück auf Standard', () => {
   const a4 = new Audio({ file: path.join(dir, 'audio.json'), proc: proc4, rc }); a4.apply();
   assert.match(fs.readFileSync(rc, 'utf8'), /hdmi:CARD=vc4hdmi0,DEV=0/);
   assert.throws(() => a.set('quatsch'), /Unbekannt/);
+  // HDMI mit Ton-Brücke: alle Programme mischen in die Loopback-Karte
+  const procL = path.join(dir, 'asoundL'); fakeCards(procL, [{ id: 'Headphones' }, { id: 'vc4hdmi' }, { id: 'Loopback' }]);
+  const aL = new Audio({ file: path.join(dir, 'audioL.json'), proc: procL, rc: path.join(dir, 'rcL') });
+  aL.bridgeCheck = () => true; aL.set('hdmi');
+  assert.match(fs.readFileSync(path.join(dir, 'rcL'), 'utf8'), /type dmix.*hw:CARD=Loopback,DEV=0,SUBDEV=0/);
+  assert.ok(!aL.info().outputs.some(o => o.k === 'other'));
+  aL.bridgeCheck = () => false; aL.apply();
+  assert.match(fs.readFileSync(path.join(dir, 'rcL'), 'utf8'), /hdmi:CARD=vc4hdmi,DEV=0/, 'ohne laufende Brücke direkt auf HDMI');
 });
 
 async function login(base) {

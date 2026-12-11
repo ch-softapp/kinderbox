@@ -1,0 +1,13 @@
+[Unit]
+Description=Kinderbox Ton-Brücke fürs HDMI-Display (mehrere Töne gleichzeitig)
+After=sound.target
+Before=kinderbox.service kinderbox-kiosk.service
+
+[Service]
+ExecStart=/bin/sh /opt/kinderbox/app/deploy/hdmi-ton.sh
+Restart=on-failure
+RestartSec=3
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target

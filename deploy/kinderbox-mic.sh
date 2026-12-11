@@ -5,6 +5,7 @@ OUT=${KB_MIC_OUT:-/etc/alsa/kinderbox-mic.conf}; P=${KB_ASOUND:-/proc/asound}
 CARD=""
 for d in "$P"/card[0-9]*; do
   [ -d "$d" ] || continue
+  [ "$(cat "$d/id" 2>/dev/null)" = Loopback ] && continue
   if ls "$d" 2>/dev/null | grep -q 'c$'; then CARD="$(cat "$d/id")"; [ -e "$d/usbid" ] && break; fi
 done
 mkdir -p "$(dirname "$OUT")"

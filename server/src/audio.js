@@ -12,7 +12,7 @@ export class Audio {
     Object.assign(this, { file, proc, rc });
   }
   /** Tonkarten mit Wiedergabe, nach Art sortiert. */
-  cards() {
+  cards(all = false) {
     const out = [];
     let names = []; try { names = fs.readdirSync(this.proc).filter(n => /^card\d+$/.test(n)).sort((a, b) => a.slice(4) - b.slice(4)); } catch {}
     for (const n of names) {
@@ -20,10 +20,16 @@ export class Audio {
       let id = ''; try { id = fs.readFileSync(path.join(d, 'id'), 'utf8').trim(); } catch { continue; }
       let play = false; try { play = fs.readdirSync(d).some(f => /^pcm\d+p$/.test(f)); } catch {}
       if (!play || !/^[A-Za-z0-9_]+$/.test(id)) continue;
+      if (id === 'Loopback' && !all) continue; // die Ton-Brücke ist kein eigener Ausgang
       const kind = fs.existsSync(path.join(d, 'usbid')) ? 'usb' : /^vc4hdmi/i.test(id) ? 'hdmi' : /headphones|bcm2835/i.test(id) ? 'klinke' : 'other';
       out.push({ id, kind });
     }
     return out;
+  }
+  /** Läuft die Ton-Brücke (alsaloop)? Ohne sie bliebe der Mix in der Loopback-Karte stumm. */
+  bridge() {
+    if (this.bridgeCheck) return this.bridgeCheck();
+    try { return fs.readdirSync('/proc').some(n => /^\d+$/.test(n) && (() => { try { return fs.readFileSync(`/proc/${n}/comm`, 'utf8').trim() === 'alsaloop'; } catch { return false; } })()); } catch { return false; }
   }
   get choice() { try { const v = JSON.parse(fs.readFileSync(this.file, 'utf8')).out; return OUTS[v] ? v : 'auto'; } catch { return 'auto'; } }
   info() {
@@ -40,8 +46,12 @@ export class Audio {
     const out = this.choice; const card = this.cards().find(c => c.kind === out);
     let text = '';
     if (out !== 'auto' && card) {
+      // HDMI kann nur EIN Programm gleichzeitig hören lassen. Läuft die Ton-Brücke (einrichten.sh: snd-aloop + alsaloop),
+      // mischen alle Programme in die Loopback-Karte und die Brücke reicht den fertigen Mix ans Display weiter.
+      const loop = this.cards(true).some(c => c.id === 'Loopback') && this.bridge();
       const dev = card.kind === 'hdmi'
-        ? `pcm.kbout { type plug; slave.pcm "hdmi:CARD=${card.id},DEV=0" }` // HDMI braucht das IEC958-Format, das macht der hdmi-Treiber
+        ? (loop ? `pcm.kbout { type dmix; ipc_key 2049; ipc_perm 0666; slave { pcm "hw:CARD=Loopback,DEV=0,SUBDEV=0"; format S16_LE; channels 2; period_time 0; period_size 1024; buffer_size 8192; rate 48000 } }`
+          : `pcm.kbout { type plug; slave.pcm "hdmi:CARD=${card.id},DEV=0" }`) // ohne Brücke: direkt (dann nur ein Ton gleichzeitig)
         : `pcm.kbout { type dmix; ipc_key 2048; ipc_perm 0666; slave { pcm "hw:CARD=${card.id},DEV=0"; period_time 0; period_size 1024; buffer_size 8192; rate 48000 } }`;
       text = `# Von der Kinderbox geschrieben (Eltern-Seite → System → Ton). Nicht von Hand ändern.\npcm.softvol.slave.pcm "kbout"\n${dev}\n`;
     }
