@@ -251,6 +251,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
   </section>
 
   <section class="view" id="vGames">
+    <div class="alt" id="gameTabs"></div>
     <p class="note" id="gameNote"></p>
     <div id="gameGrid"></div>
   </section>
@@ -925,9 +926,14 @@ $('night').onpointerdown=e=>{if(e.target.id!=='nDemo')nHold=setTimeout(closeNigh
 const CATS=['Spaß','Schule','Knobeln','Lernen','Musik','Kreativ'];
 function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
  $('gameNote').textContent=out?'Für heute ist genug gespielt – morgen geht es weiter!':S.gameLim?`Heute noch ${Math.ceil((S.gameLim*60-S.gameUsed)/60)} Minuten Spielzeit.`:'';
- const gs=weekGames().map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);
- const html=gs.length?`<div class="home">${gs.map(g=>`<button class="card" data-g="${g.id}" ${out?'disabled style="opacity:.4"':''} aria-label="${g.t}">${cover(g)}${LVDEF[g.id]?`<span class="lvc">Stufe ${lvl(g.id)+1}</span>`:''}<span class="ttl">${g.t}</span></button>`).join('')}</div>`:'';
+ const pool=gamePool(),CI={Spaß:'🎈',Schule:'🎒',Knobeln:'🧩',Lernen:'🔤',Musik:'🎵',Kreativ:'🎨'};
+ const tabs=S.weekOnly?[]:[['woche','⭐','Diese Woche'],...CATS.filter(c=>GAMES.some(g=>g.cat===c&&pool.includes(g.id))).map(c=>[c,CI[c]||'🎲',c])];
+ if(!tabs.find(t=>t[0]===S.gTab))S.gTab='woche';
+ $('gameTabs').innerHTML=tabs.map(t=>`<button data-gt="${t[0]}" aria-pressed="${S.gTab===t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
+ const gs=(S.gTab==='woche'||S.weekOnly?weekGames():pool.filter(id=>(GAMES.find(g=>g.id===id)||{}).cat===S.gTab)).map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);
+ const html=gs.length?`<div class="home${gs.length>6?' n4':''}">${gs.map(g=>`<button class="card" data-g="${g.id}" ${out?'disabled style="opacity:.4"':''} aria-label="${g.t}">${cover(g)}${LVDEF[g.id]?`<span class="lvc">Stufe ${lvl(g.id)+1}</span>`:''}<span class="ttl">${g.t}</span></button>`).join('')}</div>`:'';
  $('gameGrid').innerHTML=html||'<p class="note">Im Elternbereich sind gerade keine Spiele eingeschaltet.</p>'}
+$('gameTabs').onclick=e=>{const b=e.target.closest('[data-gt]');if(!b)return;S.gTab=b.dataset.gt;save();renderGames();speak(b.textContent.replace(/\p{Extended_Pictographic}/gu,'').trim(),'de',true)};
 $('gameGrid').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled&&armed(b))startGame(b.dataset.g)};
 
 

@@ -98,7 +98,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-fun">
-  <div class="card"><h2>Spiele dieser Woche</h2><label class="sw"><span>Jeden Montag automatisch neu mischen</span><input type="checkbox" id="weekAuto"></label><div id="week"></div><p class="note">Höchstens 6. Ausgeschaltete Spiele kommen nicht in die Auswahl.</p></div>
+  <div class="card"><h2>Spiele dieser Woche</h2><label class="sw"><span>Jeden Montag automatisch neu mischen</span><input type="checkbox" id="weekAuto"></label><label class="sw"><span>Nur die Spiele der Woche zeigen (sonst sind alle über Reiter erreichbar)</span><input type="checkbox" id="weekOnly"></label><div id="week"></div><p class="note">Höchstens 6. Ausgeschaltete Spiele kommen nicht in die Auswahl.</p></div>
   <div class="card"><h2>Was die Box zeigt</h2><div id="mods"><p class="note">Die Liste erscheint, sobald die Box einmal gestartet ist.</p></div>
     <label class="sw"><span>Zweimal tippen zum Starten</span><input type="checkbox" id="tap2"></label>
     <label class="sw"><span>Antworten in Spielen vorlesen und markieren</span><input type="checkbox" id="readAl"></label></div>
@@ -232,7 +232,7 @@ const F=['sleep','gameLim','wake','alarm','dayMode','kidName','kidPron','cdName'
 async function loadState(quiet){S=await api('api/state');
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
- $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;
+ $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;$('weekOnly').checked=!!S.weekOnly;
  $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';$('speech').value=S.speech||'wenig';$('multi').checked=S.multiVoice!==false;
  renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||'';
  const sc=S.school||{};$('schOn').checked=!!sc.on;if(document.activeElement!==$('schBag'))$('schBag').value=sc.bag??'Federmäppchen ✏️\nHausaufgabenheft 📒\nTrinkflasche 🚰\nBrotdose 🥪\nSportbeutel 👟 (Di)';
@@ -262,7 +262,7 @@ function renderWeek(){const gs=S.__games;if(!Array.isArray(gs))return;const box=
  for(const [id,t,ico] of gs){const c=el('input',{type:'checkbox',checked:w.includes(id)});c.dataset.w=id;c.onchange=()=>{if(box.querySelectorAll('input:checked').length>6){c.checked=false;msg('Höchstens 6 Spiele')}$('weekAuto').checked=false};box.append(el('label',{className:'sw'},el('span',{textContent:ico+' '+t}),c))}}
 $('saveFun').onclick=()=>{const off={};document.querySelectorAll('#mods [data-m]').forEach(c=>{if(!c.checked)off[c.dataset.m]=true});
  const week=[...document.querySelectorAll('#week [data-w]:checked')].map(c=>c.dataset.w);
- saveState({off,tap2:$('tap2').checked,readAlong:$('readAl').checked,weekAuto:$('weekAuto').checked,week,weekKey:S.weekKey||''}).catch(e=>msg(e.message))};
+ saveState({off,tap2:$('tap2').checked,readAlong:$('readAl').checked,weekAuto:$('weekAuto').checked,weekOnly:$('weekOnly').checked,week,weekKey:S.weekKey||''}).catch(e=>msg(e.message))};
 
 /* ---------- Familie & Haus ---------- */
 $('annBtn').onclick=()=>post('api/event',{type:'announce',text:$('ann').value||'Essen ist fertig!'}).then(()=>msg('Durchsage gesendet')).catch(e=>msg(e.message));
