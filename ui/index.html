@@ -351,6 +351,16 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 @keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
 .fly{position:fixed;font-size:34px;pointer-events:none;z-index:91;transition:transform .8s cubic-bezier(.5,-.3,.7,1),opacity .8s}
 .winbox .wt{font-size:64px;display:block;animation:pop .8s}
+.arena{display:block;width:100%;border-radius:18px;touch-action:none;background:rgba(255,255,255,.06)}
+.banner{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.6);background:rgba(20,16,26,.82);color:#fff;border-radius:22px;padding:12px 26px;font-size:clamp(24px,4vw,38px);font-weight:900;opacity:0;pointer-events:none;transition:all .25s;z-index:5;text-align:center;white-space:nowrap}
+.banner.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.pick{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0}.pick button{border-radius:18px;background:rgba(0,0,0,.35);color:#fff;padding:8px 14px;font-size:16px;font-weight:800;display:flex;flex-direction:column;align-items:center;min-width:92px}
+.pick button i{font-style:normal;font-size:44px}.pick button[aria-pressed=true]{background:var(--sun);color:#2a1a00}.pick button:disabled{opacity:.45}
+.mon{display:flex;align-items:flex-end;justify-content:center;gap:16px;margin:2px 0 6px}.mon svg{width:clamp(150px,26vh,230px);height:auto;transition:transform .3s;transform-origin:50% 100%}
+.mon .wish{background:#fff;color:#2a1a00;border-radius:22px 22px 22px 6px;padding:10px 16px;font-size:clamp(18px,2.6vw,26px);font-weight:900;max-width:340px;box-shadow:0 4px 12px rgba(0,0,0,.3);margin-bottom:70px}
+.mon.munch svg{animation:munch .5s}.mon.yuck svg{animation:hmm .6s}.mon.burp svg{animation:yay .8s}@keyframes munch{30%{transform:scale(1.08,.9)}60%{transform:scale(.95,1.06)}}
+.tray{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;max-width:860px;margin:0 auto}.tray button{aspect-ratio:1;border-radius:18px;background:#fffdf8;font-size:clamp(30px,5vw,48px);box-shadow:0 5px 0 rgba(0,0,0,.28);transition:transform .35s,opacity .35s}
+.tray button.fly{opacity:0;transform:translateY(-160px) scale(.4)}
 .lvb{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
 .lvb i{display:inline-block;width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18)}.lvb i.on{background:#ffd84d}
 .lvc{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800}
@@ -615,6 +625,11 @@ const QUIZ={ // Beispielfragen, später pro Hörspiel im Elternbereich
  weltraum:[['Was leuchtet am Tag am Himmel?',['☀️','🌙','⭐'],0],['Womit fliegt man ins Weltall?',['🚀','🚲','⛵'],0],['Auf welchem Himmelskörper waren schon Menschen?',['🌙','☀️','⭐'],0]]};
 (QUIZ["drache"]=QUIZ["drache"]||[]).push(...[["Wer ist Funkels Freund?", ["🦉", "🐟", "🐍"], 0], ["Was macht Funkel, wenn er müde ist?", ["😴", "🏃", "🎮"], 0]]);(QUIZ["pirat"]=QUIZ["pirat"]||[]).push(...[["Wo liegt der Schatz?", ["🏝️", "🏔️", "🏙️"], 0], ["Was hängt am Piratenschiff?", ["🏴‍☠️", "🎈", "🧦"], 0]]);(QUIZ["feuer"]=QUIZ["feuer"]||[]).push(...[["Was macht das Feuerwehrauto laut?", ["🚨", "🎺", "🥁"], 0], ["Was tragen Feuerwehrleute auf dem Kopf?", ["⛑️", "🎩", "👑"], 0]]);(QUIZ["weltraum"]=QUIZ["weltraum"]||[]).push(...[["Was trägt ein Astronaut?", ["🧑‍🚀", "🤿", "🦺"], 0], ["Welcher Planet ist unser Zuhause?", ["🌍", "🪐", "☀️"], 0]]);(QUIZ["pferd"]=QUIZ["pferd"]||[]).push(...[["Was frisst ein Pferd gern?", ["🥕", "🍕", "🍫"], 0], ["Wo schläft ein Pferd?", ["🏚️", "🌊", "🚀"], 0], ["Was trägt ein Pferd an den Füßen?", ["🧲", "👟", "🧦"], 0]]);(QUIZ["wald"]=QUIZ["wald"]||[]).push(...[["Wo wohnen die Waldwichtel?", ["🍄", "🏙️", "🚢"], 0], ["Wer klopft im Wald an die Bäume?", ["🐦", "🐟", "🐄"], 0], ["Was sammeln die Wichtel im Herbst?", ["🌰", "🍦", "⚽"], 0]]);(QUIZ["nacht"]=QUIZ["nacht"]||[]).push(...[["Was leuchtet in der Nacht am Himmel?", ["🌙", "🌈", "☀️"], 0], ["Wer ist nachts wach?", ["🦉", "🐓", "🐝"], 0]]);
 const GAMES=[
+ {id:'ballons',cat:'Spaß',t:'Ballon-Party',ico:'🎈',c:['#ff5a4e','#8e1f3b']},
+ {id:'korb',cat:'Spaß',t:'Obstkorb',ico:'🧺',c:['#8bc34a','#33691e']},
+ {id:'dino',cat:'Spaß',t:'Dino-Lauf',ico:'🦖',c:['#ffb74d','#b45f06']},
+ {id:'rakete',cat:'Spaß',t:'Raketenflug',ico:'🚀',c:['#5c6bc0','#1a1f4d']},
+ {id:'monster',cat:'Spaß',t:'Monster füttern',ico:'👾',c:['#b388ff','#4a148c']},
  {id:'anlauttabelle',cat:'Schule',t:'Anlauttabelle',ico:'🔤',c:['#ffc93c','#d9821b']},
  {id:'schulweg',cat:'Schule',t:'Sicher zur Schule',ico:'🚦',c:['#3ddc97','#118a6a']},
  {id:'reime',cat:'Schule',t:'Was reimt sich?',ico:'🏠',c:['#ff8f3c','#b4471b']},
@@ -907,7 +922,7 @@ $('night').onpointerdown=e=>{if(e.target.id!=='nDemo')nHold=setTimeout(closeNigh
 ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('night').addEventListener(ev,()=>clearTimeout(nHold)));
 
 /* ---------- Spiele-Rahmen ---------- */
-const CATS=['Schule','Knobeln','Lernen','Musik','Kreativ'];
+const CATS=['Spaß','Schule','Knobeln','Lernen','Musik','Kreativ'];
 function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
  $('gameNote').textContent=out?'Für heute ist genug gespielt – morgen geht es weiter!':S.gameLim?`Heute noch ${Math.ceil((S.gameLim*60-S.gameUsed)/60)} Minuten Spielzeit.`:'';
  const gs=weekGames().map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);
@@ -1185,10 +1200,159 @@ function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k
  $('dS').onpointerdown=()=>{const t=Date.now();taps.push(t);taps=taps.slice(-4);last=t;if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);if(d>250&&d<1400)iv=d}
   $('dS').style.transform='rotate(-14deg)';setTimeout(()=>{const s=$('dS');if(s)s.style.transform=''},90);pos();if(beat===null)play();if(!task&&taps.length>=4&&!G._dirT){G._dirT=1;G.to(()=>{G._dirT=0;newTask()},3000)}};
  G.iv(()=>{if(view!=='vGame'||game!=='dirigent'){clearTimeout(beat);beat=null}},500)}
-const RUN={anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+
+/* =================== Spaß-Spiele =================== */
+const SPR={};function spr(e,sz){const k=e+sz;if(SPR[k])return SPR[k];const c=document.createElement('canvas');c.width=c.height=Math.ceil(sz*1.3);const x=c.getContext('2d');x.font=`${sz}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(e,c.width/2,c.height/2+sz*.08);return SPR[k]=c}
+const drawE=(x,e,px,py,sz)=>{const c=spr(e,sz);x.drawImage(c,px-c.width/2,py-c.height/2)};
+function fun(id){S.fun=S.fun||{};return S.fun[id]=S.fun[id]||{best:0,plays:0}}
+function arena(title,hud){$('vGame').innerHTML=head(title,hud)+`<canvas class="arena" id="ar"></canvas><div class="banner" id="bn"></div>`;const c=$('ar'),r=c.getBoundingClientRect();const w=Math.round(r.width),h=Math.max(220,Math.round(innerHeight-r.top-14));c.width=w;c.height=h;c.style.height=h+'px';return {c,x:c.getContext('2d'),w,h}}
+function banner(t,ms=1300){const b=$('bn');if(!b)return;b.textContent=t;b.classList.add('on');clearTimeout(banner.t);banner.t=setTimeout(()=>b.classList.remove('on'),ms)}
+function loop(id,fn){let last=performance.now();const f=t=>{if(view!=='vGame'||game!==id)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(fn(dt)!==false)requestAnimationFrame(f)};requestAnimationFrame(f)}
+const ptr=(c,e)=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+function funEnd(id,score,tiers,extra=''){const F=fun(id),rec=score>(F.best||0);if(rec)F.best=score;F.plays++;const st=score>=tiers[2]?3:score>=tiers[1]?2:score>=tiers[0]?1:0;if(st)addStar(st);let up=false;if(st>=2)up=gain(id,st-1);save();
+ speak(rec&&F.plays>1?'Neuer Rekord!':st===3?'Wahnsinn!':st?'Gut gemacht!':'Gleich nochmal!','de',true);
+ if(up)levelUp(id,RUN[id]);else win(`${score} Punkte!`,(rec?'🏆 Neuer Rekord! ':`Rekord: ${F.best}. `)+(st?'⭐'.repeat(st):'')+(extra?' '+extra:''),RUN[id],'Nochmal')}
+function unlockPick(id,list,label){const F=fun(id),have=list.filter(u=>(F[u[2]]||0)>=u[3]);if(!F.skin||!have.find(u=>u[0]===F.skin))F.skin=have[0][0];
+ return `<div class="pick" id="uPick">${list.map(u=>{const ok=(F[u[2]]||0)>=u[3];return `<button data-u="${u[0]}" aria-pressed="${F.skin===u[0]}" ${ok?'':'disabled'}><i>${ok?u[0]:'🔒'}</i>${ok?u[1]:u[4]}</button>`}).join('')}</div>`}
+function wirePick(id,again){const p=$('uPick');if(p)p.onclick=e=>{const b=e.target.closest('[data-u]');if(!b||b.disabled)return;fun(id).skin=b.dataset.u;save();again()}}
+function startScreen(id,title,sub,pickFn,go){$('vGame').innerHTML=head(title)+`<p class="prompt"><span class="pt">${sub}</span></p>${pickFn()}<div style="text-align:center;margin-top:10px"><button class="pill" id="goB" style="font-size:26px;padding:14px 40px;background:var(--sun);color:#2a1a00">▶ Los!</button></div><p class="note" style="text-align:center">Rekord: ${fun(id).best||0}</p>`;
+ wirePick(id,()=>startScreen(id,title,sub,pickFn,go));$('goB').onclick=go;G.to(()=>readAlong([[$('vGame').querySelector('.pt'),sub.replace(/<[^>]+>/g,'')]]),250)}
+
+/* ---------- 🎈 Ballon-Party ---------- */
+function ballons(){const l=lvl('ballons');
+ const A=arena('Ballon-Party',`<span class="score" id="bS">🎈 0</span><span class="score" id="bR">Runde 1</span><span class="score" id="bT">⏱ 30</span>`);const {c,x,w,h}=A;
+ const COL=[['#ff5a4e','roten'],['#4cb6ff','blauen'],['#3ddc97','grünen'],['#ffc93c','gelben'],['#b388ff','lila']];
+ let bs=[],ps=[],score=0,round=1,t=30,sp=0,mission=null,mt=0,slow=0,dbl=0,combo=0,lastPop=0,over=false,pause=0;
+ const base=[55,70,85][l];
+ const add=()=>{const r=Math.random(),type=r<.05&&l>=1?'gold':r<.08?'gift':r<.11&&round>=2?'rainbow':r<.2&&round>=2?'storm':'n';bs.push({x:40+Math.random()*(w-80),y:h+50,r:30+Math.random()*12,v:base*(1+round*.18)*(.8+Math.random()*.5),ph:Math.random()*6,col:pick(COL),type})};
+ const pop=(b,i)=>{bs.splice(i,1);const now=performance.now();combo=now-lastPop<650?combo+1:0;lastPop=now;let pts=1;
+  if(b.type==='gold')pts=5;if(b.type==='storm'){pts=-3;sweep(160,60,.5,'sawtooth');banner('⛈️ Gewitter! −3');}
+  if(mission&&b.type==='n')pts=b.col===mission?3:0;
+  if(b.type==='gift'){const g=pick(['slow','dbl','time']);if(g==='slow'){slow=6;banner('🐌 Zeitlupe!')}else if(g==='dbl'){dbl=8;banner('✖️2 Doppelte Punkte!')}else{t+=5;banner('⏱ +5 Sekunden!')}tone(1200,.2,'triangle')}
+  if(b.type==='rainbow'){banner('🌈 Regenbogen! Alle platzen!');for(const o of bs.splice(0))if(o.type!=='storm'){score+=1;burstAt(o)}tone(1500,.3,'triangle')}
+  if(combo>=3&&pts>0){pts+=1;if(combo===3)banner('🔥 Combo!',700)}
+  if(dbl>0&&pts>0)pts*=2;score=Math.max(0,score+pts);$('bS').textContent='🎈 '+score;if(pts>0)tone(600+Math.random()*500,.07,'square');else if(pts===0)tone(220,.12,'square');burstAt(b)};
+ const burstAt=b=>{for(let k=0;k<10;k++)ps.push({x:b.x,y:b.y,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*320,l:.5,c:b.type==='gold'?'#ffd54f':b.col[0]})};
+ c.onpointerdown=e=>{if(over)return;const [px,py]=ptr(c,e);for(let i=bs.length-1;i>=0;i--){const b=bs[i];if(Math.hypot(px-b.x,py-b.y)<b.r*1.2){pop(b,i);return}}};
+ banner('Runde 1 – Los!');
+ loop('ballons',dt=>{if(over)return false;if(pause>0){pause-=dt;}else{t-=dt;sp-=dt;if(slow>0)slow-=dt;if(dbl>0)dbl-=dt;
+  if(sp<=0){add();sp=Math.max(.25,.8-round*.12)*(Math.random()*.6+.7)}
+  if(l>=2){mt-=dt;if(mt<=0){if(mission){mission=null;mt=8}else{mission=pick(COL);mt=10;banner(`Nur die ${mission[1]}!`,1600);speak(`Nur die ${mission[1]} Ballons!`,'de',true)}}}
+  if(t<=0){if(round<3){round++;t=30;pause=1.6;bs=[];banner(`Runde ${round}!`);$('bR').textContent='Runde '+round;speak('Runde '+round,'de',true)}else{over=true;funEnd('ballons',score,[30,60,95]);return false}}}
+  $('bT').textContent='⏱ '+Math.ceil(t)+(slow>0?' 🐌':'')+(dbl>0?' ✖️2':'');
+  const f=slow>0?.4:1;x.clearRect(0,0,w,h);
+  if(mission){x.fillStyle=mission[0];x.globalAlpha=.18;x.fillRect(0,0,w,h);x.globalAlpha=1}
+  for(let i=bs.length-1;i>=0;i--){const b=bs[i];b.y-=b.v*dt*f;b.ph+=dt*2;const bx=b.x+Math.sin(b.ph)*10;if(b.y<-60){bs.splice(i,1);continue}
+   x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=1.5;x.beginPath();x.moveTo(bx,b.y+b.r);x.quadraticCurveTo(bx+8,b.y+b.r+25,bx,b.y+b.r+48);x.stroke();
+   if(b.type==='storm'){drawE(x,'⛈️',bx,b.y,b.r*1.8);continue}if(b.type==='gift'){drawE(x,'🎁',bx,b.y,b.r*1.6);continue}
+   x.fillStyle=b.type==='gold'?'#ffd54f':b.type==='rainbow'?`hsl(${(performance.now()/5)%360},90%,60%)`:b.col[0];x.beginPath();x.ellipse(bx,b.y,b.r*.85,b.r,0,0,7);x.fill();
+   x.fillStyle='rgba(255,255,255,.45)';x.beginPath();x.ellipse(bx-b.r*.3,b.y-b.r*.4,b.r*.18,b.r*.3,-.5,0,7);x.fill();if(b.type==='gold')drawE(x,'⭐',bx,b.y,b.r*.9);b.x=b.x;b.bx=bx}
+  for(let i=ps.length-1;i>=0;i--){const p=ps[i];p.l-=dt;if(p.l<=0){ps.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=p.l*2;x.fillStyle=p.c;x.fillRect(p.x,p.y,6,6);x.globalAlpha=1}})}
+
+/* ---------- 🧺 Obstkorb ---------- */
+const KORB=[['🧺','Korb','best',0,''],['🪣','Eimer','best',40,'Ab 40 Punkten'],['🛒','Wagen','best',80,'Ab 80 Punkten'],['🎩','Zauberhut','best',130,'Ab 130 Punkten']];
+function korb(){startScreen('korb','Obstkorb','Fang das Obst! Steine nicht fangen.',()=>unlockPick('korb',KORB),korbGo)}
+function korbGo(){const l=lvl('korb'),F=fun('korb');const A=arena('Obstkorb',`<span class="score" id="kS">🍎 0</span><span class="score" id="kH">❤️❤️❤️</span><span class="score" id="kT">⏱ 60</span>`);const {c,x,w,h}=A;
+ let bx=w/2,tx=w/2,bw=110,big=0,slow=0,items=[],score=0,hearts=3,t=60,sp=0,over=false,goal=null,goalN=0,el=0;
+ const FR=['🍎','🍌','🍓','🍐','🍇','🍊','🍒','🍑'];
+ const newGoal=()=>{goal=pick(FR);goalN=0;banner(`Auftrag: 5 × ${goal}`,1600)};if(l>=1)newGoal();
+ const add=()=>{const r=Math.random();let e=pick(FR),k='f';if(l>=1&&r<.22){e='🪨';k='s'}else if(r<.26){e='🍄';k='big'}else if(r<.29){e='🐌';k='slow'}else if(r<.31&&hearts<3){e='❤️';k='heart'}else if(r<.35){e='🍏';k='gold'}
+  items.push({x:30+Math.random()*(w-60),y:-30,v:(110+el*2.2)*[1,1.15,1.35][l]*(.8+Math.random()*.4),e,k,rot:Math.random()*6})};
+ c.onpointerdown=c.onpointermove=e=>{tx=ptr(c,e)[0]};
+ loop('korb',dt=>{if(over)return false;t-=dt;el+=dt;sp-=dt;if(big>0)big-=dt;if(slow>0)slow-=dt;bw=big>0?190:110;
+  if(sp<=0){add();sp=Math.max(.35,.95-el*.01)}bx+=(tx-bx)*Math.min(1,dt*14);
+  x.clearRect(0,0,w,h);const by=h-46,f=slow>0?.45:1;
+  for(let i=items.length-1;i>=0;i--){const it=items[i];it.y+=it.v*dt*f;it.rot+=dt;
+   if(it.y>by-20&&it.y<by+20&&Math.abs(it.x-bx)<bw/2){items.splice(i,1);
+    if(it.k==='s'){hearts--;tone(150,.3,'square');banner('Autsch! Ein Stein!',800);buddy&&0}
+    else if(it.k==='big'){big=8;banner('🍄 Riesenkorb!')}else if(it.k==='slow'){slow=6;banner('🐌 Zeitlupe!')}else if(it.k==='heart'){hearts=Math.min(3,hearts+1);tone(1000,.2,'triangle')}
+    else{const p=it.k==='gold'?5:1;score+=p;tone(500+score%7*80,.08,'triangle');if(goal&&it.e===goal){goalN++;if(goalN>=5){score+=10;banner('✅ Auftrag geschafft! +10');fanfare();newGoal()}}}
+    $('kS').textContent='🍎 '+score+(goal?`  ·  ${goal} ${goalN}/5`:'');$('kH').textContent='❤️'.repeat(Math.max(0,hearts))+'🤍'.repeat(3-Math.max(0,hearts));continue}
+   if(it.y>h+30){items.splice(i,1);continue}drawE(x,it.e,it.x,it.y,40)}
+  x.font='bold 0px sans-serif';drawE(x,F.skin||'🧺',bx,by,bw===190?90:64);if(big>0){x.strokeStyle='#ffd84d';x.lineWidth=3;x.strokeRect(bx-bw/2,by-30,bw,4)}
+  $('kT').textContent='⏱ '+Math.ceil(t);
+  if(t<=0||hearts<=0){over=true;funEnd('korb',score,[25,50,90],KORB.filter(u=>u[3]>0&&(F.best||0)<u[3]&&score>=u[3]).map(u=>`Neu: ${u[0]} ${u[1]}!`).join(' '));return false}})}
+
+/* ---------- 🦖 Dino-Lauf ---------- */
+const DINOS=[['🦖','T-Rex','eggs',0,''],['🦕','Langhals','eggs',5,'Ab 5 Eiern'],['🐉','Drache','eggs',15,'Ab 15 Eiern'],['🦄','Einhorn','eggs',30,'Ab 30 Eiern']];
+const BIOME=[['Wiese','#7cc0ef','#66bb6a',['🌵','🪨']],['Wüste','#ffcc80','#e0a050',['🌵','🦂']],['Vulkan','#5d4037','#3e2723',['🪨','🔥']],['Nacht','#1a237e','#2e7d32',['🪨','🍄']],['Schnee','#b3e5fc','#eceff1',['⛄','🪨']]];
+function dino(){startScreen('dino','Dino-Lauf','Tipp, um zu springen! Sammle Sterne und Dino-Eier.',()=>unlockPick('dino',DINOS),dinoGo)}
+function dinoGo(){const l=lvl('dino'),F=fun('dino');const A=arena('Dino-Lauf',`<span class="score" id="dS">⭐ 0</span><span class="score" id="dL">❤️❤️❤️</span><span class="score" id="dB">Wiese</span>`);const {c,x,w,h}=A;
+ const gy=h-50;let y=gy,vy=0,jumps=0,obs=[],col=[],dist=0,stars=0,eggs=0,lives=3,inv=0,shield=0,spd=[230,280,330][l],sp=1,over=false,bi=0;
+ const jump=()=>{if(over)return;if(y>=gy-1){vy=-640;jumps=1;sweep(300,600,.12,'triangle')}else if(jumps<2&&l>=1){vy=-560;jumps=2;sweep(400,800,.1,'triangle')}};
+ c.onpointerdown=jump;
+ loop('dino',dt=>{if(over)return false;dist+=spd*dt/10;spd+=dt*4;vy+=1700*dt;y=Math.min(gy,y+vy*dt);if(y>=gy){vy=0;jumps=0}if(inv>0)inv-=dt;
+  const nb=Math.min(BIOME.length-1,Math.floor(dist/400));if(nb!==bi){bi=nb;banner(`Neue Welt: ${BIOME[bi][0]}!`);$('dB').textContent=BIOME[bi][0];tone(880,.2,'triangle')}
+  sp-=dt;if(sp<=0){const r=Math.random();if(r<.62)obs.push({x:w+30,e:pick(BIOME[bi][3]),fly:false});else if(r<.75&&l>=1)obs.push({x:w+30,e:'🦅',fly:true});
+   for(let k=0;k<(Math.random()<.5?3:1);k++)col.push({x:w+90+k*46,y:gy-60-Math.random()*130,e:Math.random()<.06?'🥚':Math.random()<.04?'🛡️':'⭐'});sp=Math.max(.7,1.6-dist/2500)*(.8+Math.random()*.5)}
+  const B=BIOME[bi];x.fillStyle=B[1];x.fillRect(0,0,w,h);x.fillStyle=B[2];x.fillRect(0,gy+22,w,h-gy);
+  x.fillStyle='rgba(255,255,255,.18)';for(let k=0;k<4;k++){const hx=((k*320-dist*3)%(w+320)+w+320)%(w+320)-160;x.beginPath();x.arc(hx,gy+40,120,Math.PI,0);x.fill()}
+  for(let i=obs.length-1;i>=0;i--){const o=obs[i];o.x-=spd*dt;if(o.x<-40){obs.splice(i,1);continue}const oy=o.fly?gy-120:gy;drawE(x,o.e,o.x,oy,44);
+   if(inv<=0&&Math.abs(o.x-90)<30&&Math.abs(oy-y)<34){obs.splice(i,1);if(shield>0){shield=0;banner('🛡️ Schild!',700);inv=.5}else{lives--;inv=1.2;tone(140,.3,'square')}$('dL').textContent='❤️'.repeat(Math.max(0,lives))+(shield?'🛡️':'')}}
+  for(let i=col.length-1;i>=0;i--){const o=col[i];o.x-=spd*dt;if(o.x<-30){col.splice(i,1);continue}drawE(x,o.e,o.x,o.y,o.e==='⭐'?30:38);
+   if(Math.abs(o.x-90)<30&&Math.abs(o.y-y)<38){col.splice(i,1);if(o.e==='⭐'){stars++;tone(1000+stars%5*100,.06,'triangle')}else if(o.e==='🥚'){eggs++;F.eggs=(F.eggs||0)+1;banner('🥚 Dino-Ei!',800);fanfare()}else{shield=1;banner('🛡️ Schild!',800)}$('dS').textContent=`⭐ ${stars}  🥚 ${eggs}`;$('dL').textContent='❤️'.repeat(Math.max(0,lives))+(shield?'🛡️':'')}}
+  if(!(inv>0&&Math.floor(inv*10)%2))drawE(x,F.skin||'🦖',90,y-6,58);
+  x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText(Math.floor(dist)+' m',w-90,28);
+  if(lives<=0){over=true;const sc=Math.floor(dist/10)+stars+eggs*10;save();funEnd('dino',sc,[40,90,160],DINOS.filter(u=>u[3]>0&&(F.eggs||0)>=u[3]&&(F.eggs||0)-eggs<u[3]).map(u=>`Neu freigeschaltet: ${u[0]} ${u[1]}!`).join(' '));return false}})}
+
+/* ---------- 🚀 Raketenflug ---------- */
+const ROCK=[['🚀','Rakete','best',0,''],['🛸','Ufo','best',50,'Ab 50 Punkten'],['🦄','Weltraum-Einhorn','best',110,'Ab 110 Punkten'],['🐉','Sternendrache','best',180,'Ab 180 Punkten']];
+const PLAN=[['🌙','Mond'],['🔴','Mars'],['🪐','Saturn'],['🔵','Neptun'],['🌌','Milchstraße']];
+function rakete(){startScreen('rakete','Raketenflug','Halt den Finger auf den Bildschirm und steuer die Rakete. Weich den Kometen aus!',()=>unlockPick('rakete',ROCK),raketeGo)}
+function raketeGo(){const l=lvl('rakete'),F=fun('rakete');const A=arena('Raketenflug',`<span class="score" id="rS">⭐ 0</span><span class="score" id="rL">🛡️🛡️🛡️</span><span class="score" id="rP">→ Mond</span>`);const {c,x,w,h}=A;
+ let ry=h/2,ty=h/2,obs=[],sts=[],score=0,lives=3,inv=0,mag=0,turbo=0,t=0,sp=0,over=false,pi=0,pt=25,stars=Array.from({length:50},()=>[Math.random()*w,Math.random()*h,Math.random()*2+1]);
+ c.onpointerdown=c.onpointermove=e=>{if(e.buttons||e.type==='pointerdown')ty=ptr(c,e)[1]};
+ loop('rakete',dt=>{if(over)return false;t+=dt;pt-=dt;sp-=dt;if(inv>0)inv-=dt;if(mag>0)mag-=dt;if(turbo>0)turbo-=dt;const v=(200+t*3)*[1,1.15,1.3][l]*(turbo>0?1.8:1);
+  ry+=(ty-ry)*Math.min(1,dt*8);
+  if(sp<=0){const r=Math.random();if(r<.45+l*.08)obs.push({x:w+30,y:30+Math.random()*(h-60),e:'☄️',s:36+Math.random()*20,vy:(Math.random()-.5)*60});
+   else if(r<.9){for(let k=0;k<4;k++)sts.push({x:w+30+k*40,y:Math.max(30,Math.min(h-30,ty+(Math.random()-.5)*160+k*8)),e:'⭐'})}else sts.push({x:w+30,y:40+Math.random()*(h-80),e:pick(['🛡️','🧲','⚡'])});sp=Math.max(.35,.9-t/120)}
+  if(pt<=0){score+=15;banner(`${PLAN[pi][0]} ${PLAN[pi][1]} erreicht! +15`);fanfare();pi=Math.min(PLAN.length-1,pi+1);pt=25;$('rP').textContent='→ '+PLAN[pi][1]}
+  x.fillStyle='#0b1033';x.fillRect(0,0,w,h);x.fillStyle='#fff';for(const s of stars){s[0]-=v*dt*s[2]*.15;if(s[0]<0)s[0]=w;x.fillRect(s[0],s[1],s[2],s[2])}
+  drawE(x,PLAN[pi][0],w-60-(25-pt)*2,60,70*(1+(25-pt)/40));
+  for(let i=obs.length-1;i>=0;i--){const o=obs[i];o.x-=v*dt;o.y+=o.vy*dt;if(o.x<-40){obs.splice(i,1);continue}drawE(x,o.e,o.x,o.y,o.s);
+   if(turbo<=0&&inv<=0&&Math.abs(o.x-80)<o.s*.6&&Math.abs(o.y-ry)<o.s*.6){obs.splice(i,1);lives--;inv=1.2;tone(140,.3,'square');banner('Bumm!',600);$('rL').textContent='🛡️'.repeat(Math.max(0,lives))}}
+  for(let i=sts.length-1;i>=0;i--){const o=sts[i];o.x-=v*dt;if(mag>0&&o.e==='⭐'){o.y+=(ry-o.y)*dt*4;o.x+=(80-o.x)*dt*2}if(o.x<-30){sts.splice(i,1);continue}drawE(x,o.e,o.x,o.y,30);
+   if(Math.abs(o.x-80)<32&&Math.abs(o.y-ry)<32){sts.splice(i,1);if(o.e==='⭐'){score++;tone(900+score%6*90,.05,'triangle')}else if(o.e==='🛡️'){lives=Math.min(3,lives+1);banner('🛡️ Schild +1',700)}else if(o.e==='🧲'){mag=7;banner('🧲 Sternen-Magnet!')}else{turbo=4;banner('⚡ Turbo!')}$('rS').textContent='⭐ '+score;$('rL').textContent='🛡️'.repeat(Math.max(0,lives))}}
+  if(turbo>0){x.fillStyle='rgba(255,201,60,.5)';x.beginPath();x.arc(80,ry,40,0,7);x.fill()}
+  if(!(inv>0&&Math.floor(inv*10)%2))drawE(x,F.skin||'🚀',80,ry,54);
+  if(lives<=0){over=true;funEnd('rakete',score,[30,70,130],ROCK.filter(u=>u[3]>0&&(F.best||0)<u[3]&&score>=u[3]).map(u=>`Neu: ${u[0]} ${u[1]}!`).join(' '));return false}})}
+
+/* ---------- 👾 Monster füttern ---------- */
+const FOOD=[['🍎','Apfel','rot','obst'],['🍓','Erdbeere','rot','obst'],['🍒','Kirschen','rot','obst'],['🍅','Tomate','rot','gemuese'],['🌶️','Chili','rot','gemuese'],['🍌','Banane','gelb','obst'],['🍋','Zitrone','gelb','obst'],['🌽','Mais','gelb','gemuese'],['🧀','Käse','gelb','anderes'],
+ ['🥒','Gurke','grün','gemuese'],['🥦','Brokkoli','grün','gemuese'],['🍏','grüner Apfel','grün','obst'],['🥝','Kiwi','grün','obst'],['🍇','Trauben','lila','obst'],['🍆','Aubergine','lila','gemuese'],['🫐','Heidelbeeren','blau','obst'],
+ ['🍩','Donut','braun','suess'],['🍪','Keks','braun','suess'],['🍫','Schokolade','braun','suess'],['🍭','Lutscher','bunt','suess'],['🥕','Karotte','orange','gemuese'],['🍊','Orange','orange','obst'],['🍑','Pfirsich','orange','obst'],['🍰','Kuchen','weiß','suess']];
+const KIND={obst:'Obst',gemuese:'Gemüse',suess:'Süßes'};const COLW={rot:'Rotes',gelb:'Gelbes',grün:'Grünes',lila:'Lila',blau:'Blaues',braun:'Braunes',orange:'Oranges'};
+const MSTAGE=[['#7ed957','Baby-Monster',''],['#4cb6ff','Kinder-Monster','🧢'],['#b388ff','Groß-Monster','🎩'],['#ff8f3c','Monster-König','👑']];
+function monSvg(st,open){const m=MSTAGE[st],sc=1+st*.08;return `<svg viewBox="0 0 200 210"><g transform="translate(100 120) scale(${sc}) translate(-100 -120)"><ellipse cx="100" cy="125" rx="80" ry="78" fill="${m[0]}"/><ellipse cx="100" cy="150" rx="48" ry="36" fill="#fff" opacity=".25"/>
+ <circle cx="70" cy="95" r="20" fill="#fff"/><circle cx="130" cy="95" r="20" fill="#fff"/><circle cx="74" cy="98" r="9" fill="#222"/><circle cx="126" cy="98" r="9" fill="#222"/>
+ ${open?'<ellipse cx="100" cy="148" rx="34" ry="24" fill="#5a1a2a"/><ellipse cx="100" cy="160" rx="18" ry="8" fill="#ff7a8a"/><rect x="82" y="126" width="10" height="10" fill="#fff"/><rect x="108" y="126" width="10" height="10" fill="#fff"/>':'<path d="M70 145 Q100 170 130 145" stroke="#5a1a2a" stroke-width="7" fill="none" stroke-linecap="round"/>'}
+ <path d="M40 70 L30 40 L58 58Z M160 70 L170 40 L142 58Z" fill="${m[0]}"/></g>${m[2]?`<text x="100" y="42" font-size="54" text-anchor="middle">${m[2]}</text>`:''}</svg>`}
+function monster(){const l=lvl('monster'),F=fun('monster');F.meals=F.meals||0;const st=Math.min(3,Math.floor(F.meals/3));F.name=F.name||pick(['Mampfi','Schmatzi','Krümel','Happs']);
+ let wishes=0,cur=null,need=0,got=0,tray=[];
+ const mk=()=>{const types=l===0?['farbe']:l===1?['farbe','sorte']:l===2?['farbe','sorte','zahl']:['farbe','sorte','zahl','und','kein'];const ty=pick(types);
+  if(ty==='farbe'){const c=pick(Object.keys(COLW));return {t:`Ich will 2 × was ${COLW[c]}!`,ok:f=>f[2]===c,n:2}}
+  if(ty==='sorte'){const k=pick(Object.keys(KIND));return {t:`Ich hab Hunger auf ${KIND[k]}! 2 Stück!`,ok:f=>f[3]===k,n:2}}
+  if(ty==='zahl'){const f=pick(FOOD),n=2+(Math.random()*2|0);return {t:`Gib mir ${n} × ${f[1]}!`,ok:q=>q[0]===f[0],n,food:f}}
+  if(ty==='und'){const k=pick(['obst','gemuese']),c=pick(['rot','grün','gelb']);return {t:`Ich will was ${COLW[c]}, das ${KIND[k]} ist!`,ok:f=>f[2]===c&&f[3]===k,n:1,chk:[c,k]}}
+  const k=pick(Object.keys(KIND));return {t:`Ich mag KEIN ${KIND[k]}! Gib mir 2 andere Sachen.`,ok:f=>f[3]!==k,n:2}};
+ const fill=()=>{let ts=shuffle(FOOD).slice(0,8);if(cur.food){const c=(cur.n);ts=ts.filter(f=>f[0]!==cur.food[0]).slice(0,8-c);for(let i=0;i<c;i++)ts.push(cur.food);ts=shuffle(ts)}
+  else if(!ts.some(cur.ok)){ts[0]=pick(FOOD.filter(cur.ok));ts=shuffle(ts)}while(ts.filter(cur.ok).length<cur.n){const f=pick(FOOD.filter(cur.ok));if(!f)break;ts[ts.findIndex(q=>!cur.ok(q))]=f}tray=ts};
+ const next=()=>{cur=mk();got=0;fill();render(false);speak(cur.t.replace('×',''),'de',true)};
+ const render=open=>{$('vGame').innerHTML=head(`${F.name} füttern`,`<span class="score">🍽️ ${wishes}/5</span><span class="score">${MSTAGE[st][1]}</span>`)+`<div class="mon" id="mon">${monSvg(st,open)}<div class="wish" id="wish">${cur.t}${cur.n>1?` <small>(${got}/${cur.n})</small>`:''}</div></div><div class="tray" id="tray">${tray.map((f,i)=>`<button data-i="${i}" aria-label="${f[1]}">${f[0]}</button>`).join('')}</div>`;
+  $('wish').onclick=()=>speak(cur.t.replace('×',''),'de',true);
+  $('tray').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||b.disabled)return;const f=tray[+b.dataset.i],mon=$('mon');
+   if(cur.ok(f)){b.classList.add('fly');b.disabled=true;got++;mon.classList.remove('munch');void mon.offsetWidth;mon.classList.add('munch');
+    if(f[0]==='🌶️'){speak('Huiii, scharf! Feuer!','de',true);sweep(200,1200,.5,'sawtooth')}else if(f[0]==='🍋'){speak('Uuuh, sauer!','de',true);sweep(900,500,.4,'square')}else{speak(pick(['Mmmh!','Lecker!','Mampf mampf!','Schmatz!','Njam!']),'de',true);for(let k=0;k<3;k++)setTimeout(()=>tone(180+k*40,.08,'square'),k*110)}
+    $('wish').innerHTML=`${cur.t}${cur.n>1?` <small>(${got}/${cur.n})</small>`:''}`;
+    if(got>=cur.n){wishes++;gain('monster');G.to(()=>{mon.classList.add('burp');sweep(110,60,.6,'sawtooth');speak(pick(['Rüüülps! Oh, Entschuldigung!','Hicks! Danke!','Bin satt! Hihi!']),'de',true);
+     G.to(()=>{if(wishes>=5){F.meals++;save();const ns=Math.min(3,Math.floor(F.meals/3));addStar(2);win(ns>st?`${F.name} ist gewachsen! ${MSTAGE[ns][2]||'🎉'}`:'Satt und glücklich!',ns>st?`Jetzt ist ${F.name} ein ${MSTAGE[ns][1]}.`:`Noch ${3-F.meals%3} Mahlzeiten, dann wächst ${F.name}!`,monster,'Nochmal füttern')}else next()},1600)},500)}}
+   else{mon.classList.remove('yuck');void mon.offsetWidth;mon.classList.add('yuck');miss('monster');sweep(300,90,.35,'sawtooth');speak(pick([`Bäh! ${f[1]}? Das will ich nicht!`,`Nee, kein ${f[1]}! Hör nochmal hin.`,`Igitt! Ich wollte was anderes!`]),'de',true)}}};
+ next()}
+
+const RUN={ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
 function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');game=id;setScene(id);act='spiel:'+id;RUN[id]()}
-const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle'].includes(game)?buddyHtml():''}`;
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster'].includes(game)?buddyHtml():''}`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
 $('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
@@ -1484,7 +1648,7 @@ $('stFx').onclick=e=>{const b=e.target.closest('[data-sf]');if(b)SFX[+b.dataset.
 /* ---------- Spielbühne, Begleiter, Konfetti ---------- */
 const SCENE={reime:'wiese',passtnicht:'zimmer',muster:'zirkus',mengen:'obst',raumlage:'zimmer',buchstabe:'schule',schreiben:'schule',anlauttabelle:'schule',schulweg:'strasse',
  memory:'tisch',puzzle:'tisch',maulwurf:'wiese',simon:'weltall',uhr:'zimmer',anlaute:'schule',zaehlen:'obst',silben:'zirkus',tiere:'bauernhof',quiz:'weltall',englisch:'weltall',
- musik:'buehne',hochtief:'buehne',notenlesen:'buehne',rhythmus:'buehne',dirigent:'buehne',mixer:'buehne'};
+ musik:'buehne',ballons:'wiese',korb:'obst',dino:'',rakete:'weltall',monster:'zimmer',hochtief:'buehne',notenlesen:'buehne',rhythmus:'buehne',dirigent:'buehne',mixer:'buehne'};
 function setScene(id){const v=$('vGame');[...v.classList].filter(c=>c.startsWith('sc')).forEach(c=>v.classList.remove(c));if(SCENE[id]){v.classList.add('sc','sc-'+SCENE[id])}}
 const YAY=['Super!','Toll!','Juhu!','Klasse!','Weiter so!','Wow!','Genau!','Spitze!','Bravo!','Hurra!'],HMM=['Fast!','Probier nochmal!','Du schaffst das!','Hmm …','Gleich hast du’s!','Nicht schlimm!'];
 function buddyHtml(){return `<div class="buddy" id="buddy"><div class="bd">${on('pet')?`<span style="display:inline-block;width:1em">${petSvg()}</span>`:'🦉'}</div><span class="bub" id="bub"></span></div>`}
@@ -1514,7 +1678,7 @@ const LVDEF={
  rhythmus:['Kurz','Länger','Lang','Ganz genau'],
  simon:['Langsam','Schneller','Blitzschnell'],
  maulwurf:['Langsam','Schneller','Blumen schonen','Zwei auf einmal'],
- anlauttabelle:['Kurze Wörter','Mittlere Wörter','Lange Wörter'],schulweg:['Erste Regeln','Profi'],dirigent:['Takt halten','Profi-Dirigent']};
+ anlauttabelle:['Kurze Wörter','Mittlere Wörter','Lange Wörter'],ballons:['Langsam','Mit Goldballons','Farb-Aufträge'],korb:['Nur Obst','Mit Steinen & Aufträgen','Schnell'],dino:['Gemütlich','Doppelsprung & Vögel','Profi'],rakete:['Ruhiger Flug','Mehr Kometen','Kometen-Sturm'],monster:['Farben','Obst, Gemüse, Süßes','Zählen','Knifflige Wünsche'],schulweg:['Erste Regeln','Profi'],dirigent:['Takt halten','Profi-Dirigent']};
 const need=l=>6+l*2;
 S.gp=S.gp||{};
 for(const g in LVDEF)if(!S.gp[g])S.gp[g]={lv:Math.min(LVDEF[g].length-1,Math.floor((S.prog[g]||0)/5)),xp:0,best:0,run:0};
@@ -1756,7 +1920,7 @@ function armed(b,say=true){if(!S.tap2){if(say)speak(b.getAttribute('aria-label')
 const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return d.getFullYear()+'-'+(1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7))};
 const gamePool=()=>GAMES.filter(g=>on('game.'+g.id)).map(g=>g.id);
 function weekGames(){const pool=gamePool();
- if(S.weekAuto!==false&&S.weekKey!==weekKey()){const sch=shuffle(pool.filter(id=>(GAMES.find(g=>g.id===id)||{}).cat==='Schule')).slice(0,2);S.week=shuffle([...sch,...shuffle(pool.filter(id=>!sch.includes(id))).slice(0,6-sch.length)]);S.weekKey=weekKey();save()}
+ if(S.weekAuto!==false&&S.weekKey!==weekKey()){const cat=id=>(GAMES.find(g=>g.id===id)||{}).cat,sch=shuffle(pool.filter(id=>cat(id)==='Schule')).slice(0,2),fu=shuffle(pool.filter(id=>cat(id)==='Spaß')).slice(0,2);S.week=shuffle([...sch,...fu,...shuffle(pool.filter(id=>!sch.includes(id)&&!fu.includes(id))).slice(0,6-sch.length-fu.length)]);S.weekKey=weekKey();save()}
  let w=(S.week||[]).filter(id=>pool.includes(id));if(!w.length)w=pool.slice(0,6);return w}
 function homeAdmin(){const w=weekGames();
  return `<div class="pg"><h4>Startseite</h4>
