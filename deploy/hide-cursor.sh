@@ -18,7 +18,10 @@ for n in default arrow top_left_arrow pointer hand1 hand2 text xterm crosshair g
 done
 printf '[Icon Theme]\nName=kinderbox-leer\n' > /usr/share/icons/kinderbox-leer/index.theme
 mkdir -p /etc/systemd/system/kinderbox-kiosk.service.d
-printf '[Service]\nEnvironment=XCURSOR_THEME=kinderbox-leer\nEnvironment=XCURSOR_SIZE=24\n' > /etc/systemd/system/kinderbox-kiosk.service.d/zeiger.conf
+# manche cage-Versionen beachten XCURSOR_THEME nicht und laden immer das Design „default“ –
+# darum zusätzlich einen eigenen Suchpfad, in dem „default“ unser leeres Design ist
+mkdir -p /usr/share/kinderbox-cursor && ln -sfn /usr/share/icons/kinderbox-leer /usr/share/kinderbox-cursor/default
+printf '[Service]\nEnvironment=XCURSOR_PATH=/usr/share/kinderbox-cursor\nEnvironment=XCURSOR_THEME=default\nEnvironment=XCURSOR_SIZE=24\n' > /etc/systemd/system/kinderbox-kiosk.service.d/zeiger.conf
 systemctl daemon-reload 2>/dev/null || true
 if [ "${1:-}" != "--no-restart" ]; then systemctl restart kinderbox-kiosk; fi
 echo "Mauszeiger ausgeblendet."
