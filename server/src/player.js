@@ -29,7 +29,8 @@ export class MpvEngine extends EventEmitter {
         setTimeout(() => this.start().catch(e => console.log('mpv: ' + e.message)), Math.min(30000, 3000 * this.restarts));
       });
     }
-    for (let i = 0; i < 50 && !this.conn; i++) {
+    // auf dem Pi 3 braucht mpv beim Hochfahren (neben Browser und Server) manchmal deutlich länger als 10 Sekunden
+    for (let i = 0; i < 150 && !this.conn; i++) {
       try { await this.connect(); } catch { await new Promise(r => setTimeout(r, 200)); }
     }
     if (!this.conn) throw new Error('mpv nicht erreichbar');

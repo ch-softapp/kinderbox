@@ -507,7 +507,8 @@ export function createApp(cfg, deps = {}) {
 
   return {
     server, wss, player, updater, library, stateStore, libStore, recStore, broadcast,
-    async start() { await mpv.start?.().catch(e => console.error('mpv:', e.message)); await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
+    async start() { mpv.start?.()?.catch?.(e => console.error('mpv:', e.message)); // nicht warten: Oberfläche soll sofort laden, mpv verbindet sich nach
+      await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
     async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); wifi.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); profStore.flush(); await new Promise(r => server.close(r)); }
   };
 }
