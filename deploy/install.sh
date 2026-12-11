@@ -103,7 +103,7 @@ install -m 644 "$APP/deploy/99-kinderbox-mic.rules" /etc/udev/rules.d/99-kinderb
 
 log "Dienste"
 install -m 644 "$APP"/deploy/systemd/*.service /etc/systemd/system/
-sh "$APP/deploy/hide-cursor.sh" --no-restart || warn "Mauszeiger konnte nicht ausgeblendet werden"
+sh "$APP/deploy/einrichten.sh" --no-restart || warn "Mauszeiger konnte nicht ausgeblendet werden"
 systemctl enable kinderbox.service kinderbox-kiosk.service go-librespot.service seatd.service avahi-daemon.service
 systemctl set-default graphical.target || true
 systemctl disable getty@tty1.service 2>/dev/null || true

@@ -29,6 +29,24 @@ export function createApp(cfg, deps = {}) {
   const libStore = deps.libStore || new JsonStore(path.join(dataDir, 'library.json'), { items: [], pos: {} });
   const recStore = deps.recStore || new JsonStore(path.join(dataDir, 'recordings.json'), { rec: [], family: [], drawings: [] });
   if (!Array.isArray(recStore.data.drawings)) recStore.data.drawings = [];
+  // Mehrere Kinder: jedes hat seinen eigenen Stand (Sterne, Wesen, Album, Stufen …); Haus-Einstellungen sind gemeinsam
+  const SHARED = ['pin', 'lat', 'lon', 'wxPlace', 'frame', 'boxVoices', 'vol', 'max', 'nightStory'];
+  const profStore = deps.profStore || new JsonStore(path.join(dataDir, 'profiles.json'), null);
+  if (!profStore.data || !Array.isArray(profStore.data.list) || !profStore.data.list.length) { profStore.data = { cur: 'p1', list: [{ id: 'p1', name: stateStore.data.kidName || 'Kind 1', ico: '🦊' }], saved: {} }; profStore.save(true); }
+  profStore.data.saved = profStore.data.saved || {};
+  if (!profStore.data.list.some(x => x.id === profStore.data.cur)) profStore.data.cur = profStore.data.list[0].id;
+  stateStore.data.__prof = profStore.data.cur;
+  const switchProfile = id => {
+    const cur = profStore.data.cur; if (id === cur) return;
+    const mine = {}, shared = {};
+    for (const [k, v] of Object.entries(stateStore.data)) (SHARED.includes(k) ? shared : mine)[k] = v;
+    delete mine.__prof; profStore.data.saved[cur] = mine;
+    const next = profStore.data.saved[id] || { kidName: profStore.data.list.find(x => x.id === id)?.name || '' };
+    delete profStore.data.saved[id];
+    stateStore.data = { ...next, ...shared, __prof: id };
+    profStore.data.cur = id; profStore.save(true); stateStore.save(true);
+    broadcast({ type: 'profile', cur: id });
+  };
   if (!stateStore.data.pin) stateStore.data.pin = '0000';
   const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch, autoOffline: cfg.offlineAuto !== false });
   library.onChange = () => broadcast({ type: 'library' });
@@ -245,7 +263,7 @@ export function createApp(cfg, deps = {}) {
         let done, nets = [];
         try {
           // laufende Speicherungen stoppen, damit nichts die wiederhergestellten Dateien überschreibt
-          for (const st of [stateStore, libStore, recStore]) { clearTimeout(st.timer); st.timer = null; st.save = () => {}; st.flush = () => {}; }
+          for (const st of [stateStore, libStore, recStore, profStore]) { clearTimeout(st.timer); st.timer = null; st.save = () => {}; st.flush = () => {}; }
           done = restoreFiles(b.dir, dataDir);
           try { nets = JSON.parse(fs.readFileSync(path.join(b.dir, 'wlan.json'), 'utf8')); } catch {}
         } finally { b.cleanup(); }
@@ -284,12 +302,45 @@ export function createApp(cfg, deps = {}) {
       stateStore.data.pin = String(pin); stateStore.save(); return send(res, 200, { ok: true });
     }
 
+    // ---- Mehrere Kinder ----
+    if (m === 'GET' && p === '/api/profiles') return send(res, 200, { cur: profStore.data.cur, list: profStore.data.list });
+    if (m === 'POST' && p === '/api/profiles/switch') {
+      const { id } = await readJson(req, 1e3); if (!profStore.data.list.some(x => x.id === id)) return send(res, 404, { error: 'Unbekanntes Kind' });
+      switchProfile(id); return send(res, 200, { ok: true, cur: id });
+    }
+    if (m === 'POST' && p === '/api/profiles') {
+      need(req, authed(req)); const b = await readJson(req, 1e3); const name = String(b.name || '').trim().slice(0, 30); if (!name) return send(res, 400, { error: 'Name fehlt' });
+      if (profStore.data.list.length >= 8) return send(res, 400, { error: 'Höchstens 8 Kinder' });
+      const x = { id: 'p' + crypto.randomBytes(3).toString('hex'), name, ico: String(b.ico || '🐻').slice(0, 8) }; profStore.data.list.push(x); profStore.save(true);
+      broadcast({ type: 'profiles' }); return send(res, 200, x);
+    }
+    { const pm = p.match(/^\/api\/profiles\/(p[0-9a-f]+)$/);
+      if (pm) {
+        need(req, authed(req)); const x = profStore.data.list.find(y => y.id === pm[1]); if (!x) return send(res, 404, { error: 'Unbekanntes Kind' });
+        if (m === 'PATCH') { const b = await readJson(req, 1e3); if (b.name) x.name = String(b.name).trim().slice(0, 30); if (b.ico) x.ico = String(b.ico).slice(0, 8); if (x.id === profStore.data.cur && b.name) { stateStore.data.kidName = x.name; stateStore.save(); } profStore.save(true); broadcast({ type: 'profiles' }); return send(res, 200, x); }
+        if (m === 'DELETE') { if (x.id === profStore.data.cur) return send(res, 400, { error: 'Das aktive Kind kann nicht gelöscht werden. Erst zu einem anderen wechseln.' }); profStore.data.list = profStore.data.list.filter(y => y !== x); delete profStore.data.saved[x.id]; profStore.save(true); broadcast({ type: 'profiles' }); return send(res, 200, { ok: true }); }
+      }
+    }
+    // ---- Ausschalten / Neustart (Eltern-Seite oder Eltern-Bereich auf dem Display) ----
+    if (m === 'POST' && (p === '/api/system/poweroff' || p === '/api/system/reboot')) {
+      need(req, authed(req) || local);
+      const off = p.endsWith('poweroff');
+      stateStore.flush(); libStore.flush(); recStore.flush(); profStore.flush?.();
+      send(res, 200, { ok: true, msg: off ? 'Die Box fährt herunter. Nach etwa 20 Sekunden kannst du den Strom trennen.' : 'Die Box startet neu.' });
+      broadcast({ type: 'power', off });
+      setTimeout(() => { (deps.power || (a => run('systemctl', [a], { timeout: 30000 })))(off ? 'poweroff' : 'reboot').catch(e => console.log('Ausschalten fehlgeschlagen: ' + e.message)); }, 1500);
+      return;
+    }
+
     // ---- Zustand der Kinder-Oberfläche ----
     if (m === 'GET' && p === '/api/state') return send(res, 200, publicState());
     if (m === 'PUT' && p === '/api/state') {
       const { state, from, replace } = await readJson(req, 4e6);
       if (!state || typeof state !== 'object') return send(res, 400, { error: 'state fehlt' });
       if (from === 'eltern') need(req, authed(req));
+      // gespeicherter Stand eines anderen Kindes (kurz vor dem Wechsel abgeschickt) wird verworfen
+      if (from !== 'eltern' && state.__prof && state.__prof !== stateStore.data.__prof) return send(res, 200, { ok: true, ignored: true });
+      delete state.__prof;
       stateStore.data = mergeState(stateStore.data, state);
       stateStore.save();
       broadcast({ type: 'state', from: from || 'kind', state: from === 'eltern' ? state : undefined });
@@ -450,6 +501,6 @@ export function createApp(cfg, deps = {}) {
   return {
     server, wss, player, updater, library, stateStore, libStore, recStore, broadcast,
     async start() { await mpv.start?.().catch(e => console.error('mpv:', e.message)); await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
-    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); wifi.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); await new Promise(r => server.close(r)); }
+    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); wifi.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); profStore.flush(); await new Promise(r => server.close(r)); }
   };
 }

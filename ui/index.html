@@ -53,6 +53,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </style>
 <header class="top">
   <div class="clock" id="clock">--:--</div>
+  <button class="pill" id="profB" hidden aria-label="Wer spielt?" style="padding:4px 12px;font-size:26px"></button>
   <button class="pill" id="wfChip" hidden style="background:#ff8f3c;color:#2a1a00;padding:6px 12px">📶 Kein WLAN</button>
   <nav class="tabs">
     <button class="homeb" id="homeBtn" aria-label="Startseite">🏠</button>
@@ -371,6 +372,10 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .tk-me{position:absolute;left:50%;top:50%;width:90px;height:90px;margin:-45px 0 0 -45px;font-size:70px;line-height:90px;text-align:center;transition:transform .4s ease,opacity .3s}
 .tk-say{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#fff;color:#222;padding:8px 14px;border-radius:14px;font-weight:800;opacity:0;transition:opacity .2s}.tk-say.on{opacity:1}
 .tk-keys .rb-k{width:50px;height:50px;font-size:25px;border-radius:13px}.tk-f{width:44px;height:44px;font-size:25px}.tk-bg{width:44px;height:34px}.tk-side{gap:7px}.tk-side .rb-go{height:56px}.tk-prog{min-height:54px}.tk-prog .rb-blk{width:44px;height:44px;font-size:24px}
+.profov{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:flex;align-items:center;justify-content:center}
+.profbox{background:var(--panel);border-radius:24px;padding:20px 24px;max-width:92vw}.profbox h2{margin:0 0 14px;text-align:center}
+.profl{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.profk{display:flex;flex-direction:column;align-items:center;gap:6px;width:130px;padding:14px 8px;border-radius:20px;background:rgba(255,255,255,.08);font-weight:800;font-size:18px}
+.profk span{font-size:56px;line-height:1}.profk.on{outline:4px solid var(--sun)}
 @media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
 /* Konfetti & fliegender Stern */
 .cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
@@ -566,6 +571,7 @@ html.kiosk,html.kiosk *{cursor:none!important}
       <label for="pPin">Neue PIN (4 Ziffern, leer = unverändert)</label><input id="pPin" type="password" inputmode="numeric" maxlength="4" autocomplete="new-password" placeholder="••••">
       <button class="sec" id="pStars">+10 Teststerne</button>
       <button class="sec" id="pPetReset">Box-Wesen zurücksetzen (neuer Name)</button>
+      <button class="sec" id="pOff" hidden>⏻ Box ausschalten</button><button class="sec" id="pReboot" hidden>🔄 Box neu starten</button>
       <h4 class="ph">Lernstand</h4><div id="pProg"></div>
     </div>
     <div id="pF" hidden></div>
@@ -2236,23 +2242,32 @@ async function boxLibrary(){try{const j=await (await fetch('api/library')).json(
 async function boxRecs(){try{const a=await (await fetch('api/rec')).json(),b=await (await fetch('api/family')).json();
  RECS.length=0;a.items.forEach((r,i)=>RECS.push({id:r.id,t:r.t,url:r.url,fx:r.fx,ico:['🦖','🐢','🦄','🐙'][i%4],c:['#7c6cf0','#2e2477']}));
  FAM.length=0;b.items.forEach(r=>FAM.push({t:r.t,url:r.url}));renderLib()}catch(e){}}
-async function boxReloadState(){try{const st=await (await fetch('api/state')).json();Object.assign(S,st);normalizeS();applyMods();renderVol();renderPlayer()}catch(e){}}
+async function boxReloadState(){try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st);normalizeS();applyMods();renderVol();renderPlayer()}catch(e){}}
 function onBoxPlayer(e){if(!e||!e.id)return;const o=STORIES.find(s=>s.id===e.id);if(!o)return;cur=o;playing=!!e.playing;if(e.chapters&&e.chapters.length)o.ch=e.chapters.map(x=>x||0);
  const p=pos(o.id);p.ci=e.chapter||0;p.t=e.pos||0;if(view==='vPlayer'||view==='vLib'||$('mini').classList.contains('on')||cur)renderPlayer()}
 window.onBoxPlayer=onBoxPlayer;
 var boxSock=null;
 function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}boxSock=ws;
  ws.onopen=()=>{fetch('api/info').then(r=>r.json()).then(j=>{if(BOX&&j.version&&BOX.version&&j.version!==BOX.version)location.reload()}).catch(()=>{})};
- ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}
+ ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}if(e.type==='profile'){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}if(e.type==='profiles'){profLoad();return}if(e.type==='power'){alertShow(e.off?'🌙':'🔄',e.off?'Gute Nacht!':'Bis gleich!',e.off?'Die Box schaltet sich jetzt aus.':'Die Box startet neu.');return}
   if(e.type==='wifi'){wifiCheck();return}
   if(e.type==='keys'){fetch('api/info').then(r=>r.json()).then(j=>{Object.assign(BOX,j);try{aiState()}catch(x){}}).catch(()=>{});return}
   if(e.type==='duo')duoMsg(e);else if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
   else if(e.type==='state'){if(e.from==='eltern')boxReloadState();else if(e.from==='volume'&&e.state){S.vol=e.state.vol;S.max=e.state.max;renderVol()}}
   else boxEvent(e)};
  ws.onclose=()=>setTimeout(boxWs,3000)}
+
+/* ---------- Mehrere Kinder: „Wer spielt?“ ---------- */
+let PROF={cur:'',list:[]};
+async function profLoad(){try{PROF=await (await fetch('api/profiles')).json();const b=$('profB'),me=PROF.list.find(x=>x.id===PROF.cur);b.hidden=PROF.list.length<2;if(me){b.textContent=me.ico;b.setAttribute('aria-label','Wer spielt? Jetzt: '+me.name)}}catch(e){}}
+$('profB').onclick=()=>{const ov=document.createElement('div');ov.className='profov';ov.innerHTML=`<div class="profbox"><h2>Wer spielt?</h2><div class="profl">${PROF.list.map(x=>`<button class="profk${x.id===PROF.cur?' on':''}" data-p="${x.id}" aria-label="${esc(x.name)}"><span>${x.ico}</span>${esc(x.name)}</button>`).join('')}</div></div>`;
+ ov.onclick=async e=>{const k=e.target.closest('[data-p]');if(!k){if(e.target===ov)ov.remove();return}if(k.dataset.p===PROF.cur){ov.remove();return}
+  clearTimeout(boxSaveT);k.classList.add('on');try{await fetch('api/profiles/switch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:k.dataset.p})})}catch(x){}};document.body.append(ov)};
+async function boxPower(a){if(!window.confirm(a==='poweroff'?'Box jetzt ausschalten?':'Box jetzt neu starten?'))return;try{const r=await fetch('api/system/'+a,{method:'POST'});const j=await r.json();if(!r.ok)alertShow('😕','Geht nicht',j.error||'')}catch(e){}}
+$('pOff').onclick=()=>boxPower('poweroff');$('pReboot').onclick=()=>boxPower('reboot');
 async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
- try{const st=await (await fetch('api/state')).json();Object.assign(S,st)}catch(e){}
- wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st)}catch(e){}
+ wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();$('pOff').hidden=$('pReboot').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];

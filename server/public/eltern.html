@@ -77,6 +77,9 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-set">
+  <div class="card"><h2>👧👦 Kinder</h2><p class="note">Jedes Kind hat eigene Sterne, eigenes Wesen, eigenes Album, eigene Stufen und Einstellungen. Auf der Box wechselt man oben über das Tier-Symbol („Wer spielt?“). Alles auf dieser Seite gilt für das <b>aktive</b> Kind.</p>
+    <div id="kids"></div>
+    <div class="row" style="margin-top:8px"><select id="kidIco" class="fix" style="width:80px" aria-label="Symbol"></select><input id="kidNew" placeholder="Name, z. B. Pius"><button class="b fix" id="kidAdd">Hinzufügen</button></div></div>
   <div class="card"><h2>Lautstärke</h2>
     <label for="vol">Aktuelle Lautstärke: <span id="volO"></span></label><input id="vol" type="range" min="0" max="10">
     <label for="max">Höchstens: <span id="maxO"></span></label><input id="max" type="range" min="2" max="10">
@@ -163,6 +166,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-sys">
+  <div class="card"><h2>⏻ Ausschalten</h2><p class="note">Vor dem Stecker-Ziehen bitte ausschalten, das schont die SD-Karte. Nach etwa 20 Sekunden ist die Box aus.</p>
+    <div class="row"><button class="b d" id="pwOff">Box ausschalten</button><button class="b s" id="pwReb">Neu starten</button></div></div>
   <div class="card"><h2>🔊 Ton</h2><p class="note">Wo soll der Ton herauskommen? Nach dem Umstellen startet der Hörspiel-Player kurz neu. Für Spotify die Box einmal neu starten.</p>
     <select id="audOut" class="fix"></select><div class="row" style="margin-top:8px"><button class="b s" id="audTest">Probe hören</button></div></div>
   <div class="card"><h2>💾 Sicherung &amp; Umzug</h2><p class="note">Alles in eine Datei: Einstellungen, PIN, Hörspiel-Liste, Fortschritt, Sticker, Aufnahmen und Bilder. Auf einer neuen Box (z.&nbsp;B. Pi&nbsp;4) einfach hier wiederherstellen. Offline gespeicherte Hörspiele lädt die neue Box danach selbst neu.</p>
@@ -206,7 +211,7 @@ $('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
+ ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='profile'){loadState(true);return}if(e.type==='profiles'){loadKids();return}if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
 
 /* ---------- Bibliothek ---------- */
 let offT;async function loadOff(){try{const o=await api('api/offline');clearTimeout(offT);if(o.waiting)offT=setTimeout(loadOff,15000);$('offAuto').checked=o.auto;
@@ -244,7 +249,7 @@ async function loadShare(){try{const j=await api('api/share-info');const d=$('sh
 
 /* ---------- Zustand ---------- */
 const F=['sleep','gameLim','wake','alarm','dayMode','kidName','kidPron','cdName','cdDate','lat','lon'];
-async function loadState(quiet){S=await api('api/state');loadWx();
+async function loadState(quiet){S=await api('api/state');loadWx();loadKids();
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
  $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;$('weekOnly').checked=!!S.weekOnly;
@@ -280,6 +285,16 @@ const RS={pet:['Das Wesen startet neu als Ei und bekommt einen neuen Namen. Gesa
  prog:['Alle Spiele beginnen wieder bei Stufe 1 (Rekorde und Freischaltungen in Spaß-Spielen werden auch gelöscht).',()=>({gp:{},prog:{},fun:{}})]};
 document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const r=RS[b.dataset.rs];if(!window.confirm(r[0]+'\n\nWirklich zurücksetzen?'))return;try{await saveState(r[1]());msg('Zurückgesetzt');rsInfo()}catch(e){msg(e.message)}});
 function rsInfo(){const a=S.alb||{},own=Object.keys(a.own||{}).length;$('rsNow').textContent=`Jetzt: ${S.stars||0} Sterne · Wesen: ${S.pet&&S.pet.name?S.pet.name:'noch ohne Namen'} · ${own} Sticker im Album, ${a.packs||0} Tütchen ungeöffnet`}
+const KICO=['🦊','🐻','🐰','🐼','🦁','🐯','🐸','🐵','🦄','🐧','🐨','🐶'];$('kidIco').innerHTML=KICO.map(x=>`<option>${x}</option>`).join('');
+async function loadKids(){try{const j=await api('api/profiles');const box=$('kids');box.innerHTML='';$('kidIco').value=KICO.find(x=>!j.list.some(k=>k.ico===x))||'🐻';
+ for(const k of j.list){const act=k.id===j.cur,b=(t,l,f)=>{const x=el('button',{textContent:t,title:l});x.setAttribute('aria-label',l);x.onclick=f;return x};
+  box.append(el('div',{className:'item'},el('div',{className:'ph',textContent:k.ico}),el('div',{className:'t'},k.name,el('small',{textContent:act?'✅ spielt gerade':''})),
+   ...(act?[]:[b('▶','Zu '+k.name+' wechseln',async()=>{await post('api/profiles/switch',{id:k.id});msg('Jetzt aktiv: '+k.name);setTimeout(()=>location.reload(),600)})]),
+   b('✎','Umbenennen',async()=>{const v=window.prompt('Name',k.name);if(v){await api('api/profiles/'+k.id,{method:'PATCH',body:JSON.stringify({name:v})});loadKids()}}),
+   b('🗑','Löschen',async()=>{if(act){msg('Erst zu einem anderen Kind wechseln');return}if(window.confirm(`${k.name} und den ganzen Spielstand löschen?`)){try{await api('api/profiles/'+k.id,{method:'DELETE'});loadKids()}catch(e){msg(e.message)}}})))}}catch(e){}}
+$('kidAdd').onclick=async()=>{const n=$('kidNew').value.trim();if(!n)return;try{await post('api/profiles',{name:n,ico:$('kidIco').value});$('kidNew').value='';msg(n+' angelegt');loadKids()}catch(e){msg(e.message)}};
+const pw=async a=>{if(!window.confirm(a==='poweroff'?'Box jetzt ausschalten?':'Box jetzt neu starten?'))return;try{const r=await post('api/system/'+a,{});msg(r.msg)}catch(e){msg(e.message)}};
+$('pwOff').onclick=()=>pw('poweroff');$('pwReb').onclick=()=>pw('reboot');
 $('saveSet').onclick=()=>{const p={};for(const k of F)p[k]=$(k).value;p.sleep=+p.sleep;p.gameLim=+p.gameLim;p.lat=parseFloat(String(p.lat).replace(',','.'))||47.78;p.lon=parseFloat(String(p.lon).replace(',','.'))||9.61;p.wake=p.wake||'07:00';saveState(p).catch(e=>msg(e.message))};
 $('pinBtn').onclick=async()=>{try{await post('api/pin',{pin:$('newPin').value});$('newPin').value='';msg('PIN geändert')}catch(e){msg(e.message)}};
 
