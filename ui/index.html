@@ -768,7 +768,11 @@ const visStories=()=>STORIES.filter(s=>on('lib.yt')||s.src!=='YouTube');
 
 /* ---------- Ton ---------- */
 let ac=null;
-const AC=()=>ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+// Über HDMI kann nur ein Programm gleichzeitig Ton ausgeben. Darum gibt die Oberfläche den Tonausgang frei,
+// wenn ein paar Sekunden nichts klingt (sonst bleibt der Hörspiel-Player stumm – oder umgekehrt die Spiele).
+let acIdle=null;const acHold=()=>{try{return !!rec||game==='mixer'}catch(e){return false}};
+const AC=()=>{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume().catch(()=>{});
+ clearTimeout(acIdle);acIdle=setTimeout(()=>{if(ac&&!acHold()){const old=ac;ac=null;outG=null;old.close().catch(()=>{})}},5000);return ac};
 const vv=()=>S.vol?.02+.025*S.vol:.0001;
 let outG=null;const OUTN=()=>{AC();if(!outG){outG=ac.createGain();outG.connect(ac.destination)}return outG};
 function env(node,d,v){const g=ac.createGain();g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);node.connect(g).connect(OUTN())}
