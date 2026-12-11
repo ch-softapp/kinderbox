@@ -144,7 +144,11 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label class="sw"><span>Verschiedene Stimmen in der Hörspiel-Serie</span><input type="checkbox" id="multi"></label>
     <button class="b" id="saveKi" style="margin-top:10px">Speichern</button></div>
   <div class="card"><h2>Stimmen der Box</h2><p class="note" id="vState"></p><div id="vRoles"></div><button class="b" id="saveV" style="margin-top:10px">Stimmen speichern</button></div>
-  <div class="card"><h2>Fragen an die Box</h2><div id="qlog"></div></div>
+  <div class="card"><h2>Fragen an die Box</h2>
+    <label for="hardQ">Schwierige Fragen (z. B. „Was ist Krieg?“, „Was passiert, wenn man stirbt?“)</label>
+    <select id="hardQ"><option value="eltern">An Mama/Papa verweisen (Standard)</option><option value="erklaeren">Kurz, ehrlich und beruhigend erklären – dann an Mama/Papa verweisen</option></select>
+    <p class="note">Solche Fragen sind unten mit ⚠️ markiert, damit du nachfragen kannst. Unabhängig davon prüft die Box jede KI-Antwort: Gewalt, Grusel, Schimpfwörter u. Ä. werden nie vorgelesen.</p>
+    <div id="qlog"></div></div>
 </section>
 
 <section id="t-use">
@@ -364,8 +368,9 @@ $('saveV').onclick=()=>{const v={};document.querySelectorAll('#vRoles select').f
 
 /* ---------- KI ---------- */
 $('saveKi').onclick=()=>saveState({speech:$('speech').value,multiVoice:$('multi').checked,ai:{...(S.ai||{}),len:$('aiLen').value,tone:$('aiTone').value,tabu:$('aiTabu').value.trim()}}).catch(e=>msg(e.message));
-function renderLog(){const b=$('qlog');b.innerHTML='';const q=S.qlog||[];if(!q.length){b.append(el('p',{className:'note',textContent:'Noch keine Fragen.'}));return}
- q.forEach(x=>b.append(el('div',{className:'item'},el('div',{className:'t'},el('small',{textContent:x[0]}),el('b',{textContent:x[1]}),el('div',{textContent:x[2]})))))}
+$('hardQ').onchange=()=>saveState({hardQ:$('hardQ').value});
+function renderLog(){$('hardQ').value=S.hardQ||'eltern';const b=$('qlog');b.innerHTML='';const q=S.qlog||[];if(!q.length){b.append(el('p',{className:'note',textContent:'Noch keine Fragen.'}));return}
+ q.forEach(x=>b.append(el('div',{className:'item'},el('div',{className:'t'},el('small',{textContent:(x[3]?'⚠️ Schwieriges Thema – vielleicht mal nachfragen · ':'')+x[0]}),el('b',{textContent:x[1]}),el('div',{textContent:x[2]})))))}
 
 /* ---------- Nutzung ---------- */
 const DAYN={wRout:'Aufgaben',wWx:'Anziehen',wCal:'Heute',wLight:'Licht',wTeeth:'Zähneputzen',wNight:'Gute Nacht'};

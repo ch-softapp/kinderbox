@@ -1954,10 +1954,10 @@ function initDict(){DICT.onPartial(({text})=>{if(dictSink){dictSink.partial(text
 async function askBox(q,pi){const a=$('askA');if(!a)return;a.hidden=false;$('askQ').textContent=q;let ans='';
  const canned=pi!=null?PRESET[pi][2]:'🤔 Da muss ich passen. Frag doch Mama oder Papa!';
  if(hasAI()){a.textContent='Die Box überlegt …';
-  try{ans=(await aiText(`Ein sechsjähriges Kind fragt: „${q}“\nAntworte auf Deutsch in zwei bis vier kurzen, einfachen Sätzen, freundlich, ehrlich und ohne Angst zu machen. Beginne mit genau einem passenden Emoji und einem Leerzeichen. Ist die Frage für ein Kind ungeeignet, sehr persönlich oder geht es um Krankheit, Tod, Gewalt oder Geheimnisse, antworte sanft, dass das eine tolle Frage für Mama oder Papa ist. Kein Markdown.`,text=>{if($('askA'))$('askA').textContent=text})).trim()}
+  try{ans=(await aiText(`Ein sechsjähriges Kind fragt: <kind>${String(q).replace(/[<>]/g,'')}</kind>\nAntworte auf Deutsch in zwei bis vier kurzen, einfachen Sätzen, freundlich, ehrlich und ohne Angst zu machen. Beginne mit genau einem passenden Emoji und einem Leerzeichen. ${S.hardQ==='erklaeren'?'Modus: kurz erklären (schwierige Themen kindgerecht, ehrlich und beruhigend in zwei bis drei Sätzen erklären, dann an Mama oder Papa verweisen).':'Ist die Frage für ein Kind ungeeignet, sehr persönlich oder geht es um Krieg, Krankheit, Tod, Gewalt oder Geheimnisse, antworte sanft, dass das eine tolle Frage für Mama oder Papa ist.'} Kein Markdown.`,text=>{if($('askA'))$('askA').textContent=text})).trim()}
   catch(e){ans=canned}}
  else ans=canned;
- if(!$('askA'))return;$('askA').textContent=ans;speak(ans.replace(/^[^\p{L}\p{N}]+/u,''),'de',true);S.qlog.unshift([new Date().toLocaleString('de-DE'),q,ans]);S.qlog=S.qlog.slice(0,50);save()}
+ if(!$('askA'))return;$('askA').textContent=ans;speak(ans.replace(/^[^\p{L}\p{N}]+/u,''),'de',true);S.qlog.unshift([new Date().toLocaleString('de-DE'),q,ans,/krieg|tod|tot\b|sterb|stirbt|krank|waffe|schie(ß|ss)|kämpf|bombe|unfall|weh ?tu|geheimnis|angst|blut|töt/i.test(q)?1:0]);S.qlog=S.qlog.slice(0,50);save()}
 
 /* Lernreise */
 const ISL=[['anlaute','Buchstaben','🔤',13,70],['zaehlen','Zahlen','🔢',29,30],['silben','Silben','👏',46,68],['uhr','Uhr','🕒',62,28],['englisch','Englisch','💬',78,66],['notenlesen','Noten','🎼',89,27]];
