@@ -34,7 +34,7 @@ test('mpv: Befehle über IPC und Status aus Eigenschaften', async () => {
   assert.deepEqual(got.find(c => c[0] === 'loadfile'), ['loadfile', 'https://www.youtube.com/watch?v=abc', 'replace']);
   assert.deepEqual(e.status(item), { chapter: 1, pos: 100, playing: true });
   await e.pause();
-  assert.deepEqual(got.at(-1), ['set_property', 'pause', true]);
+  assert.ok(got.some(c => c[0] === 'set_property' && c[1] === 'pause' && c[2] === true)); assert.deepEqual(got.at(-1), ['set_property', 'aid', 'no'], 'Tonausgang beim Pausieren freigeben');
   e.conn.destroy(); srv.close();
 });
 

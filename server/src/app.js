@@ -2,12 +2,15 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import os from 'node:os';
 import { WebSocketServer } from 'ws';
 import { JsonStore, mergeState } from './store.js';
 import { Library } from './library.js';
 import { Player, MpvEngine, SpotifyEngine } from './player.js';
 import { AI, TTS, STT, HomeAssistant, Hardware, AZURE_VOICES, AZURE_DEFAULT } from './services.js';
 import { readBody, readJson, run } from './util.js';
+import { Audio } from './audio.js';
+import { makeBackup, openBackup, restoreFiles } from './backup.js';
 import { Updater } from './updater.js';
 import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
 import QRCode from 'qrcode';
@@ -68,6 +71,9 @@ export function createApp(cfg, deps = {}) {
   // Token aus dem Eltern-Menü sofort nutzen, nicht erst nach Neustart
   if (updater.cfg && updater.cfg !== cfg.update) for (const k of ['token', 'auto']) Object.defineProperty(updater.cfg, k, { get: () => cfg.update[k], set: v => { cfg.update[k] = v; }, enumerable: true, configurable: true });
   const weather = deps.weather || new Weather(deps.fetch);
+  const audio = deps.audio || new Audio({ file: path.join(dataDir, 'audio.json') });
+  try { audio.apply(); } catch (e) { console.log('Ton: ' + e.message); }
+  const restart = deps.exit || (() => process.exit(0));
   let lastBackup = null;
   const doBackup = () => { stateStore.flush(); libStore.flush(); recStore.flush(); lastBackup = backup(dataDir, cfg.backup?.dir); return lastBackup; };
   const nightly = setInterval(() => { const d = new Date(); if (cfg.backup?.dir && cfg.backup.auto !== false && d.getHours() === 3 && d.getMinutes() < 15) { try { doBackup(); } catch (e) { lastBackup = { error: e.message, at: Date.now() }; } } }, 15 * 60e3);
@@ -191,6 +197,48 @@ export function createApp(cfg, deps = {}) {
       need(req, authed(req));
       if (m === 'GET') { let file = null; try { file = JSON.parse(fs.readFileSync(path.join(cfg.backup?.dir || '/nonexistent', 'kinderbox', 'letzte-sicherung.json'), 'utf8')); } catch {} return send(res, 200, { dir: cfg.backup?.dir || '', last: lastBackup || file }); }
       if (m === 'POST') return send(res, 200, doBackup());
+    }
+    if (p === '/api/system/audio') {
+      need(req, authed(req));
+      if (m === 'GET') return send(res, 200, audio.info());
+      if (m === 'PUT') {
+        const { out } = await readJson(req, 1e3); const changed = audio.set(String(out || ''));
+        if (changed) { mpv.proc?.kill?.(); } // mpv startet nach 3 s mit dem neuen Ausgang neu
+        return send(res, 200, { ...audio.info(), changed });
+      }
+    }
+    if (m === 'GET' && p === '/api/backup/download') {
+      need(req, authed(req));
+      stateStore.flush(); libStore.flush(); recStore.flush();
+      const withKeys = url.searchParams.get('keys') !== '0';
+      const b = await makeBackup({ dataDir, withKeys, wifi: (deps.wifi || fs.existsSync('/usr/bin/nmcli')) ? wifi : null, version: updater.current });
+      const st = fs.statSync(b.file);
+      res.writeHead(200, { 'content-type': 'application/gzip', 'content-length': st.size, 'cache-control': 'no-store', 'content-disposition': `attachment; filename="kinderbox-sicherung-${new Date().toISOString().slice(0, 10)}.tar.gz"` });
+      const rs = fs.createReadStream(b.file); rs.pipe(res); rs.on('close', b.cleanup); res.on('close', () => { rs.destroy(); b.cleanup(); });
+      return;
+    }
+    if (m === 'POST' && p === '/api/backup/restore') {
+      need(req, authed(req));
+      const tmp = path.join(os.tmpdir(), 'kb-upload-' + crypto.randomBytes(4).toString('hex') + '.tar.gz');
+      try {
+        await new Promise((resolve, reject) => {
+          let n = 0; const ws = fs.createWriteStream(tmp);
+          req.on('data', c => { n += c.length; if (n > 2e9) { reject(Object.assign(new Error('Datei zu groß'), { status: 413 })); req.destroy(); } });
+          req.pipe(ws); ws.on('finish', resolve); ws.on('error', reject); req.on('error', reject);
+        });
+        const b = await openBackup(tmp);
+        let done, nets = [];
+        try {
+          // laufende Speicherungen stoppen, damit nichts die wiederhergestellten Dateien überschreibt
+          for (const st of [stateStore, libStore, recStore]) { clearTimeout(st.timer); st.timer = null; st.save = () => {}; st.flush = () => {}; }
+          done = restoreFiles(b.dir, dataDir);
+          try { nets = JSON.parse(fs.readFileSync(path.join(b.dir, 'wlan.json'), 'utf8')); } catch {}
+        } finally { b.cleanup(); }
+        send(res, 200, { ok: true, files: done, wifi: nets.length, from: b.meta.at });
+        // WLANs erst nach der Antwort eintragen (die Verbindung kann kurz wegbrechen), dann neu starten
+        setTimeout(async () => { try { if (nets.length && (deps.wifi || fs.existsSync('/usr/bin/nmcli'))) await wifi.import(nets); } catch {} restart(); }, 500);
+        return;
+      } finally { fs.rmSync(tmp, { force: true }); }
     }
     if (m === 'GET' && p === '/api/memories') { need(req, authed(req)); const year = Number(url.searchParams.get('year')) || 0; return send(res, 200, collectMemories({ state: stateStore.data, rec: recStore.data, year })); }
     if (p === '/api/drawings' && m === 'GET') return send(res, 200, { items: recStore.data.drawings.map(d => ({ id: d.id, url: `media/drawings/${d.file}`, added: d.added })) });

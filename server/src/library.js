@@ -35,8 +35,8 @@ export class Library {
     for (const d of ['covers', 'media', 'offline']) fs.mkdirSync(path.join(dataDir, d), { recursive: true });
     this.offDir = path.join(dataDir, 'offline');
     this.queue = []; this.busy = false; this.onChange = () => {};
-    // Downloads, die beim Ausschalten unterbrochen wurden, neu anstoßen
-    for (const it of this.store.data.items || []) if (it.offline && it.offline.state === 'lädt') { it.offline.state = 'wartet'; this.queue.push(it.id); }
+    // Downloads, die beim Ausschalten unterbrochen wurden oder noch warteten (auch nach einer Wiederherstellung), neu anstoßen
+    for (const it of this.store.data.items || []) if (it.offline && ['lädt', 'wartet'].includes(it.offline.state)) { it.offline.state = 'wartet'; this.queue.push(it.id); }
     setTimeout(() => this.next(), 2000).unref?.();
     if (!Array.isArray(this.store.data.items)) this.store.data.items = [];
   }

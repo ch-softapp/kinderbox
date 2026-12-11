@@ -65,12 +65,15 @@ export class MpvEngine extends EventEmitter {
     this.offset = idx;
     await this.send(['set_property', 'start', start > 0 ? `+${Math.floor(start)}` : 'none']);
     await this.send(['set_property', 'pause', false]);
+    await this.send(['set_property', 'aid', 'auto']).catch(() => {});
     await this.send(['loadfile', urls[idx], 'replace']);
     for (const u of urls.slice(idx + 1)) await this.send(['loadfile', u, 'append']);
     this.once('loaded', () => this.send(['set_property', 'start', 'none']).catch(() => {}));
   }
-  pause() { return this.send(['set_property', 'pause', true]); }
-  resume() { return this.send(['set_property', 'pause', false]); }
+  // Beim Pausieren den Tonausgang freigeben (aid=no): Über HDMI kann nur ein Programm gleichzeitig Ton ausgeben,
+  // sonst blieben Spiele und Ansagen stumm, solange ein Hörspiel pausiert ist.
+  async pause() { await this.send(['set_property', 'pause', true]); await this.send(['set_property', 'aid', 'no']).catch(() => {}); }
+  async resume() { await this.send(['set_property', 'aid', 'auto']).catch(() => {}); return this.send(['set_property', 'pause', false]); }
   stop() { return this.send(['stop']); }
   seek(sec) { return this.send(['seek', sec, 'absolute']); }
   /** Status relativ zum Element: Kapitel und Position innerhalb des Kapitels. */

@@ -1,0 +1,54 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+
+// Tonausgang der Box wählen: Display (HDMI), Klinke oder USB.
+// Geschrieben wird ~/.asoundrc des Benutzers „kinderbox“ – das liest ALSA nach /etc/asound.conf,
+// so geht die Umstellung ohne root und auch nach einem Update übers Netz.
+export const OUTS = { auto: 'Wie eingerichtet (Standard)', hdmi: 'Display (HDMI)', klinke: 'Klinke (3,5 mm)', usb: 'USB-Lautsprecher' };
+
+export class Audio {
+  constructor({ file, proc = process.env.KB_ASOUND || '/proc/asound', rc = path.join(os.homedir(), '.asoundrc') } = {}) {
+    Object.assign(this, { file, proc, rc });
+  }
+  /** Tonkarten mit Wiedergabe, nach Art sortiert. */
+  cards() {
+    const out = [];
+    let names = []; try { names = fs.readdirSync(this.proc).filter(n => /^card\d+$/.test(n)).sort((a, b) => a.slice(4) - b.slice(4)); } catch {}
+    for (const n of names) {
+      const d = path.join(this.proc, n);
+      let id = ''; try { id = fs.readFileSync(path.join(d, 'id'), 'utf8').trim(); } catch { continue; }
+      let play = false; try { play = fs.readdirSync(d).some(f => /^pcm\d+p$/.test(f)); } catch {}
+      if (!play || !/^[A-Za-z0-9_]+$/.test(id)) continue;
+      const kind = fs.existsSync(path.join(d, 'usbid')) ? 'usb' : /^vc4hdmi/i.test(id) ? 'hdmi' : /headphones|bcm2835/i.test(id) ? 'klinke' : 'other';
+      out.push({ id, kind });
+    }
+    return out;
+  }
+  get choice() { try { const v = JSON.parse(fs.readFileSync(this.file, 'utf8')).out; return OUTS[v] ? v : 'auto'; } catch { return 'auto'; } }
+  info() {
+    const cards = this.cards();
+    return { out: this.choice, outputs: Object.entries(OUTS).map(([k, label]) => ({ k, label, ok: k === 'auto' || cards.some(c => c.kind === k) })) };
+  }
+  set(out) {
+    if (!OUTS[out]) throw Object.assign(new Error('Unbekannter Tonausgang'), { status: 400 });
+    fs.writeFileSync(this.file, JSON.stringify({ out }));
+    return this.apply();
+  }
+  /** Schreibt ~/.asoundrc passend zur Auswahl. Rückgabe: true, wenn sich etwas geändert hat. */
+  apply() {
+    const out = this.choice; const card = this.cards().find(c => c.kind === out);
+    let text = '';
+    if (out !== 'auto' && card) {
+      const dev = card.kind === 'hdmi'
+        ? `pcm.kbout { type plug; slave.pcm "hdmi:CARD=${card.id},DEV=0" }` // HDMI braucht das IEC958-Format, das macht der hdmi-Treiber
+        : `pcm.kbout { type dmix; ipc_key 2048; ipc_perm 0666; slave { pcm "hw:CARD=${card.id},DEV=0"; period_time 0; period_size 1024; buffer_size 8192; rate 48000 } }`;
+      text = `# Von der Kinderbox geschrieben (Eltern-Seite → System → Ton). Nicht von Hand ändern.\npcm.softvol.slave.pcm "kbout"\n${dev}\n`;
+    }
+    let cur = null; try { cur = fs.readFileSync(this.rc, 'utf8'); } catch {}
+    if (!text) { if (cur !== null && cur.startsWith('# Von der Kinderbox')) { fs.rmSync(this.rc, { force: true }); return true; } return false; }
+    if (cur === text) return false;
+    if (cur !== null && !cur.startsWith('# Von der Kinderbox')) fs.copyFileSync(this.rc, this.rc + '.vorher');
+    fs.writeFileSync(this.rc, text); return true;
+  }
+}

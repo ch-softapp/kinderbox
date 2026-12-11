@@ -157,6 +157,14 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-sys">
+  <div class="card"><h2>🔊 Ton</h2><p class="note">Wo soll der Ton herauskommen? Nach dem Umstellen startet der Hörspiel-Player kurz neu. Für Spotify die Box einmal neu starten.</p>
+    <select id="audOut" class="fix"></select><div class="row" style="margin-top:8px"><button class="b s" id="audTest">Probe hören</button></div></div>
+  <div class="card"><h2>💾 Sicherung &amp; Umzug</h2><p class="note">Alles in eine Datei: Einstellungen, PIN, Hörspiel-Liste, Fortschritt, Sticker, Aufnahmen und Bilder. Auf einer neuen Box (z.&nbsp;B. Pi&nbsp;4) einfach hier wiederherstellen. Offline gespeicherte Hörspiele lädt die neue Box danach selbst neu.</p>
+    <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="bkKeys" checked style="width:22px;height:22px"> Mit Schlüsseln, WLAN-Passwörtern und Spotify-Anmeldung</label>
+    <p class="note" id="bkKeysNote">Die Datei enthält dann Passwörter – gut aufbewahren und nicht weitergeben.</p>
+    <div class="row"><a class="b" id="bkDl" href="api/backup/download" style="text-decoration:none;text-align:center">⬇️ Sicherung herunterladen</a></div>
+    <h3 style="margin:16px 0 6px">Wiederherstellen</h3><p class="note">Ersetzt alles auf dieser Box durch den Stand aus der Sicherung. Danach startet die Box neu, du meldest dich mit der PIN aus der Sicherung an.</p>
+    <input type="file" id="bkFile" accept=".gz,.tgz,application/gzip"><div id="bkOut" class="note"></div></div>
   <div class="card"><h2>📶 WLAN</h2><p class="note" id="wfState">Lädt …</p><div id="wfList"></div>
     <p class="note" style="margin-top:12px">Du kannst auch WLANs eintragen, die gerade nicht in der Nähe sind – zum Beispiel bei Oma und Opa. Sobald die Box dort ist, verbindet sie sich von selbst. Findet sie gar kein bekanntes WLAN, macht sie nach 2 Minuten ein eigenes WLAN „Kinderbox-Setup“ auf. Auf dem Display steht dann ein QR-Code, mit dem jeder vor Ort das WLAN eintragen kann – ohne PIN.</p>
     <label for="wfLabel">Bezeichnung</label><input id="wfLabel" placeholder="Oma & Opa">
@@ -187,7 +195,7 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd();loadAud()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
@@ -367,6 +375,13 @@ async function loadMem(){const ys=$('memYear');if(!ys.options.length){const y=ne
  d.items.slice().reverse().forEach(x=>{const del=el('button',{textContent:'🗑'});del.setAttribute('aria-label','Bild löschen');del.style.cssText='position:absolute;top:4px;right:4px;border:0;border-radius:8px;min-width:36px;min-height:36px';
   del.onclick=async()=>{if(window.confirm('Bild löschen?')){await api('api/drawings/'+x.id,{method:'DELETE'});loadMem()}};const w=el('div',{},el('img',{src:x.url,alt:''}),del);w.style.position='relative';w.querySelector('img').style.cssText='width:100%;border-radius:10px;border:1px solid #ddd';box.append(w)});
  try{const b=await api('api/backup');$('bk').textContent=!b.dir?'Kein Sicherungsordner eingerichtet. In /etc/kinderbox/config.json unter backup.dir den Pfad zum NAS eintragen (siehe README).':(b.last&&b.last.at?`Ordner: ${b.dir} · letzte Sicherung: ${new Date(b.last.at).toLocaleString('de-DE')}${b.last.error?' – Fehler: '+b.last.error:''}`:`Ordner: ${b.dir} · noch keine Sicherung (läuft jede Nacht um 3 Uhr)`);$('bkBtn').disabled=!b.dir}catch(e){$('bk').textContent=e.message}}
+async function loadAud(){try{const j=await api('api/system/audio');const sel=$('audOut');sel.innerHTML='';for(const o of j.outputs)sel.append(el('option',{value:o.k,textContent:o.label+(o.ok?'':' – nicht gefunden'),disabled:!o.ok&&o.k!==j.out}));sel.value=j.out}catch(e){}}
+$('audOut').onchange=async e=>{try{const j=await api('api/system/audio',{method:'PUT',body:JSON.stringify({out:e.target.value})});msg(j.changed?'Ton umgestellt':'Unverändert')}catch(x){msg(x.message)}loadAud()};
+$('audTest').onclick=async()=>{try{await post('api/event',{type:'announce',text:'Hallo! So klingt die Kinderbox.'});msg('Die Box spricht jetzt')}catch(e){msg(e.message)}};
+$('bkKeys').onchange=()=>{$('bkDl').href='api/backup/download'+($('bkKeys').checked?'':'?keys=0');$('bkKeysNote').hidden=!$('bkKeys').checked};
+$('bkFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';if(!window.confirm(`Sicherung „${f.name}“ wiederherstellen? Alles auf dieser Box wird durch den Stand aus der Datei ersetzt.`))return;
+ $('bkOut').textContent='Wird hochgeladen und geprüft … (bei vielen Aufnahmen kann das ein paar Minuten dauern)';
+ try{const r=await api('api/backup/restore',{method:'POST',headers:{'content-type':'application/gzip'},body:f});$('bkOut').textContent=`Fertig! Stand vom ${new Date(r.from).toLocaleString('de-DE')} wiederhergestellt${r.wifi?`, ${r.wifi} WLAN(s)`:''}. Die Box startet neu – in etwa 30 Sekunden diese Seite neu laden und mit der alten PIN anmelden.`;setTimeout(()=>location.reload(),30000)}catch(x){$('bkOut').textContent='⚠️ '+x.message}};
 $('bkBtn').onclick=async()=>{$('bkBtn').disabled=true;try{const r=await post('api/backup',{});msg(`Gesichert (${r.files} Dateien)`)}catch(e){msg(e.message)}loadMem()};
 
 /* ---------- Update ---------- */

@@ -65,6 +65,23 @@ export class Wifi {
     if (this.hotspotOn) await this.stopHotspot().catch(() => {});
     return { ok: true };
   }
+  /** Für die Sicherung: gespeicherte WLANs MIT Passwort. */
+  async export() {
+    const out = [];
+    for (const n of await this.list()) {
+      let psk = '', hidden = false;
+      try { psk = (await this.nm(['-s', '-t', '-g', '802-11-wireless-security.psk', 'connection', 'show', n.uuid])).trim(); } catch {}
+      try { hidden = (await this.nm(['-t', '-g', '802-11-wireless.hidden', 'connection', 'show', n.uuid])).trim() === 'yes'; } catch {}
+      out.push({ ssid: n.ssid, label: n.name, prio: n.prio, hidden, password: psk });
+    }
+    return out;
+  }
+  /** Aus einer Sicherung: WLANs wieder anlegen (vorhandene mit gleichem Namen werden ersetzt). */
+  async import(nets = []) {
+    let n = 0;
+    for (const x of Array.isArray(nets) ? nets.slice(0, 50) : []) { try { await this.add({ ssid: x.ssid, password: x.password || '', label: x.label, prio: x.prio, hidden: !!x.hidden }); n++; } catch {} }
+    return n;
+  }
   async remove(uuid) {
     if (!/^[0-9a-f-]{36}$/i.test(uuid)) throw Object.assign(new Error('Unbekanntes WLAN'), { status: 400 });
     await this.nm(['connection', 'delete', 'uuid', uuid]); return { ok: true };
