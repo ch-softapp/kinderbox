@@ -150,6 +150,9 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Seit 14 Tagen nicht genutzt</h2><p class="note">Ausblenden macht die Box übersichtlicher. Du kannst alles unter „Funktionen“ wieder einschalten.</p><div id="useNone"></div></div>
   <div class="card"><h2>Wie ging es ihm? (7 Tage)</h2><div id="useMood"></div><p class="note">Aus „Wie geht’s dir?“ in Mein Tag. Ist er wütend, traurig oder ängstlich, bietet die Box eine Atemübung an.</p></div>
   <div class="card"><h2>Lernstand</h2><div id="useLearn"></div></div>
+  <div class="card"><h2>↩️ Zurücksetzen</h2><p class="note" id="rsNow"></p>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><button class="b s" data-rs="pet">🐣 Wesen neu (neuer Name, wieder ein Ei)</button><button class="b s" data-rs="alb">📒 Sammelalbum leeren</button><button class="b s" data-rs="stars">⭐ Sterne auf 0</button><button class="b s" data-rs="prog">🎮 Spiel-Stufen auf Anfang</button></div>
+    <p class="note">Tipp: Vorher unter System eine Sicherung herunterladen, dann kannst du es rückgängig machen.</p></div>
 </section>
 
 <section id="t-mem">
@@ -198,7 +201,7 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd();loadAud()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd();loadAud()}if(b.dataset.t==='use'){renderUse();rsInfo()}if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
@@ -271,6 +274,12 @@ $('wxFind').onclick=async()=>{const q=$('wxQ').value.trim();if(!q)return;const b
    b.onclick=async()=>{await saveState({lat:r.lat,lon:r.lon,wxPlace:r.name});$('lat').value=r.lat;$('lon').value=r.lon;box.innerHTML='';$('wxQ').value='';msg('Ort gespeichert: '+r.name);loadWx()};box.append(b)}}
  catch(e){box.textContent=e.message}};
 $('wxQ').onkeydown=e=>{if(e.key==='Enter')$('wxFind').click()};
+const RS={pet:['Das Wesen startet neu als Ei und bekommt einen neuen Namen. Gesammelte Sterne bleiben.',()=>({pet:{name:'',color:'#ff8fb1',earned:0,wear:[],greet:''}})],
+ alb:['Alle Sticker werden aus dem Album entfernt. Er bekommt 2 neue Tütchen zum Start.',()=>({alb:{own:{},packs:2,prog:0,day:'',today:0,page:'hof'},stick:[],xstick:[]})],
+ stars:['Der Sternezähler geht auf 0.',()=>({stars:0})],
+ prog:['Alle Spiele beginnen wieder bei Stufe 1 (Rekorde und Freischaltungen in Spaß-Spielen werden auch gelöscht).',()=>({gp:{},prog:{},fun:{}})]};
+document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const r=RS[b.dataset.rs];if(!window.confirm(r[0]+'\n\nWirklich zurücksetzen?'))return;try{await saveState(r[1]());msg('Zurückgesetzt');rsInfo()}catch(e){msg(e.message)}});
+function rsInfo(){const a=S.alb||{},own=Object.keys(a.own||{}).length;$('rsNow').textContent=`Jetzt: ${S.stars||0} Sterne · Wesen: ${S.pet&&S.pet.name?S.pet.name:'noch ohne Namen'} · ${own} Sticker im Album, ${a.packs||0} Tütchen ungeöffnet`}
 $('saveSet').onclick=()=>{const p={};for(const k of F)p[k]=$(k).value;p.sleep=+p.sleep;p.gameLim=+p.gameLim;p.lat=parseFloat(String(p.lat).replace(',','.'))||47.78;p.lon=parseFloat(String(p.lon).replace(',','.'))||9.61;p.wake=p.wake||'07:00';saveState(p).catch(e=>msg(e.message))};
 $('pinBtn').onclick=async()=>{try{await post('api/pin',{pin:$('newPin').value});$('newPin').value='';msg('PIN geändert')}catch(e){msg(e.message)}};
 
