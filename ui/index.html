@@ -318,6 +318,39 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .pc.open .sk.r1{animation:holo 1.6s infinite}.pc.open .sk.r2{animation:gold 1.2s infinite alternate}
 @keyframes holo{50%{box-shadow:0 0 22px 4px rgba(143,211,255,.8),0 4px 0 rgba(0,0,0,.3)}}@keyframes gold{to{box-shadow:0 0 30px 8px rgba(255,213,79,.9),0 4px 0 rgba(0,0,0,.3)}}
 .bigc{width:min(260px,45vh)}.bigc .sk i{font-size:min(110px,18vh)}.bigc .sk b{font-size:20px}
+
+/* ---------- Spielbühne: jedes Spiel hat seine eigene Welt ---------- */
+#vGame.sc{position:relative;border-radius:24px;padding:10px 14px 14px;min-height:calc(100vh - 86px);overflow:hidden}
+#vGame.sc .ghead h2,#vGame.sc .prompt{text-shadow:0 2px 6px rgba(0,0,0,.45)}
+#vGame.sc .op{background:#fffdf8;color:#2a1a00;box-shadow:0 6px 0 rgba(0,0,0,.28),0 10px 18px rgba(0,0,0,.18)}
+#vGame.sc .op.ok{background:var(--mint);color:#06301e}#vGame.sc .op.no{background:#ffd6d2}
+#vGame.sc .back{background:rgba(0,0,0,.35)}#vGame.sc .lvb,#vGame.sc .score,#vGame.sc .pill{background:rgba(0,0,0,.35);color:#fff}#vGame.sc .pill[aria-pressed=true]{background:var(--sun);color:#2a1a00}
+.sc-wiese{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200'%3E%3Cg fill='%23ffffff' opacity='.55'%3E%3Cellipse cx='160' cy='60' rx='70' ry='22'/%3E%3Cellipse cx='210' cy='48' rx='45' ry='20'/%3E%3Cellipse cx='880' cy='80' rx='80' ry='24'/%3E%3Cellipse cx='940' cy='66' rx='50' ry='20'/%3E%3C/g%3E%3C/svg%3E") top/100% auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath d='M0 120 Q150 40 320 110 T650 100 T1000 90 T1200 110 V200 H0Z' fill='%2366bb6a'/%3E%3Cpath d='M0 160 Q200 100 420 150 T860 140 T1200 150 V200 H0Z' fill='%23388e3c'/%3E%3C/svg%3E") bottom/100% 30% no-repeat,linear-gradient(#2f80c9,#5aa9e6 70%,#66bb6a 70%)}
+.sc-obst{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 200'%3E%3Crect x='70' y='110' width='22' height='80' fill='%236d4c41'/%3E%3Ccircle cx='80' cy='80' r='62' fill='%232e7d32'/%3E%3Cg fill='%23e53935'%3E%3Ccircle cx='50' cy='70' r='9'/%3E%3Ccircle cx='95' cy='55' r='9'/%3E%3Ccircle cx='110' cy='95' r='9'/%3E%3Ccircle cx='65' cy='105' r='9'/%3E%3C/g%3E%3C/svg%3E") right 4% bottom 12%/clamp(90px,14vw,150px) auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 200'%3E%3Crect x='70' y='110' width='22' height='80' fill='%236d4c41'/%3E%3Ccircle cx='80' cy='80' r='62' fill='%232e7d32'/%3E%3Cg fill='%23e53935'%3E%3Ccircle cx='50' cy='70' r='9'/%3E%3Ccircle cx='95' cy='55' r='9'/%3E%3Ccircle cx='110' cy='95' r='9'/%3E%3Ccircle cx='65' cy='105' r='9'/%3E%3C/g%3E%3C/svg%3E") left 2% bottom 16%/clamp(70px,10vw,120px) auto no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none'%3E%3Cpath d='M0 120 Q150 40 320 110 T650 100 T1000 90 T1200 110 V200 H0Z' fill='%2366bb6a'/%3E%3Cpath d='M0 160 Q200 100 420 150 T860 140 T1200 150 V200 H0Z' fill='%23388e3c'/%3E%3C/svg%3E") bottom/100% 26% no-repeat,linear-gradient(#3b8ed6,#7cc0ef 74%,#66bb6a 74%)}
+.sc-meer{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 120' preserveAspectRatio='none'%3E%3Cpath d='M0 60 Q75 30 150 60 T300 60 T450 60 T600 60 T750 60 T900 60 T1050 60 T1200 60 V120 H0Z' fill='%23f4d58d'/%3E%3C/svg%3E") bottom/100% 14% no-repeat,linear-gradient(#0d47a1,#1976d2 45%,#29b6f6)}
+.sc-strasse{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 160' preserveAspectRatio='none'%3E%3Crect y='0' width='1200' height='22' fill='%23bdbdbd'/%3E%3Crect y='22' width='1200' height='118' fill='%23455a64'/%3E%3Cg fill='%23fafafa'%3E%3Crect x='520' y='30' width='20' height='102'/%3E%3Crect x='554' y='30' width='20' height='102'/%3E%3Crect x='588' y='30' width='20' height='102'/%3E%3Crect x='622' y='30' width='20' height='102'/%3E%3Crect x='656' y='30' width='20' height='102'/%3E%3C/g%3E%3Crect y='140' width='1200' height='20' fill='%23bdbdbd'/%3E%3C/svg%3E") bottom/100% 26% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200'%3E%3Cg fill='%23ffffff' opacity='.55'%3E%3Cellipse cx='160' cy='60' rx='70' ry='22'/%3E%3Cellipse cx='210' cy='48' rx='45' ry='20'/%3E%3Cellipse cx='880' cy='80' rx='80' ry='24'/%3E%3Cellipse cx='940' cy='66' rx='50' ry='20'/%3E%3C/g%3E%3C/svg%3E") top/100% auto no-repeat,linear-gradient(#3b8ed6,#7cc0ef 70%,#81c784 70%)}
+.sc-schule{background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.08),transparent 60%),#2f5d3a;border:10px solid #8d6e4a;box-shadow:inset 0 0 40px rgba(0,0,0,.35)}
+.sc-buehne{background:linear-gradient(#000a,#0000 30%),radial-gradient(ellipse at 50% 0,rgba(255,230,150,.35),transparent 60%),repeating-linear-gradient(90deg,#8e1b2c 0 18px,#b71c1c 18px 36px) left/10% 100% no-repeat,repeating-linear-gradient(90deg,#8e1b2c 0 18px,#b71c1c 18px 36px) right/10% 100% no-repeat,linear-gradient(#3b2140,#1c1022)}
+.sc-zimmer{background:radial-gradient(circle,rgba(255,255,255,.08) 2px,transparent 3px) 0 0/28px 28px,linear-gradient(#7e57c2,#5e35b1 72%,#a1887f 72%,#8d6e63)}
+.sc-weltall{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='0' cy='0' r='1.0' opacity='0.35'/%3E%3Ccircle cx='97' cy='61' r='1.6' opacity='0.5'/%3E%3Ccircle cx='194' cy='122' r='2.2' opacity='0.6499999999999999'/%3E%3Ccircle cx='291' cy='183' r='1.0' opacity='0.7999999999999999'/%3E%3Ccircle cx='388' cy='244' r='1.6' opacity='0.35'/%3E%3Ccircle cx='85' cy='5' r='2.2' opacity='0.5'/%3E%3Ccircle cx='182' cy='66' r='1.0' opacity='0.6499999999999999'/%3E%3Ccircle cx='279' cy='127' r='1.6' opacity='0.7999999999999999'/%3E%3Ccircle cx='376' cy='188' r='2.2' opacity='0.35'/%3E%3Ccircle cx='73' cy='249' r='1.0' opacity='0.5'/%3E%3Ccircle cx='170' cy='10' r='1.6' opacity='0.6499999999999999'/%3E%3Ccircle cx='267' cy='71' r='2.2' opacity='0.7999999999999999'/%3E%3Ccircle cx='364' cy='132' r='1.0' opacity='0.35'/%3E%3Ccircle cx='61' cy='193' r='1.6' opacity='0.5'/%3E%3Ccircle cx='158' cy='254' r='2.2' opacity='0.6499999999999999'/%3E%3Ccircle cx='255' cy='15' r='1.0' opacity='0.7999999999999999'/%3E%3Ccircle cx='352' cy='76' r='1.6' opacity='0.35'/%3E%3Ccircle cx='49' cy='137' r='2.2' opacity='0.5'/%3E%3Ccircle cx='146' cy='198' r='1.0' opacity='0.6499999999999999'/%3E%3Ccircle cx='243' cy='259' r='1.6' opacity='0.7999999999999999'/%3E%3Ccircle cx='340' cy='20' r='2.2' opacity='0.35'/%3E%3Ccircle cx='37' cy='81' r='1.0' opacity='0.5'/%3E%3Ccircle cx='134' cy='142' r='1.6' opacity='0.6499999999999999'/%3E%3Ccircle cx='231' cy='203' r='2.2' opacity='0.7999999999999999'/%3E%3Ccircle cx='328' cy='264' r='1.0' opacity='0.35'/%3E%3Ccircle cx='25' cy='25' r='1.6' opacity='0.5'/%3E%3Ccircle cx='122' cy='86' r='2.2' opacity='0.6499999999999999'/%3E%3Ccircle cx='219' cy='147' r='1.0' opacity='0.7999999999999999'/%3E%3Ccircle cx='316' cy='208' r='1.6' opacity='0.35'/%3E%3Ccircle cx='13' cy='269' r='2.2' opacity='0.5'/%3E%3Ccircle cx='110' cy='30' r='1.0' opacity='0.6499999999999999'/%3E%3Ccircle cx='207' cy='91' r='1.6' opacity='0.7999999999999999'/%3E%3Ccircle cx='304' cy='152' r='2.2' opacity='0.35'/%3E%3Ccircle cx='1' cy='213' r='1.0' opacity='0.5'/%3E%3Ccircle cx='98' cy='274' r='1.6' opacity='0.6499999999999999'/%3E%3Ccircle cx='195' cy='35' r='2.2' opacity='0.7999999999999999'/%3E%3Ccircle cx='292' cy='96' r='1.0' opacity='0.35'/%3E%3Ccircle cx='389' cy='157' r='1.6' opacity='0.5'/%3E%3Ccircle cx='86' cy='218' r='2.2' opacity='0.6499999999999999'/%3E%3Ccircle cx='183' cy='279' r='1.0' opacity='0.7999999999999999'/%3E%3C/g%3E%3C/svg%3E") 0 0/400px 300px,radial-gradient(circle at 80% 15%,#ffe08255 0 40px,transparent 41px),linear-gradient(#0b1033,#1a237e)}
+.sc-zirkus{background:repeating-conic-gradient(from 0deg at 50% -20%,#c62828 0 10deg,#fbe9e7 10deg 20deg);}
+.sc-zirkus::before{content:'';position:absolute;inset:0;background:linear-gradient(transparent 0,rgba(40,10,40,.55) 40%,rgba(40,10,40,.75));pointer-events:none}
+.sc-zirkus>*{position:relative}
+.sc-tisch{background:repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 3px,transparent 3px 40px),linear-gradient(#a1887f,#795548)}
+.sc-bauernhof{background:repeating-linear-gradient(90deg,transparent 0 46px,#8d6e63 46px 54px) bottom/100% 22% no-repeat,url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200'%3E%3Cg fill='%23ffffff' opacity='.55'%3E%3Cellipse cx='160' cy='60' rx='70' ry='22'/%3E%3Cellipse cx='210' cy='48' rx='45' ry='20'/%3E%3Cellipse cx='880' cy='80' rx='80' ry='24'/%3E%3Cellipse cx='940' cy='66' rx='50' ry='20'/%3E%3C/g%3E%3C/svg%3E") top/100% auto no-repeat,linear-gradient(#3b8ed6,#7cc0ef 68%,#8bc34a 68%)}
+/* Spielbegleiter */
+.buddy{position:absolute;left:10px;bottom:8px;width:clamp(62px,10vw,104px);pointer-events:none;z-index:3}
+.buddy .bd{font-size:clamp(48px,8vw,80px);line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.buddy.yay .bd{animation:yay .7s}.buddy.hmm .bd{animation:hmm .7s}
+@keyframes yay{30%{transform:translateY(-26px) scale(1.12) rotate(-6deg)}60%{transform:translateY(0) scale(.95)}}@keyframes hmm{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+.buddy .bub{position:absolute;left:78%;bottom:78%;background:#fff;color:#2a1a00;border-radius:16px 16px 16px 4px;padding:4px 12px;font-weight:900;font-size:17px;white-space:nowrap;opacity:0;transform:scale(.6);transition:all .2s;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.buddy .bub.on{opacity:1;transform:none}
+@media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
+/* Konfetti & fliegender Stern */
+.cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
+@keyframes cf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+.fly{position:fixed;font-size:34px;pointer-events:none;z-index:91;transition:transform .8s cubic-bezier(.5,-.3,.7,1),opacity .8s}
+.winbox .wt{font-size:64px;display:block;animation:pop .8s}
 .lvb{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px;white-space:nowrap}
 .lvb i{display:inline-block;width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.18)}.lvb i.on{background:#ffd84d}
 .lvc{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800}
@@ -981,7 +1014,7 @@ setInterval(wifiCheck,60000);
 
 /* =================== Spielzeit: Sanduhr & freundliches Ende =================== */
 function gameLeft(){return S.gameLim?Math.max(0,S.gameLim*60-S.gameUsed):Infinity}
-function gameLocked(){show('vGame');game=null;$('vGame').innerHTML=`<button class="back" data-back>‹ Alle Spiele</button><div class="lockg"><span class="big">${on('pet')?'<span style="display:inline-block;width:150px">'+petSvg()+'</span>':'😴'}</span><p class="prompt">Die Spiele schlafen jetzt bis morgen.</p><p class="note">Du kannst aber Hörspiele hören, malen oder draußen spielen!</p><div class="ctl" style="display:flex;gap:10px;justify-content:center"><button class="pill" id="lgH" style="background:var(--red)">🎧 Hören</button><button class="pill" id="lgA">🧭 Abenteuer</button></div></div>`;
+function gameLocked(){show('vGame');game=null;setScene('');$('vGame').innerHTML=`<button class="back" data-back>‹ Alle Spiele</button><div class="lockg"><span class="big">${on('pet')?'<span style="display:inline-block;width:150px">'+petSvg()+'</span>':'😴'}</span><p class="prompt">Die Spiele schlafen jetzt bis morgen.</p><p class="note">Du kannst aber Hörspiele hören, malen oder draußen spielen!</p><div class="ctl" style="display:flex;gap:10px;justify-content:center"><button class="pill" id="lgH" style="background:var(--red)">🎧 Hören</button><button class="pill" id="lgA">🧭 Abenteuer</button></div></div>`;
  speak('Für heute ist genug gespielt. Die Spiele schlafen jetzt bis morgen. Wie wäre es mit einem Hörspiel?','de',true);$('lgH').onclick=()=>{renderLib();show('vLib')};$('lgA').onclick=()=>openWorld('adv')}
 
 /* ================= Schulvorbereitung ================= */
@@ -989,7 +1022,7 @@ const RHYME=[[['Maus','🐭'],['Haus','🏠']],[['Hund','🐶'],['Mund','👄']]
  [['Glocke','🔔'],['Socke','🧦']],[['Bein','🦵'],['Schwein','🐷']],[['Igel','🦔'],['Spiegel','🪞']],[['Sonne','☀️'],['Tonne','🗑️']],[['Tanne','🎄'],['Kanne','🫖']],
  [['Mücke','🦟'],['Brücke','🌉']],[['Kröte','🐸'],['Flöte','🪈']],[['Rose','🌹'],['Hose','👖']],[['Zahn','🦷'],['Hahn','🐓']],[['Nuss','🥜'],['Bus','🚌']],
  [['Hand','✋'],['Sand','🏖️']],[['Brot','🍞'],['Boot','⛵']],[['Schnee','❄️'],['Tee','🍵']],[['Eis','🍦'],['Reis','🍚']],[['Ei','🥚'],['Brei','🥣']],
- [['Kopf','🙂'],['Topf','🍲']],[['Wal','🐳'],['Schal','🧣']],[['Kerze','🕯️'],['Herz','❤️']]].filter(p=>!/Kerze/.test(p[0][0]));
+ [['Kopf','🙂'],['Topf','🍲']],[['Wal','🐳'],['Schal','🧣']],[['Kerze','🕯️'],['Herz','❤️']],[['Ziege','🐐'],['Fliege','🪰']],[['Zug','🚂'],['Krug','🏺']],[['Wurm','🪱'],['Turm','🗼']],[['Biene','🐝'],['Schiene','🛤️']],[['Rakete','🚀'],['Trompete','🎺']],[['Brille','👓'],['Grille','🦗']],[['Fuß','🦶'],['Gruß','👋']],[['Tor','🥅'],['Ohr','👂']]].filter(p=>!/Kerze/.test(p[0][0]));
 function reime(){const l=lvl('reime'),pr=fresh('reime',RHYME,p=>p[0][0]),flip=Math.random()<.5,[a,b]=flip?[pr[1],pr[0]]:pr;
  if(l===2||(l>=3&&Math.random()<.4)){const yes=Math.random()<.5,c=yes?b:pick(RHYME.filter(p=>p!==pr))[Math.random()*2|0],q=`Reimen sich ${a[0]} und ${c[0]}?`;
   round('reime','Was reimt sich?',`<span class="big">${a[1]} ${c[1]}</span>${q}`,q,[{h:'<b class="emo">👍</b><span>Ja</span>',s:'Ja',ok:yes,w:`${a[0]} und ${c[0]}. Hör genau hin!`},{h:'<b class="emo">👎</b><span>Nein</span>',s:'Nein',ok:!yes,w:`${a[0]} und ${c[0]}. Hör genau hin!`}],reime);return}
@@ -1005,8 +1038,14 @@ const CATG=[['obst','Obst','zum Obst',[['🍎','Apfel'],['🍌','Banane'],['🍐
  ['kleid','Kleidung','zur Kleidung',[['👕','T-Shirt'],['👖','Hose'],['🧦','Socken'],['🧢','Mütze'],['👟','Schuhe'],['🧥','Jacke'],['🧤','Handschuhe']]],
  ['musik','Instrumente','zu den Instrumenten',[['🎸','Gitarre'],['🥁','Trommel'],['🎺','Trompete'],['🎹','Klavier'],['🎻','Geige']]],
  ['werk','Werkzeug','zum Werkzeug',[['🔨','Hammer'],['🪚','Säge'],['🔧','Schraubenschlüssel'],['🪛','Schraubenzieher']]],
- ['wetter','Wetter','zum Wetter',[['☀️','Sonne'],['🌧️','Regen'],['❄️','Schnee'],['🌈','Regenbogen'],['⛈️','Gewitter']]]];
-const CSUP={obst:'essen',gemuese:'essen',tiere:'tier',meer:'tier'};
+ ['wetter','Wetter','zum Wetter',[['☀️','Sonne'],['🌧️','Regen'],['❄️','Schnee'],['🌈','Regenbogen'],['⛈️','Gewitter']]],
+ ['spiel','Spielzeug','zum Spielzeug',[['🧸','Teddy'],['🪁','Drachen'],['🪀','Jojo'],['🧩','Puzzle'],['🎲','Würfel'],['🪆','Puppe']]],
+ ['haus','Zuhause','zu den Möbeln',[['🛏️','Bett'],['🪑','Stuhl'],['🛋️','Sofa'],['🚪','Tür'],['🪟','Fenster'],['🛁','Badewanne']]],
+ ['suess','Süßes','zu den Süßigkeiten',[['🍰','Kuchen'],['🍦','Eis'],['🍭','Lutscher'],['🍫','Schokolade'],['🍩','Donut'],['🍪','Keks']]],
+ ['koerper','Körper','zum Körper',[['👃','Nase'],['👂','Ohr'],['✋','Hand'],['🦶','Fuß'],['👁️','Auge'],['🦷','Zahn']]],
+ ['sport','Sport','zum Sport',[['⚽','Fußball'],['🏀','Basketball'],['🎾','Tennis'],['🏓','Tischtennis'],['⛷️','Skifahren'],['🏊','Schwimmen']]],
+ ['voegel','Vögel','zu den Vögeln',[['🦆','Ente'],['🦉','Eule'],['🐦','Spatz'],['🦅','Adler'],['🐧','Pinguin'],['🦜','Papagei'],['🦩','Flamingo']]]];
+const CSUP={obst:'essen',gemuese:'essen',suess:'essen',tiere:'tier',meer:'tier',voegel:'tier',spiel:'ding',haus:'ding',sport:'ding'};
 function passtnicht(){const l=lvl('passtnicht'),c=fresh('passtnicht',CATG,x=>x[0]),n=l>=3?5:l>=1?4:3,inn=shuffle(c[3]).slice(0,n);
  const near=CATG.filter(x=>x!==c&&CSUP[x[0]]&&CSUP[x[0]]===CSUP[c[0]]),others=l>=2&&near.length&&Math.random()<.5?near:CATG.filter(x=>x!==c&&(!CSUP[x[0]]||CSUP[x[0]]!==CSUP[c[0]])),oc=pick(others),odd=pick(oc[3]);
  round('passtnicht','Was passt nicht?','Was passt nicht dazu?','Was passt nicht dazu?',
@@ -1035,7 +1074,7 @@ function mengen(){const l=lvl('mengen'),it=fresh('mengen',ITEMS),max=[6,10,15,20
    $('vGame').querySelectorAll('.mg').forEach(x=>x.disabled=true);G.to(()=>{if(up)levelUp('mengen',mengen);else if(cnt.mengen%8===0){addStar();win('Klasse!',`${cnt.mengen} richtige Antworten.`,mengen,'Weiter')}else mengen()},2200)}
   else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('mengen');speak(`Zähl mal nach. Hier sind ${v}.`,'de',true)}}}
 
-const RLOBJ=[['der Ball','⚽','der Kiste','📦'],['die Katze','🐱','dem Stuhl','🪑'],['der Vogel','🐦','dem Haus','🏠'],['die Maus','🐭','dem Käse','🧀'],['der Apfel','🍎','dem Korb','🧺'],['der Teddy','🧸','dem Bett','🛏️'],['die Ente','🦆','dem Boot','⛵'],['der Stern','⭐','dem Baum','🌳']];
+const RLOBJ=[['die Biene','🐝','der Blume','🌻'],['der Frosch','🐸','dem Stein','🪨'],['das Eichhörnchen','🐿️','dem Baum','🌳'],['der Fisch','🐟','dem Boot','⛵'],['das Auto','🚗','der Brücke','🌉'],['der Hund','🐶','der Hütte','🛖'],['der Ball','⚽','der Kiste','📦'],['die Katze','🐱','dem Stuhl','🪑'],['der Vogel','🐦','dem Haus','🏠'],['die Maus','🐭','dem Käse','🧀'],['der Apfel','🍎','dem Korb','🧺'],['der Teddy','🧸','dem Bett','🛏️'],['die Ente','🦆','dem Boot','⛵'],['der Stern','⭐','dem Baum','🌳']];
 const RLPOS={auf:['auf',[30,-6],[30,52]],unter:['unter',[30,70],[30,4]],neben:['neben',[72,40],[0,36]],links:['links neben',[-6,40],[44,36]],rechts:['rechts neben',[80,40],[0,36]]};
 function rlScene(o,p){const [a,b]=[RLPOS[p][1],RLPOS[p][2]];return `<div class="scene"><i style="left:${b[0]}px;top:${b[1]}px;font-size:62px">${o[3]}</i><i style="left:${a[0]}px;top:${a[1]}px;font-size:40px">${o[1]}</i></div>`}
 function raumlage(){const l=lvl('raumlage'),o=fresh('raumlage',RLOBJ,x=>x[0]),keys=l>=1?['auf','unter','links','rechts']:['auf','unter','neben'],goal=pick(keys),os=[goal,...shuffle(keys.filter(k=>k!==goal)).slice(0,l>=2?3:2)];
@@ -1119,7 +1158,15 @@ const WAY=[['🚦🔴🧍','Die Fußgänger-Ampel ist rot. Was machst du?',[['�
  ['🧑‍🦺🛑','Ein Schülerlotse hält die Kelle hoch.',[['✋','Warten, bis er dich rüberlässt',1],['🏃','Schnell vorbeilaufen',0],['👋','Winken und weitergehen',0]]],
  ['🚗🙋','Ein fremder Mensch will dich im Auto mitnehmen.',[['🙅','Nein sagen und weitergehen',1],['🚗','Einsteigen',0],['🍬','Erst fragen, ob er Bonbons hat',0]]],
  ['🚶🛣️','Wo gehst du, wenn es keinen Gehweg gibt?',[['⬅️','Ganz am Rand, den Autos entgegen',1],['🛣️','In der Mitte der Straße',0]]],
- ['🎧🚦','Darf man an der Straße mit Kopfhörern laut Musik hören?',[['🙅','Lieber nicht, man hört die Autos nicht',1],['👍','Ja, klar',0]]]];
+ ['🎧🚦','Darf man an der Straße mit Kopfhörern laut Musik hören?',[['🙅','Lieber nicht, man hört die Autos nicht',1],['👍','Ja, klar',0]]],
+ ['🛣️🚶','Du kommst an eine Straße ohne Ampel. Was machst du?',[['🧍','Am Rand stehen bleiben und schauen',1],['🏃','Einfach loslaufen',0],['🔙','Rückwärts rübergehen',0]]],
+ ['🚗💡','Ein Auto blinkt und will abbiegen. Was machst du?',[['✋','Warten, bis es vorbei ist',1],['🏃','Schnell vorbeirennen',0]]],
+ ['🚶🏠','Wo gehst du auf dem Gehweg am sichersten?',[['🏠','Weiter innen, weg von der Straße',1],['⬛','Ganz vorne am Bordstein',0],['🛣️','Auf der Straße',0]]],
+ ['🚌🪑','Was machst du, während der Bus fährt?',[['🪑','Sitzen oder gut festhalten',1],['🏃','Herumlaufen',0],['🤸','Turnen',0]]],
+ ['🚌🚪','Wann steigst du aus dem Bus aus?',[['🛑','Wenn der Bus steht und die Tür offen ist',1],['💨','Wenn er noch fährt',0]]],
+ ['🚌🛣️','Du willst hinter dem Bus über die Straße.',[['⏳','Warten, bis der Bus weg ist und du alles siehst',1],['🏃','Gleich hinter dem Bus loslaufen',0]]],
+ ['🌧️🌫️','Es regnet und ist neblig. Was ist wichtig?',[['🦺','Helle Kleidung und gut aufpassen',1],['🧥','Kapuze tief ins Gesicht und rennen',0]]],
+ ['🏫👋','Wer darf dich von der Schule abholen?',[['👨‍👩‍👦','Wer mit Mama und Papa abgesprochen ist',1],['🙂','Jeder, der nett ist',0]]]];
 function schulweg(){const q=fresh('schulweg',WAY,x=>x[1]),l=lvl('schulweg');
  round('schulweg','Sicher zur Schule',`<span class="big">${q[0]}</span>${q[1]}`,q[1],shuffle(q[2].slice(0,l>=1?4:3)).map(o=>({h:`<b class="emo">${o[0]}</b><span>${o[1]}</span>`,s:o[1],ok:!!o[2],w:o[2]?'':'Hmm, ist das sicher? Überleg nochmal.',yes:'Richtig! '+q[2].find(x=>x[2])[1]+'. So bist du sicher.'})),schulweg)}
 
@@ -1140,10 +1187,10 @@ function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k
  G.iv(()=>{if(view!=='vGame'||game!=='dirigent'){clearTimeout(beat);beat=null}},500)}
 const RUN={anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
-function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');game=id;act='spiel:'+id;RUN[id]()}
-const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>`;
+function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');game=id;setScene(id);act='spiel:'+id;RUN[id]()}
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle'].includes(game)?buddyHtml():''}`;
 let winCb=null;
-function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').textContent=t;$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
+function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
 $('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
 $('vGame').addEventListener('click',e=>{if(e.target.closest('[data-back]')){if(backTo){backTo=null;openWorld('journey')}else{renderGames();show('vGames')}}});
 const cnt={};
@@ -1179,7 +1226,7 @@ function memory(){const L=Math.min(S.lv.memory,MEM_LV.length-1),[P,C]=MEM_LV[L],
  lvWire('memory',MEM_LV.length-1,memory);
  $('vGame').querySelector('.mem').onclick=e=>{const b=e.target.closest('.mc');if(!b||lk||b.classList.contains('up'))return;
   b.classList.add('up');tone(500,.1);up.push(b);if(up.length<2)return;tries++;$('mTry').textContent='Versuche: '+tries;
-  const [x,y]=up;if(deck[x.dataset.i]===deck[y.dataset.i]){x.classList.add('ok');y.classList.add('ok');up=[];tone(880,.2,'triangle');
+  const [x,y]=up;if(deck[x.dataset.i]===deck[y.dataset.i]){x.classList.add('ok');y.classList.add('ok');up=[];tone(880,.2,'triangle');burst();buddy('yay');
    if(++found===P)G.to(()=>{addStar(1+(L>=2));const nx=lvWin('memory',MEM_LV.length-1);win('Super!',`Alle ${P} Paare in ${tries} Versuchen gefunden.`+(nx?` Nächste Runde: ${MEM_LV[L+1][0]*2} Karten!`:''),memory,nx?'Schwerer!':'Nochmal')},400)}
   else{lk=true;G.to(()=>{x.classList.remove('up');y.classList.remove('up');up=[];lk=false},850)}}}
 
@@ -1433,6 +1480,20 @@ $('stMood').onclick=e=>{const b=e.target.closest('[data-md]');if(!b)return;bgMoo
 $('stFx').onclick=e=>{const b=e.target.closest('[data-sf]');if(b)SFX[+b.dataset.sf][2]()};
 
 /* ---------- Englisch & Noten ---------- */
+
+/* ---------- Spielbühne, Begleiter, Konfetti ---------- */
+const SCENE={reime:'wiese',passtnicht:'zimmer',muster:'zirkus',mengen:'obst',raumlage:'zimmer',buchstabe:'schule',schreiben:'schule',anlauttabelle:'schule',schulweg:'strasse',
+ memory:'tisch',puzzle:'tisch',maulwurf:'wiese',simon:'weltall',uhr:'zimmer',anlaute:'schule',zaehlen:'obst',silben:'zirkus',tiere:'bauernhof',quiz:'weltall',englisch:'weltall',
+ musik:'buehne',hochtief:'buehne',notenlesen:'buehne',rhythmus:'buehne',dirigent:'buehne',mixer:'buehne'};
+function setScene(id){const v=$('vGame');[...v.classList].filter(c=>c.startsWith('sc')).forEach(c=>v.classList.remove(c));if(SCENE[id]){v.classList.add('sc','sc-'+SCENE[id])}}
+const YAY=['Super!','Toll!','Juhu!','Klasse!','Weiter so!','Wow!','Genau!','Spitze!','Bravo!','Hurra!'],HMM=['Fast!','Probier nochmal!','Du schaffst das!','Hmm …','Gleich hast du’s!','Nicht schlimm!'];
+function buddyHtml(){return `<div class="buddy" id="buddy"><div class="bd">${on('pet')?`<span style="display:inline-block;width:1em">${petSvg()}</span>`:'🦉'}</div><span class="bub" id="bub"></span></div>`}
+function buddy(kind){const b=$('buddy');if(!b)return;b.classList.remove('yay','hmm');void b.offsetWidth;b.classList.add(kind);const t=$('bub');t.textContent=fresh('buddy-'+kind,kind==='yay'?YAY:HMM);t.classList.add('on');clearTimeout(buddy.t);buddy.t=setTimeout(()=>t.classList.remove('on'),1300)}
+let tapX=innerWidth/2,tapY=innerHeight/2;document.addEventListener('pointerdown',e=>{tapX=e.clientX;tapY=e.clientY},true);
+function burst(x=tapX,y=tapY,n=18){const C=['#ffc93c','#ff5a4e','#3ddc97','#4cb6ff','#ff8fb1','#b388ff'];for(let i=0;i<n;i++){const d=document.createElement('i');d.className='cf';const a=Math.random()*Math.PI*2,r=60+Math.random()*110;
+ d.style.cssText=`left:${x}px;top:${y}px;background:${C[i%C.length]};--dx:${Math.cos(a)*r}px;--dy:${Math.sin(a)*r-40}px;--r:${Math.random()*540-270}deg`;document.body.append(d);setTimeout(()=>d.remove(),950)}}
+function starFly(x=tapX,y=tapY){const t=$('stars');if(!t)return;const r=t.getBoundingClientRect(),d=document.createElement('i');d.className='fly';d.textContent='⭐';d.style.left=(x-17)+'px';d.style.top=(y-17)+'px';document.body.append(d);
+ requestAnimationFrame(()=>{d.style.transform=`translate(${r.left+r.width/2-x}px,${r.top+r.height/2-y}px) scale(.6)`;d.style.opacity='.3'});setTimeout(()=>d.remove(),850)}
 /* ---------- Stufen: jedes Spiel wird mit der Zeit schwerer ---------- */
 const LVDEF={
  reime:['3 Bilder','4 Bilder','Reimt sich das?','Alles gemischt'],
@@ -1465,11 +1526,11 @@ function lvBadge(g){if(!LVDEF[g])return '';const p=gp(g),l=lvl(g),max=l>=lvMax(g
 let streakEl=null;
 function streakShow(t){if(!streakEl){streakEl=document.createElement('div');streakEl.className='streak';document.body.append(streakEl)}streakEl.textContent=t;streakEl.classList.add('on');setTimeout(()=>streakEl.classList.remove('on'),1400)}
 /** Richtige Antwort: Fortschritt zählen. Gibt true zurück, wenn eine neue Stufe erreicht ist. */
-function gain(g,n=1){const p=gp(g);S.prog[g]=(S.prog[g]||0)+n;p.run=(p.run||0)+1;p.best=Math.max(p.best||0,p.run);
+function gain(g,n=1){burst();starFly();buddy('yay');const p=gp(g);S.prog[g]=(S.prog[g]||0)+n;p.run=(p.run||0)+1;p.best=Math.max(p.best||0,p.run);
  if(p.run>0&&p.run%5===0){streakShow('🔥 '+p.run+' richtig hintereinander!');sweep(500,1200,.25,'triangle');if(p.run%10===0)addStar()}
  let up=false;if(LVDEF[g]&&lvl(g)<lvMax(g)){p.xp+=n;if(p.xp>=need(lvl(g))){p.lv=lvl(g)+1;p.xp=0;up=true}}
  save();const bd=document.querySelector('#vGame .lvb');if(bd)bd.outerHTML=lvBadge(g);return up}
-function miss(g){const p=gp(g);p.run=0}
+function miss(g){const p=gp(g);p.run=0;buddy('hmm')}
 function levelUp(g,next){addStar();addStar();fanfare();const l=lvl(g);
  speak(`Super! Du bist jetzt auf Stufe ${l+1}. ${LVDEF[g][l]}.`,'de',true);
  win(`🎉 Stufe ${l+1}!`,`Neu: ${LVDEF[g][l]}. Dafür gibt es 2 Sterne.`,next,'Los geht’s')}
