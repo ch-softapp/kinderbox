@@ -180,3 +180,11 @@ Sie erkennt den Server automatisch an `/api/info`.
 ## Bilderrahmen mit Familienfotos
 
 Wenn niemand die Box bedient, zeigt sie Fotos aus einem Ordner. Am einfachsten ist ein NAS-Ordner, der wie beim Backup per CIFS eingebunden ist (siehe oben), zum Beispiel `/mnt/nas/Fotos/Familie`. Den Ordner trägst du auf der Eltern-Seite unter **Familie & Haus → Bilderrahmen** ein, mit „Ordner prüfen“ siehst du, wie viele Fotos gefunden wurden. JPG, PNG, WebP und iPhone-HEIC funktionieren (HEIC wird einmalig umgewandelt und zwischengespeichert). Die Fotos sind nur auf dem Bildschirm der Box zu sehen, andere Geräte im WLAN bekommen sie nicht.
+
+## WLAN – auch bei Oma und Opa
+
+Unter **Eltern-Seite → System → WLAN** trägst du beliebig viele WLANs ein, auch solche, die gerade nicht in der Nähe sind (z. B. bei den Großeltern). Die Box verbindet sich automatisch mit dem WLAN, das gerade da ist; mit „Bevorzugen“ legst du fest, welches gewinnt, wenn mehrere da sind. Passwörter werden nie wieder angezeigt.
+
+Findet die Box 2 Minuten lang kein bekanntes WLAN, öffnet sie ein eigenes WLAN **„Kinderbox-Setup“** (das Passwort steht auf der Eltern-Seite und auf dem Display). Oben links erscheint dann „📶 Kein WLAN“. Antippen zeigt zwei QR-Codes: Der erste verbindet das Handy mit der Box, der zweite öffnet die Seite zum Eintragen des WLANs – ohne PIN. Danach verbindet sich die Box selbst. Alle 5 Minuten schaut die Box kurz, ob ein bekanntes WLAN wieder da ist.
+
+Offline gespeicherte Hörspiele, Spiele und die eingebauten Geschichten laufen auch ganz ohne WLAN.

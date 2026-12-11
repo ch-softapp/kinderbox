@@ -27,6 +27,16 @@ apt-get install -y --no-install-recommends \
   nodejs npm mpv ffmpeg espeak-ng alsa-utils gpiod avahi-daemon curl ca-certificates unzip \
   cage chromium fonts-noto-color-emoji python3-venv seatd cifs-utils libheif-examples
 
+log "WLAN: NetworkManager, die Box darf WLANs selbst verwalten"
+apt-get install -y --no-install-recommends network-manager || true
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/50-kinderbox-wlan.rules <<'POLKIT'
+// Der Dienst „kinderbox“ darf WLANs speichern, löschen und den Notfall-Hotspot schalten
+polkit.addRule(function(action, subject) {
+  if (action.id.indexOf("org.freedesktop.NetworkManager.") === 0 && subject.user === "kinderbox") return polkit.Result.YES;
+});
+POLKIT
+
 log "Arbeitsspeicher: komprimierter Auslagerungsspeicher im RAM (zram) statt Auslagerung auf die SD-Karte"
 if ! dpkg -s rpi-swap >/dev/null 2>&1; then
   apt-get install -y --no-install-recommends systemd-zram-generator || echo "WARNUNG: zram nicht verfügbar"

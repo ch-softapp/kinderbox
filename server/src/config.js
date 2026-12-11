@@ -36,6 +36,7 @@ export const DEFAULTS = {
   ha: { url: '', token: '', light: '' },
   volume: { cmd: ['amixer', '-q', 'sset', 'Master', '{pct}%'] },
   gpio: { chip: 'gpiochip0', up: 17, down: 27, home: 22 },
+  wifi: { enabled: true, ifname: 'wlan0', hotspot: true, hotspotPassword: '' },
   update: { repo: 'ch-softapp/kinderbox', branch: 'release', token: '', base: '/opt/kinderbox', auto: false },
   backup: { dir: '', auto: true }
 };

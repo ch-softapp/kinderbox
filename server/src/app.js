@@ -12,6 +12,7 @@ import { Updater } from './updater.js';
 import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
 import QRCode from 'qrcode';
 import { Photos } from './photos.js';
+import { Wifi } from './wifi.js';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm' };
 const AUDIO_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'video/webm': '.webm' };
@@ -29,6 +30,10 @@ export function createApp(cfg, deps = {}) {
   const library = deps.library || new Library({ store: libStore, dataDir, ytdlp: cfg.ytdlp.bin, fetchImpl: deps.fetch, autoOffline: cfg.offlineAuto !== false });
   library.onChange = () => broadcast({ type: 'library' });
   const photos = deps.photos || new Photos(dataDir);
+  const wifi = deps.wifi || new Wifi(cfg.wifi || {}, { log: m => console.log(m) });
+  wifi.onChange = () => broadcast({ type: 'wifi' });
+  // Handy im Notfall-Hotspot der Box (10.42.0.x) darf ohne PIN ein WLAN eintragen
+  const hotspotClient = req => wifi.hotspotOn && /^(::ffff:)?10\.42\.0\.\d+$/.test(req.socket.remoteAddress || '');
   const mpv = deps.mpv || new MpvEngine({ bin: cfg.mpv.bin, socket: cfg.mpv.socket, ytdlp: cfg.ytdlp.bin, extraArgs: cfg.mpv.extraArgs });
   const spotify = deps.spotify || new SpotifyEngine({ api: cfg.spotify.api, fetchImpl: deps.fetch });
   const player = new Player({ library, store: libStore, mpv, spotify });
@@ -42,10 +47,14 @@ export function createApp(cfg, deps = {}) {
     cfg.ai.apiKey = keys.ai || base.ai; cfg.stt.openaiKey = keys.openai || base.openai; cfg.update.token = keys.github || base.github;
   };
   applyKeys();
+  queueMicrotask(() => ensureHotspotPw());
   const keyInfo = () => Object.fromEntries(['azure', 'ai', 'openai', 'github'].map(k => {
     const v = keys[k] || base[k];
     return [k, { set: !!v, hint: v ? '…' + v.slice(-4) : '', src: keys[k] ? 'eltern' : base[k] ? 'config' : '' }];
   }).concat([['region', keys.region || base.region]]));
+  // Passwort fürs Notfall-WLAN: pro Box zufällig, beim ersten Start erzeugt (nicht im Image)
+  cfg.wifi = { ...(cfg.wifi || {}) };
+  const ensureHotspotPw = () => { if (!cfg.wifi.hotspotPassword) { if (!keys.hotspot) { keys.hotspot = String(crypto.randomInt(10000000, 99999999)); try { saveKeys(); } catch {} } cfg.wifi.hotspotPassword = keys.hotspot; } if (!deps.wifi) wifi.cfg = cfg.wifi; };
   const saveKeys = () => { const tmp = keysFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(keys), { mode: 0o600 }); fs.renameSync(tmp, keysFile); applyKeys(); };
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
   const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
@@ -59,6 +68,7 @@ export function createApp(cfg, deps = {}) {
   const nightly = setInterval(() => { const d = new Date(); if (cfg.backup?.dir && cfg.backup.auto !== false && d.getHours() === 3 && d.getMinutes() < 15) { try { doBackup(); } catch (e) { lastBackup = { error: e.message, at: Date.now() }; } } }, 15 * 60e3);
   nightly.unref?.();
   updater.startAuto?.();
+  if (!deps.wifi && cfg.wifi?.enabled !== false && fs.existsSync('/usr/bin/nmcli')) wifi.start();
 
   // ---- Sitzungen für den Elternbereich ----
   const sessions = new Map(); // token -> Ablauf
@@ -126,6 +136,14 @@ export function createApp(cfg, deps = {}) {
     // ---- Seiten ----
     if (m === 'GET' && (p === '/' || p === '/index.html')) return sendFile(req, res, cfg.uiFile);
     if (m === 'GET' && (p === '/eltern' || p === '/eltern/')) return sendFile(req, res, cfg.elternFile);
+    if (m === 'GET' && (p === '/wlan' || p === '/wlan/')) return sendFile(req, res, path.join(path.dirname(cfg.elternFile), 'wlan.html'));
+    if (m === 'GET' && p === '/api/wifi/status') return send(res, 200, await wifi.status());
+    if (p === '/api/wifi' && m === 'GET') { need(req, authed(req)); return send(res, 200, { status: await wifi.status(), nets: await wifi.list(), hotspotPassword: cfg.wifi.hotspotPassword }); }
+    if (p === '/api/wifi/scan' && m === 'GET') { need(req, authed(req) || hotspotClient(req)); return send(res, 200, await wifi.scan()); }
+    if (p === '/api/wifi' && m === 'POST') { need(req, authed(req) || hotspotClient(req)); const b = await readJson(req, 4e3); return send(res, 200, await wifi.add(b)); }
+    { const mw = p.match(/^\/api\/wifi\/([0-9a-f-]{36})$/i);
+      if (mw && m === 'DELETE') { need(req, authed(req)); return send(res, 200, await wifi.remove(mw[1])); }
+      if (mw && m === 'PATCH') { need(req, authed(req)); const b = await readJson(req, 1e3); return send(res, 200, await wifi.setPrio(mw[1], b.prio)); } }
     if (m === 'GET' && (p === '/mitspielen' || p === '/mitspielen/')) return sendFile(req, res, path.join(path.dirname(cfg.elternFile), 'mitspielen.html'));
     if (m === 'GET' && p === '/jahrbuch') {
       if (!authed(req)) { res.writeHead(302, { location: '/eltern' }); res.end(); return; }
@@ -359,6 +377,6 @@ export function createApp(cfg, deps = {}) {
   return {
     server, wss, player, updater, library, stateStore, libStore, recStore, broadcast,
     async start() { await mpv.start?.().catch(e => console.error('mpv:', e.message)); await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
-    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); await new Promise(r => server.close(r)); }
+    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); wifi.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); await new Promise(r => server.close(r)); }
   };
 }

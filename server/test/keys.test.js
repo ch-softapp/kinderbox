@@ -40,3 +40,17 @@ test('Schlüssel im Eltern-Menü: speichern, maskiert anzeigen, testen, entferne
   const p2 = (await app2.start()).port; t.after(() => app2.stop());
   assert.equal((await (await globalThis.fetch(`http://127.0.0.1:${p2}/api/info`)).json()).ai, true);
 });
+
+test('Notfall-WLAN-Passwort: pro Box zufällig und bleibt nach Neustart gleich', async t => {
+  const dir = tmpDir();
+  const a = createApp(testConfig(dir), { mpv: new FakeMpv() }); await a.start(); t.after(() => a.stop());
+  await new Promise(r => setTimeout(r, 20));
+  const k1 = JSON.parse(fs.readFileSync(path.join(testConfig(dir).dataDir, 'keys.json'), 'utf8')).hotspot;
+  assert.match(k1, /^\d{8}$/);
+  const b = createApp(testConfig(dir), { mpv: new FakeMpv() }); await b.start(); t.after(() => b.stop());
+  await new Promise(r => setTimeout(r, 20));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(testConfig(dir).dataDir, 'keys.json'), 'utf8')).hotspot, k1);
+  const other = tmpDir(), c = createApp(testConfig(other), { mpv: new FakeMpv() }); await c.start(); t.after(() => c.stop());
+  await new Promise(r => setTimeout(r, 20));
+  assert.notEqual(JSON.parse(fs.readFileSync(path.join(testConfig(other).dataDir, 'keys.json'), 'utf8')).hotspot, k1);
+});

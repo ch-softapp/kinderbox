@@ -157,6 +157,14 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-sys">
+  <div class="card"><h2>📶 WLAN</h2><p class="note" id="wfState">Lädt …</p><div id="wfList"></div>
+    <p class="note" style="margin-top:12px">Du kannst auch WLANs eintragen, die gerade nicht in der Nähe sind – zum Beispiel bei Oma und Opa. Sobald die Box dort ist, verbindet sie sich von selbst. Findet sie gar kein bekanntes WLAN, macht sie nach 2 Minuten ein eigenes WLAN „Kinderbox-Setup“ auf. Auf dem Display steht dann ein QR-Code, mit dem jeder vor Ort das WLAN eintragen kann – ohne PIN.</p>
+    <label for="wfLabel">Bezeichnung</label><input id="wfLabel" placeholder="Oma & Opa">
+    <label for="wfSsid">WLAN-Name (genau so, wie er im Handy steht)</label><div class="row"><input id="wfSsid" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="b s fix" id="wfScan">In der Nähe</button></div><div id="wfNear"></div>
+    <label for="wfPw">Passwort</label><input id="wfPw" type="password" autocomplete="off">
+    <label for="wfPrio">Wenn mehrere WLANs da sind</label><select id="wfPrio"><option value="10">Bevorzugen (z. B. Zuhause)</option><option value="0" selected>Normal</option><option value="-10">Nur, wenn nichts anderes da ist</option></select>
+    <label class="sw" style="border:0"><span>Verstecktes WLAN</span><input type="checkbox" id="wfHid"></label>
+    <button class="b" id="wfAdd" style="margin-top:10px">WLAN speichern</button></div>
   <div class="card"><h2>Schlüssel für Updates</h2><div id="keyListSys"></div></div>
   <div class="card"><h2>Software-Update</h2><div id="upd" class="note">Lädt …</div>
     <div class="row" style="margin-top:10px"><button class="b" id="updBtn" hidden>Jetzt aktualisieren</button><button class="b s" id="updCheck">Nach Updates suchen</button><button class="b d" id="updBack">Zur vorigen Version</button></div></div>
@@ -178,7 +186,7 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys')loadKeys()};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd()}if(b.dataset.t==='use')renderUse();if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
@@ -235,6 +243,12 @@ $('saveSch').onclick=()=>{const plan={};for(let i=1;i<=5;i++)plan[i]=$('schP'+i)
 $('saveAdv').onclick=()=>{const m={};$('advMsg').value.split('\n').forEach(l=>{const x=l.match(/^\s*(\d{1,2})\s*[:.)-]\s*(.+)$/);if(x&&+x[1]>=1&&+x[1]<=24)m[+x[1]]=x[2].trim().slice(0,300)});saveState({adventMsg:m})};
 $('saveFr').onclick=()=>saveState({frame:{...(S.frame||{}),on:true,dir:$('frDir').value.trim(),idle:+$('frIdle').value,sec:+$('frSec').value}}).then(()=>$('testFr').click());
 $('testFr').onclick=async()=>{try{const j=await api('api/photos');$('frState').textContent=!j.dir?'Noch kein Ordner eingetragen.':!j.exists?'⚠️ Diesen Ordner gibt es auf der Box nicht. Ist das NAS eingebunden?':j.count?`✅ ${j.count} Fotos gefunden.`:'⚠️ Im Ordner sind keine Fotos (JPG, PNG, HEIC).'}catch(e){$('frState').textContent=e.message}};
+async function loadWifi(){try{const j=await api('api/wifi'),st=j.status;$('wfState').textContent=st.mode==='wlan'?`✅ Verbunden mit „${st.ssid}“${st.ip?' ('+st.ip+')':''}`:st.wired?'✅ Verbunden per Kabel':st.mode==='hotspot'?'📡 Notfall-WLAN „Kinderbox-Setup“ ist an':'⚠️ Gerade ohne WLAN';
+ const L=$('wfList');L.innerHTML='';for(const n of j.nets){const del=el('button',{className:'b d',textContent:'Löschen'});del.onclick=async()=>{if(!confirm(`WLAN „${n.name}“ löschen?`))return;await api('api/wifi/'+n.uuid,{method:'DELETE'});msg('Gelöscht');loadWifi()};
+  L.append(el('div',{className:'item'},el('div',{className:'t'},(n.active?'📶 ':'')+n.name,el('small',{textContent:(n.name!==n.ssid?n.ssid+' · ':'')+(n.prio>0?'bevorzugt':n.prio<0?'nur als Notlösung':'normal')+(n.active?' · verbunden':'')})),del))}
+ if(!j.nets.length)L.append(el('p',{className:'note',textContent:'Noch keine WLANs gespeichert.'}));if(j.hotspotPassword)L.append(el('p',{className:'note',textContent:`Notfall-WLAN der Box: „Kinderbox-Setup“, Passwort ${j.hotspotPassword}`}))}catch(e){$('wfState').textContent=/nmcli|ENOENT/.test(e.message)?'WLAN-Verwaltung gibt es nur auf der echten Box.':e.message}}
+$('wfScan').onclick=async()=>{$('wfNear').textContent='Suche …';try{const l=await api('api/wifi/scan');$('wfNear').innerHTML='';for(const n of l.slice(0,8)){const b=el('button',{className:'b s',textContent:(n.secure?'🔒 ':'🔓 ')+n.ssid});b.style.margin='6px 6px 0 0';b.onclick=()=>{$('wfSsid').value=n.ssid;$('wfNear').innerHTML='';$('wfPw').focus()};$('wfNear').append(b)}if(!l.length)$('wfNear').textContent='Nichts gefunden.'}catch(e){$('wfNear').textContent=e.message}};
+$('wfAdd').onclick=async()=>{try{await post('api/wifi',{ssid:$('wfSsid').value,password:$('wfPw').value,label:$('wfLabel').value,prio:+$('wfPrio').value,hidden:$('wfHid').checked});msg('WLAN gespeichert');$('wfPw').value='';$('wfLabel').value='';$('wfSsid').value='';loadWifi()}catch(e){msg(e.message)}};
 async function saveState(patch){await api('api/state',{method:'PUT',body:JSON.stringify({state:patch,from:'eltern'})});Object.assign(S,patch);msg('Gespeichert')}
 $('vol').oninput=()=>$('volO').textContent=$('vol').value;$('max').oninput=()=>$('maxO').textContent=$('max').value;
 $('vol').onchange=$('max').onchange=async()=>{try{await post('api/volume',{vol:+$('vol').value,max:+$('max').value});msg('Lautstärke gespeichert')}catch(e){msg(e.message)}};

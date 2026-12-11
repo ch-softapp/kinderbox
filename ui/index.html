@@ -53,6 +53,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </style>
 <header class="top">
   <div class="clock" id="clock">--:--</div>
+  <button class="pill" id="wfChip" hidden style="background:#ff8f3c;color:#2a1a00;padding:6px 12px">📶 Kein WLAN</button>
   <nav class="tabs">
     <button class="homeb" id="homeBtn" aria-label="Startseite">🏠</button>
     <button class="tab" id="tabDay"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="5"/><path d="M11 1h2v4h-2zM11 19h2v4h-2zM1 11h4v2H1zM19 11h4v2h-4zM4.2 5.6l1.4-1.4 2.8 2.8-1.4 1.4zM15.6 17l1.4-1.4 2.8 2.8-1.4 1.4zM4.2 18.4l2.8-2.8 1.4 1.4-2.8 2.8zM15.6 7l2.8-2.8 1.4 1.4L17 8.4z"/></svg><span>Mein Tag</span></button>
@@ -161,6 +162,12 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 @media(max-width:600px){.rts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <main>
+  <div class="frame" id="wfHelp" style="background:rgba(20,16,26,.97);overflow:auto"><div style="max-width:900px;margin:0 auto;padding:18px;text-align:center">
+   <h2 style="margin:6px 0">📶 Die Box findet kein WLAN</h2><p class="note" style="font-size:17px">Für Erwachsene: so kommt die Box ins WLAN – ohne PIN.</p>
+   <div style="display:flex;gap:26px;justify-content:center;flex-wrap:wrap;margin:10px 0">
+    <div><b>1. Handy-Kamera auf diesen Code</b><div id="wfQ1" style="width:min(200px,30vh);margin:8px auto;background:#fff;border-radius:12px;padding:8px"></div><span class="note" id="wfT1"></span></div>
+    <div><b>2. Dann diesen Code öffnen</b><div id="wfQ2" style="width:min(200px,30vh);margin:8px auto;background:#fff;border-radius:12px;padding:8px"></div><span class="note">10.42.0.1/wlan</span></div></div>
+   <p class="note">Danach das WLAN auswählen, Passwort eingeben – fertig. Die Box verbindet sich selbst.</p><button class="pill" id="wfClose">Schließen</button></div></div>
   <div class="frame" id="frame"><img alt=""><img alt=""><div class="fc" id="frameC"></div></div>
   <section class="view" id="vHome"><div class="home" id="homeGrid"></div></section>
   <section class="view" id="vPet"><div id="petView"></div></section>
@@ -892,6 +899,14 @@ function frameNext(){const im=[...$('frame').querySelectorAll('img')],a=im.find(
  b.onload=()=>{b.classList.add('on');if(a)a.classList.remove('on')};b.src='api/photo?i='+(frameIdx++);const n=new Date();$('frameC').textContent=n.getHours()+':'+String(n.getMinutes()).padStart(2,'0')}
 function frameOff(e){if(!frameOn)return;frameOn=false;clearInterval(frameT);$('frame').classList.remove('on');$('frame').querySelectorAll('img').forEach(x=>{x.classList.remove('on');x.removeAttribute('src')});lastTouch=Date.now();if(e){e.preventDefault();e.stopPropagation()}}
 setInterval(frameTick,20000);
+
+/* =================== WLAN: Hinweis, wenn die Box ihr Notfall-WLAN aufmacht =================== */
+let WF=null;
+async function wifiCheck(){if(!BOX)return;try{WF=await (await fetch('api/wifi/status')).json()}catch(e){return}$('wfChip').hidden=!WF.hotspot;if(!WF.hotspot)$('wfHelp').classList.remove('on')}
+$('wfChip').onclick=async()=>{if(!WF||!WF.hotspot)return;const h=WF.hotspot,q=async(t,id)=>{try{$(id).innerHTML=await (await fetch('api/qr?text='+encodeURIComponent(t))).text()}catch(e){}};
+ await q(`WIFI:T:WPA;S:${h.ssid};P:${h.password};;`,'wfQ1');await q(h.url,'wfQ2');$('wfT1').textContent=`WLAN „${h.ssid}“ · Passwort ${h.password}`;$('wfHelp').classList.add('on')};
+$('wfClose').onclick=()=>$('wfHelp').classList.remove('on');
+setInterval(wifiCheck,60000);
 
 /* =================== Spielzeit: Sanduhr & freundliches Ende =================== */
 function gameLeft(){return S.gameLim?Math.max(0,S.gameLim*60-S.gameUsed):Infinity}
@@ -1787,6 +1802,7 @@ var boxSock=null;
 function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}boxSock=ws;
  ws.onopen=()=>{fetch('api/info').then(r=>r.json()).then(j=>{if(BOX&&j.version&&BOX.version&&j.version!==BOX.version)location.reload()}).catch(()=>{})};
  ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}
+  if(e.type==='wifi'){wifiCheck();return}
   if(e.type==='keys'){fetch('api/info').then(r=>r.json()).then(j=>{Object.assign(BOX,j);try{aiState()}catch(x){}}).catch(()=>{});return}
   if(e.type==='duo')duoMsg(e);else if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
   else if(e.type==='state'){if(e.from==='eltern')boxReloadState();else if(e.from==='volume'&&e.state){S.vol=e.state.vol;S.max=e.state.max;renderVol()}}
@@ -1794,7 +1810,7 @@ function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss:
  ws.onclose=()=>setTimeout(boxWs,3000)}
 async function boxInit(info){BOX=info;S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
  try{const st=await (await fetch('api/state')).json();Object.assign(S,st)}catch(e){}
- normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];
