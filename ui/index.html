@@ -387,6 +387,16 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .petbig.tr-hop{animation:trHop 1s}@keyframes trHop{15%,45%,75%{transform:translateY(-30px)}30%,60%,90%{transform:translateY(0)}}
 .lvp{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}.lvk{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:150px;padding:14px 16px;border-radius:20px;background:var(--panel);font-size:20px}.lvk span{font-size:18px}.lvk small{font-size:14px;opacity:.85;max-width:170px}.lvk.cur{background:var(--sun);color:#2a1a00;order:-1;min-width:220px;font-size:26px}
 .view.live #plSeek,.view.live #plDots{visibility:hidden}
+.rb-fprog{background:rgba(142,92,247,.25);min-height:56px}.rb-prog.sel{outline:3px solid var(--sun)}.rb-fl{font-weight:800;font-size:14px;margin-right:6px}.rb-blk.rb-fz{background:#b48cff}
+.rb-k.on{outline:3px solid var(--sun)}
+.mz-board{position:relative;display:grid;flex:none;border-radius:10px;overflow:hidden}.mz-w{background:#3b2f63}.mz-f{background:#d9f2ff;display:flex;align-items:center;justify-content:center}
+.mz-me{position:absolute;display:flex;align-items:center;justify-content:center;line-height:1;z-index:2}.mz-me.bump{animation:rbBump .4s}
+.mz-prog{background:rgba(0,0,0,.25);border-radius:14px;padding:8px;max-height:calc(100vh - 330px);overflow:auto;font-size:15px}.mz-head{font-weight:800;margin-bottom:6px}.mz-head small{font-weight:500;opacity:.75}
+.mz-l{min-height:34px;padding:4px 4px 4px 10px;border-left:3px solid rgba(255,255,255,.25);border-radius:6px;display:flex;flex-direction:column;gap:4px}.mz-l.tgt{outline:3px solid var(--sun);background:rgba(255,201,60,.08)}
+.mz-b{position:relative;border-radius:10px;padding:5px 30px 5px 8px;font-weight:800}.mz-a{background:#ffd54f;color:#2a1b00;display:inline-block;align-self:flex-start;font-size:20px}.mz-loop{background:rgba(61,220,151,.25)}.mz-if{background:rgba(76,182,255,.25)}
+.mz-del{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;font-size:12px;line-height:22px}
+.mz-c .pill{font-size:14px}
+.why{margin:6px auto 4px;max-width:760px;background:#fff6d6;color:#3a2a00;border-radius:16px;padding:8px 14px;font-weight:800;font-size:19px;text-align:center}.why.pop{animation:whyPop .35s}@keyframes whyPop{from{transform:scale(.9);opacity:0}}
 @media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
 /* Konfetti & fliegender Stern */
 .cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
@@ -1136,12 +1146,12 @@ function muster(){const l=lvl('muster');
  if(l>=2&&Math.random()<.5){const st=pick(l>=4?[2,5,10]:l>=3?[1,2,2]:[1]),a=st===1?1+(Math.random()*5|0):st,len=5,arr=Array.from({length:len},(_,i)=>a+i*st),gap=1+(Math.random()*(len-1)|0),goal=arr[gap];
   const os=new Set([goal]);while(os.size<3)os.add(Math.max(0,goal+(Math.random()<.5?-1:1)*st*(1+(Math.random()*2|0))));
   round('muster','Was kommt als Nächstes?',`Welche Zahl fehlt?<div class="seq">${arr.map((v,i)=>i===gap?'<b class="q">?</b>':`<b>${v}</b>`).join('')}</div>`,`Welche Zahl fehlt? ${arr.map((v,i)=>i===gap?'Lücke':v).join(', ')}.`,
-   shuffle([...os]).map(v=>({h:`<b class="num">${v}</b>`,ok:v===goal,s:String(v)})),muster);return}
+   shuffle([...os]).map(v=>({h:`<b class="num">${v}</b>`,ok:v===goal,s:String(v),w:`Schau: Die Zahlen werden immer um ${st} größer. Nach ${arr[gap-1]??arr[0]} kommt ${goal}.`})),muster);return}
  const set=fresh('muster-set',MSET,x=>x[0][0]),pat=pick(MPAT.filter((p,i)=>l>=1||i<3)),reps=l>=1?Math.max(2,Math.ceil(8/pat.length)):2,seq=[];
  for(let r=0;r<reps;r++)seq.push(...pat);const shown=seq.slice(0,Math.max(pat.length*2,Math.min(seq.length,8))),goal=pat[shown.length%pat.length];
  const os=new Set([goal]);for(const k of shuffle([0,1,2,3]))if(os.size<3)os.add(k);
  round('muster','Was kommt als Nächstes?',`Was kommt als Nächstes?<div class="seq">${shown.map(k=>`<b>${set[k][0]}</b>`).join('')}<b class="q">?</b></div>`,
-  `Was kommt als Nächstes? ${shown.map(k=>set[k][1]).join(', ')}, und dann?`,shuffle([...os]).map(k=>({h:`<b class="emo">${set[k][0]}</b>`,ok:k===goal,s:set[k][1]})),muster)}
+  `Was kommt als Nächstes? ${shown.map(k=>set[k][1]).join(', ')}, und dann?`,shuffle([...os]).map(k=>({h:`<b class="emo">${set[k][0]}</b>`,ok:k===goal,s:set[k][1],w:`Schau genau: Die Reihe geht immer so: ${pat.map(x=>set[x][1]).join(', ')}. Und dann wieder von vorn.`})),muster)}
 
 function mengen(){const l=lvl('mengen'),it=fresh('mengen',ITEMS),max=[6,10,15,20][l];let a=1+(Math.random()*max|0),b;do{b=1+(Math.random()*max|0)}while(b===a||Math.abs(a-b)>(l>=3?2:l>=1?4:max));
  const fewer=l>=1&&Math.random()<.4,goal=fewer?Math.min(a,b):Math.max(a,b),q=fewer?`Wo sind weniger ${it[1]}?`:`Wo sind mehr ${it[1]}?`;cnt.mengen=cnt.mengen||0;
@@ -1150,7 +1160,7 @@ function mengen(){const l=lvl('mengen'),it=fresh('mengen',ITEMS),max=[6,10,15,20
  $('vGame').querySelector('.opts').onclick=e=>{const bt=e.target.closest('.mg');if(!bt||bt.disabled)return;stopRead();const v=+bt.dataset.v;
   if(v===goal){bt.classList.add('ok');tone(880,.25,'triangle');speak(`Genau! ${v} ${it[1]} sind ${fewer?'weniger':'mehr'} als ${v===a?b:a}.`,'de',true);cnt.mengen++;const up=gain('mengen');
    $('vGame').querySelectorAll('.mg').forEach(x=>x.disabled=true);G.to(()=>{if(up)levelUp('mengen',mengen);else if(cnt.mengen%8===0){addStar();win('Klasse!',`${cnt.mengen} richtige Antworten.`,mengen,'Weiter')}else mengen()},2200)}
-  else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('mengen');speak(`Zähl mal nach. Hier sind ${v}.`,'de',true)}}}
+  else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('mengen');{const t=`Zähl mal nach: Hier sind ${v}, dort sind ${v===a?b:a}. ${fewer?'Weniger':'Mehr'} sind es bei ${goal}.`;whyShow(t);speak(t,'de',true)}}}}
 
 const RLOBJ=[['die Biene','🐝','der Blume','🌻'],['der Frosch','🐸','dem Stein','🪨'],['das Eichhörnchen','🐿️','dem Baum','🌳'],['der Fisch','🐟','dem Boot','⛵'],['das Auto','🚗','der Brücke','🌉'],['der Hund','🐶','der Hütte','🛖'],['der Ball','⚽','der Kiste','📦'],['die Katze','🐱','dem Stuhl','🪑'],['der Vogel','🐦','dem Haus','🏠'],['die Maus','🐭','dem Käse','🧀'],['der Apfel','🍎','dem Korb','🧺'],['der Teddy','🧸','dem Bett','🛏️'],['die Ente','🦆','dem Boot','⛵'],['der Stern','⭐','dem Baum','🌳']];
 const RLPOS={auf:['auf',[30,-6],[30,52]],unter:['unter',[30,70],[30,4]],neben:['neben',[72,40],[0,36]],links:['links neben',[-6,40],[44,36]],rechts:['rechts neben',[80,40],[0,36]]};
@@ -1223,30 +1233,30 @@ function anlauttabelle(){const l=lvl('anlauttabelle'),free=anlFree;let goal=null
   else{mis++;miss('anlauttabelle');tone(180,.25,'square');speak(`Das ist ${a[0]} wie ${a[2].replace(/\s*\(.*\)/,'')}. Hör nochmal: ${parts.map(p=>p.toLowerCase()).join(' - ')}.`,'de',true);render()}}}
 
 /* ---------- Sicher zur Schule ---------- */
-const WAY=[['🚦🔴🧍','Die Fußgänger-Ampel ist rot. Was machst du?',[['🧍','Stehen bleiben',1],['🏃','Schnell rüberlaufen',0],['🙈','Augen zu und los',0]]],
- ['🚦🟢🧍','Die Ampel wird grün. Was machst du zuerst?',[['👀','Trotzdem nach links und rechts schauen',1],['🏃','Sofort losrennen',0],['📱','Aufs Handy schauen',0]]],
- ['🦓🚗','Du willst über den Zebrastreifen. Ein Auto kommt.',[['✋','Warten, bis das Auto steht',1],['🏃','Schnell vor dem Auto rüber',0],['⚽','Erst mal Ball spielen',0]]],
- ['⚽➡️🛣️','Dein Ball rollt auf die Straße.',[['🧍','Stehen bleiben und einen Erwachsenen holen',1],['🏃','Sofort hinterherrennen',0],['🙈','Einfach weiterlaufen',0]]],
- ['🛣️⬛','Wo wartest du an der Straße?',[['⬛','Am Bordstein, einen Schritt zurück',1],['🛣️','Mitten auf der Straße',0],['🚙','Zwischen parkenden Autos',0]]],
- ['🚙🚙','Darf man zwischen parkenden Autos über die Straße gehen?',[['🙅','Nein, da sehen dich die Autos nicht',1],['👍','Ja, das ist der kürzeste Weg',0]]],
- ['🌙🚶','Es ist dunkel. Was hilft, damit Autos dich sehen?',[['🦺','Leuchtweste und Reflektoren',1],['🖤','Eine schwarze Jacke',0],['🕶️','Eine Sonnenbrille',0]]],
- ['👀⬅️➡️','In welche Richtung schaust du zuerst, bevor du über die Straße gehst?',[['⬅️','Nach links',1],['⬆️','Nach oben',0],['⬇️','Auf den Boden',0]]],
- ['🚌🚏','Du wartest auf den Bus. Wo stehst du?',[['🚏','Weiter hinten an der Haltestelle',1],['⬛','Ganz vorne an der Bordsteinkante',0],['🛣️','Auf der Straße',0]]],
- ['🛴⛑️','Was gehört beim Rollerfahren auf den Kopf?',[['⛑️','Ein Helm',1],['🧢','Eine Kappe',0],['👑','Eine Krone',0]]],
- ['🧑‍🦺🛑','Ein Schülerlotse hält die Kelle hoch.',[['✋','Warten, bis er dich rüberlässt',1],['🏃','Schnell vorbeilaufen',0],['👋','Winken und weitergehen',0]]],
- ['🚗🙋','Ein fremder Mensch will dich im Auto mitnehmen.',[['🙅','Nein sagen und weitergehen',1],['🚗','Einsteigen',0],['🍬','Erst fragen, ob er Bonbons hat',0]]],
- ['🚶🛣️','Wo gehst du, wenn es keinen Gehweg gibt?',[['⬅️','Ganz am Rand, den Autos entgegen',1],['🛣️','In der Mitte der Straße',0]]],
- ['🎧🚦','Darf man an der Straße mit Kopfhörern laut Musik hören?',[['🙅','Lieber nicht, man hört die Autos nicht',1],['👍','Ja, klar',0]]],
- ['🛣️🚶','Du kommst an eine Straße ohne Ampel. Was machst du?',[['🧍','Am Rand stehen bleiben und schauen',1],['🏃','Einfach loslaufen',0],['🔙','Rückwärts rübergehen',0]]],
- ['🚗💡','Ein Auto blinkt und will abbiegen. Was machst du?',[['✋','Warten, bis es vorbei ist',1],['🏃','Schnell vorbeirennen',0]]],
- ['🚶🏠','Wo gehst du auf dem Gehweg am sichersten?',[['🏠','Weiter innen, weg von der Straße',1],['⬛','Ganz vorne am Bordstein',0],['🛣️','Auf der Straße',0]]],
- ['🚌🪑','Was machst du, während der Bus fährt?',[['🪑','Sitzen oder gut festhalten',1],['🏃','Herumlaufen',0],['🤸','Turnen',0]]],
- ['🚌🚪','Wann steigst du aus dem Bus aus?',[['🛑','Wenn der Bus steht und die Tür offen ist',1],['💨','Wenn er noch fährt',0]]],
- ['🚌🛣️','Du willst hinter dem Bus über die Straße.',[['⏳','Warten, bis der Bus weg ist und du alles siehst',1],['🏃','Gleich hinter dem Bus loslaufen',0]]],
- ['🌧️🌫️','Es regnet und ist neblig. Was ist wichtig?',[['🦺','Helle Kleidung und gut aufpassen',1],['🧥','Kapuze tief ins Gesicht und rennen',0]]],
- ['🏫👋','Wer darf dich von der Schule abholen?',[['👨‍👩‍👦','Wer mit Mama und Papa abgesprochen ist',1],['🙂','Jeder, der nett ist',0]]]];
+const WAY=[['🚦🔴🧍','Die Fußgänger-Ampel ist rot. Was machst du?',[['🧍','Stehen bleiben',1],['🏃','Schnell rüberlaufen',0],['🙈','Augen zu und los',0]],'Bei Rot fahren die Autos. Du wartest immer, bis die Ampel grün ist – auch wenn gerade kein Auto kommt.'],
+ ['🚦🟢🧍','Die Ampel wird grün. Was machst du zuerst?',[['👀','Trotzdem nach links und rechts schauen',1],['🏃','Sofort losrennen',0],['📱','Aufs Handy schauen',0]],'Auch bei Grün kann ein Auto zu spät bremsen oder abbiegen. Darum erst schauen, dann gehen.'],
+ ['🦓🚗','Du willst über den Zebrastreifen. Ein Auto kommt.',[['✋','Warten, bis das Auto steht',1],['🏃','Schnell vor dem Auto rüber',0],['⚽','Erst mal Ball spielen',0]],'Ein Auto braucht einen langen Weg zum Bremsen. Du gehst erst, wenn es wirklich steht.'],
+ ['⚽➡️🛣️','Dein Ball rollt auf die Straße.',[['🧍','Stehen bleiben und einen Erwachsenen holen',1],['🏃','Sofort hinterherrennen',0],['🙈','Einfach weiterlaufen',0]],'Auf der Straße fahren Autos. Der Fahrer sieht dich vielleicht nicht – darum holst du einen Erwachsenen.'],
+ ['🛣️⬛','Wo wartest du an der Straße?',[['⬛','Am Bordstein, einen Schritt zurück',1],['🛣️','Mitten auf der Straße',0],['🚙','Zwischen parkenden Autos',0]],'Am Bordstein, einen Schritt zurück, bist du sicher und siehst gut, ob ein Auto kommt.'],
+ ['🚙🚙','Darf man zwischen parkenden Autos über die Straße gehen?',[['🙅','Nein, da sehen dich die Autos nicht',1],['👍','Ja, das ist der kürzeste Weg',0]],'Zwischen hohen Autos bist du versteckt. Die Fahrer sehen dich erst, wenn es zu spät ist.'],
+ ['🌙🚶','Es ist dunkel. Was hilft, damit Autos dich sehen?',[['🦺','Leuchtweste und Reflektoren',1],['🖤','Eine schwarze Jacke',0],['🕶️','Eine Sonnenbrille',0]],'Helle Sachen und Reflektoren leuchten im Autolicht. Dunkle Kleidung sieht man fast nicht.'],
+ ['👀⬅️➡️','In welche Richtung schaust du zuerst, bevor du über die Straße gehst?',[['⬅️','Nach links',1],['⬆️','Nach oben',0],['⬇️','Auf den Boden',0]],'Die Autos auf unserer Straßenseite kommen von links. Darum zuerst links, dann rechts, dann nochmal links.'],
+ ['🚌🚏','Du wartest auf den Bus. Wo stehst du?',[['🚏','Weiter hinten an der Haltestelle',1],['⬛','Ganz vorne an der Bordsteinkante',0],['🛣️','Auf der Straße',0]],'Ein Bus fährt ganz nah an den Bordstein heran. Weiter hinten kann er dich nicht streifen.'],
+ ['🛴⛑️','Was gehört beim Rollerfahren auf den Kopf?',[['⛑️','Ein Helm',1],['🧢','Eine Kappe',0],['👑','Eine Krone',0]],'Ein Helm schützt deinen Kopf, wenn du hinfällst. Eine Kappe schützt nicht.'],
+ ['🧑‍🦺🛑','Ein Schülerlotse hält die Kelle hoch.',[['✋','Warten, bis er dich rüberlässt',1],['🏃','Schnell vorbeilaufen',0],['👋','Winken und weitergehen',0]],'Der Schülerlotse passt auf dich auf und hält die Autos an. Warte auf sein Zeichen.'],
+ ['🚗🙋','Ein fremder Mensch will dich im Auto mitnehmen.',[['🙅','Nein sagen und weitergehen',1],['🚗','Einsteigen',0],['🍬','Erst fragen, ob er Bonbons hat',0]],'Zu Fremden steigt man nie ins Auto, auch wenn sie nett sind oder etwas versprechen. Sag Nein und erzähl es Mama oder Papa.'],
+ ['🚶🛣️','Wo gehst du, wenn es keinen Gehweg gibt?',[['⬅️','Ganz am Rand, den Autos entgegen',1],['🛣️','In der Mitte der Straße',0]],'Wenn du den Autos entgegen gehst, siehst du sie kommen und kannst ausweichen.'],
+ ['🎧🚦','Darf man an der Straße mit Kopfhörern laut Musik hören?',[['🙅','Lieber nicht, man hört die Autos nicht',1],['👍','Ja, klar',0]],'Mit lauter Musik hörst du kein Auto, keine Hupe und keine Fahrradklingel.'],
+ ['🛣️🚶','Du kommst an eine Straße ohne Ampel. Was machst du?',[['🧍','Am Rand stehen bleiben und schauen',1],['🏃','Einfach loslaufen',0],['🔙','Rückwärts rübergehen',0]],'Ohne Ampel musst du besonders gut schauen: stehen bleiben, links, rechts, links – und erst gehen, wenn frei ist.'],
+ ['🚗💡','Ein Auto blinkt und will abbiegen. Was machst du?',[['✋','Warten, bis es vorbei ist',1],['🏃','Schnell vorbeirennen',0]],'Ein abbiegendes Auto fährt genau über deinen Weg. Der Fahrer sieht dich manchmal nicht.'],
+ ['🚶🏠','Wo gehst du auf dem Gehweg am sichersten?',[['🏠','Weiter innen, weg von der Straße',1],['⬛','Ganz vorne am Bordstein',0],['🛣️','Auf der Straße',0]],'Weiter weg vom Bordstein bist du sicher, falls ein Auto zu nah am Rand fährt.'],
+ ['🚌🪑','Was machst du, während der Bus fährt?',[['🪑','Sitzen oder gut festhalten',1],['🏃','Herumlaufen',0],['🤸','Turnen',0]],'Wenn der Bus bremst, kann man hinfallen. Darum sitzen oder gut festhalten.'],
+ ['🚌🚪','Wann steigst du aus dem Bus aus?',[['🛑','Wenn der Bus steht und die Tür offen ist',1],['💨','Wenn er noch fährt',0]],'Ein fahrender Bus ist gefährlich. Aussteigen erst, wenn er ganz steht und die Tür offen ist.'],
+ ['🚌🛣️','Du willst hinter dem Bus über die Straße.',[['⏳','Warten, bis der Bus weg ist und du alles siehst',1],['🏃','Gleich hinter dem Bus loslaufen',0]],'Hinter dem Bus sehen dich die Autos nicht, und du siehst sie nicht. Warte, bis der Bus weg ist.'],
+ ['🌧️🌫️','Es regnet und ist neblig. Was ist wichtig?',[['🦺','Helle Kleidung und gut aufpassen',1],['🧥','Kapuze tief ins Gesicht und rennen',0]],'Bei Regen und Nebel sieht man schlecht. Helle Kleidung hilft, und du musst besonders gut aufpassen.'],
+ ['🏫👋','Wer darf dich von der Schule abholen?',[['👨‍👩‍👦','Wer mit Mama und Papa abgesprochen ist',1],['🙂','Jeder, der nett ist',0]],'Nur wer mit Mama und Papa abgesprochen ist, darf dich abholen – auch wenn jemand anderes nett ist.']];
 function schulweg(){const q=fresh('schulweg',WAY,x=>x[1]),l=lvl('schulweg');
- round('schulweg','Sicher zur Schule',`<span class="big">${q[0]}</span>${q[1]}`,q[1],shuffle(q[2].slice(0,l>=1?4:3)).map(o=>({h:`<b class="emo">${o[0]}</b><span>${o[1]}</span>`,s:o[1],ok:!!o[2],w:o[2]?'':'Hmm, ist das sicher? Überleg nochmal.',yes:'Richtig! '+q[2].find(x=>x[2])[1]+'. So bist du sicher.'})),schulweg)}
+ round('schulweg','Sicher zur Schule',`<span class="big">${q[0]}</span>${q[1]}`,q[1],shuffle(q[2].slice(0,l>=1?4:3)).map(o=>({h:`<b class="emo">${o[0]}</b><span>${o[1]}</span>`,s:o[1],ok:!!o[2],w:o[2]?'':'Nein, das ist nicht sicher. '+q[3],yes:'Richtig! '+q[2].find(x=>x[2])[1]+'. So bist du sicher.'})),schulweg)}
 
 /* ---------- Dirigent: die Kapelle spielt so schnell, wie du den Takt gibst ---------- */
 function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k=0,iv=520,beat=null,task=null,ok=0,last=Date.now(),tbpm=0;cnt.dir=cnt.dir||0;
@@ -1434,48 +1444,153 @@ function roboMake(l){const W=[4,5,5,6,6][l],H=[3,4,4,5,5][l],nw=[0,3,3,4,5][l],n
   if(bad||steps<minS||steps>maxS)continue;
   return {W,H,walls,s,g,items,steps,maxB:l>=3?runs+1:0,goal:pick(RGOAL),wall:pick(RWALL)}}
  return roboMake(Math.max(0,l-1))}
-function robo(){const l=lvl('robo'),F=fun('robo');F.solved=F.solved||0;const bot=(RBOTS.find(b=>b[0]===F.skin&&F.solved>=b[2])||RBOTS[0]);
- RB={...roboMake(l),l,prog:[],run:false,bot:bot[0]};const B=RB;
- const say=B.items.length?`Sammle die Diamanten ein und bring ${bot[1]} zum Ziel!`:B.maxB?`Bring ${bot[1]} zum Ziel. Du hast nur ${B.maxB} Befehle. Nimm die Mal-Knöpfe!`:`Bring ${bot[1]} zum Ziel!`;
+function robo(own){const l=lvl('robo'),F=fun('robo');F.solved=F.solved||0;const bot=(RBOTS.find(b=>b[0]===F.skin&&F.solved>=b[2])||RBOTS[0]);
+ if(!own&&l>=6)return roboMaze(l);
+ RB={...(own||(l===5?roboMakeF():roboMake(l))),l,prog:[],fprog:[],edit:'m',run:false,bot:bot[0]};const B=RB;
+ const say=B.own?'Papa, jetzt bist du dran! Bring den Roboter ins Ziel.':B.fmax?`Bau dir einen Zauberblock! Tipp oben auf den lila Streifen und leg dort Pfeile hinein. Dann nimm den Zauberstern ins Programm, so oft du ihn brauchst.`:B.items.length?`Sammle die Diamanten ein und bring ${bot[1]} zum Ziel!`:B.maxB?`Bring ${bot[1]} zum Ziel. Du hast nur ${B.maxB} Befehle. Nimm die Mal-Knöpfe!`:`Bring ${bot[1]} zum Ziel!`;
  const unl=RBOTS.filter(b=>F.solved>=b[2]);
- $('vGame').innerHTML=head('Roboter programmieren',`<span class="score">🧩 ${F.solved}</span>`)+`<p class="prompt"><span class="pt">${esc(B.items.length?'Erst 💎 sammeln, dann zum Ziel!':B.maxB?`Nur ${B.maxB} Befehle – nimm ×!`:`Bring ${bot[1]} zum Ziel!`)}</span> <button class="pill" id="rbAgain" aria-label="Nochmal vorlesen">🔊</button></p>
+ $('vGame').innerHTML=head(B.own?'Aufgabe für Papa':'Roboter programmieren',`${B.own?'':`<button class="pill" id="rbBuild" aria-label="Aufgabe für Papa bauen">✏️ Aufgabe bauen</button>`}<span class="score">🧩 ${F.solved}</span>`)+`<p class="prompt"><span class="pt">${esc(B.items.length?'Erst 💎 sammeln, dann zum Ziel!':B.maxB?`Nur ${B.maxB} Befehle – nimm ×!`:`Bring ${bot[1]} zum Ziel!`)}</span> <button class="pill" id="rbAgain" aria-label="Nochmal vorlesen">🔊</button></p>
  <div class="rb-wrap"><div class="rb-board" id="rbB" style="grid-template-columns:repeat(${B.W},1fr)"></div>
- <div class="rb-side"><div class="rb-prog" id="rbP" aria-label="Dein Programm"></div>${B.maxB?`<div class="rb-max" id="rbM"></div>`:''}
- <div class="rb-keys">${Object.entries(RDIR).map(([k,d])=>`<button class="rb-k" data-k="${k}" aria-label="${d[3]}">${d[2]}</button>`).join('')}${l>=3?`<button class="rb-k rb-x" data-x="2" aria-label="zweimal">×2</button><button class="rb-k rb-x" data-x="3" aria-label="dreimal">×3</button><button class="rb-k rb-x" data-x="4" aria-label="viermal">×4</button><button class="rb-k rb-x" data-x="5" aria-label="fünfmal">×5</button>`:''}</div>
+ <div class="rb-side">${B.fmax?`<div class="rb-prog rb-fprog" id="rbF" aria-label="Zauberblock"></div>`:''}<div class="rb-prog" id="rbP" aria-label="Dein Programm"></div>${B.maxB?`<div class="rb-max" id="rbM"></div>`:''}
+ <div class="rb-keys">${Object.entries(RDIR).map(([k,d])=>`<button class="rb-k" data-k="${k}" aria-label="${d[3]}">${d[2]}</button>`).join('')}${B.fmax?'<button class="rb-k" data-k="F" aria-label="Zauberblock" style="background:#8e5cf7">🌟</button>':''}${l>=3?`<button class="rb-k rb-x" data-x="2" aria-label="zweimal">×2</button><button class="rb-k rb-x" data-x="3" aria-label="dreimal">×3</button><button class="rb-k rb-x" data-x="4" aria-label="viermal">×4</button><button class="rb-k rb-x" data-x="5" aria-label="fünfmal">×5</button>`:''}</div>
  <div class="rb-run"><button class="rb-go" id="rbGo" aria-label="Start">▶</button><button class="rb-k" id="rbDel" aria-label="Alles löschen">🗑️</button></div>
  ${unl.length>1?`<div class="rb-bots">${unl.map(b=>`<button class="rb-bot${b[0]===B.bot?' on':''}" data-b="${b[0]}" aria-label="${b[1]}">${b[0]}</button>`).join('')}</div>`:''}</div></div>`;
  const brd=$('rbB');for(let y=0;y<B.H;y++)for(let x=0;x<B.W;x++){const k=x+','+y,c=document.createElement('div');c.className='rb-c';c.textContent=B.walls.has(k)?B.wall:rkey(B.g)===k?B.goal:B.items.some(i=>rkey(i)===k)?'💎':'';c.dataset.k=k;brd.append(c)}
  const wr=$('vGame').querySelector('.rb-wrap'),bt=brd.getBoundingClientRect().top,cs=Math.max(36,Math.floor(Math.min(wr.clientWidth*.56/B.W,(innerHeight-bt-14)/B.H,110)));brd.style.width=cs*B.W+'px';brd.style.height=cs*B.H+'px';brd.style.fontSize=Math.round(cs*.58)+'px';brd.style.gridTemplateRows=`repeat(${B.H},1fr)`;
  const me=document.createElement('div');me.className='rb-me';me.textContent=B.bot;brd.append(me);B.me=me;B.pos=[...B.s];roboPlace(false);
- const draw=()=>{$('rbP').innerHTML=B.prog.length?B.prog.map((p,i)=>`<button class="rb-blk" data-i="${i}" aria-label="${RDIR[p.d][3]}${p.n>1?' '+p.n+' mal':''}">${RDIR[p.d][2]}${p.n>1?`<b>×${p.n}</b>`:''}</button>`).join(''):'<span class="rb-hint">👆 Tipp auf die Pfeile</span>';
+ const chip=(p,i,L)=>`<button class="rb-blk${p.d==='F'?' rb-fz':''}" data-i="${i}" data-l="${L}" aria-label="${p.d==='F'?'Zauberblock':RDIR[p.d][3]}${p.n>1?' '+p.n+' mal':''}">${p.d==='F'?'🌟':RDIR[p.d][2]}${p.n>1?`<b>×${p.n}</b>`:''}</button>`;
+ const draw=()=>{if(B.fmax){const f=$('rbF');f.innerHTML=`<span class="rb-fl">🌟 Zauberblock</span>`+(B.fprog.length?B.fprog.map((p,i)=>chip(p,i,'f')).join(''):'<span class="rb-hint">hier Pfeile hinein</span>');f.classList.toggle('sel',B.edit==='f');$('rbP').classList.toggle('sel',B.edit==='m')}
+  $('rbP').innerHTML=B.prog.length?B.prog.map((p,i)=>chip(p,i,'m')).join(''):'<span class="rb-hint">👆 Tipp auf die Pfeile</span>';
   if(B.maxB){const m=$('rbM');m.textContent='🧩'.repeat(Math.max(0,B.maxB-B.prog.length))+'▫️'.repeat(Math.min(B.maxB,B.prog.length));m.classList.toggle('full',B.prog.length>=B.maxB)}};
  B.draw=draw;draw();
  const vg=$('vGame');vg.onclick=e=>{if(B.run)return;const k=e.target.closest('[data-k]:not(.rb-c)'),x=e.target.closest('[data-x]'),blk=e.target.closest('.rb-blk'),bt=e.target.closest('[data-b]');
-  if(k){if(B.maxB&&B.prog.length>=B.maxB){tone(200,.15,'square');speak('Kein Platz mehr. Nimm die Mal-Knöpfe!','de',true);return}B.prog.push({d:k.dataset.k,n:1});tone(500+B.prog.length*40,.06,'triangle');draw();return}
-  if(x){const p=B.prog.at(-1);if(!p){speak('Tipp erst auf einen Pfeil.','de',true);return}p.n=+x.dataset.x;tone(900,.08,'triangle');draw();return}
-  if(blk){B.prog.splice(+blk.dataset.i,1);tone(300,.06);draw();return}
+  if(B.fmax&&e.target.closest('#rbF')&&!blk){B.edit='f';draw();return}if(B.fmax&&e.target.closest('#rbP')&&!blk){B.edit='m';draw();return}
+  const L=B.edit==='f'?B.fprog:B.prog;
+  if(k){if(k.dataset.k==='F'&&B.edit==='f'){speak('Der Zauberstern gehört ins Programm unten.','de',true);return}
+   if(B.edit==='f'&&L.length>=B.fmax){tone(200,.15,'square');speak(`In den Zauberblock passen nur ${B.fmax} Befehle.`,'de',true);return}
+   if(B.edit==='m'&&B.maxB&&L.length>=B.maxB){tone(200,.15,'square');speak(B.fmax?'Kein Platz mehr. Nimm den Zauberstern mit einem Mal-Knopf!':'Kein Platz mehr. Nimm die Mal-Knöpfe!','de',true);return}
+   L.push({d:k.dataset.k,n:1});tone(500+L.length*40,.06,'triangle');draw();return}
+  if(x){const p=L.at(-1);if(!p){speak('Tipp erst auf einen Pfeil.','de',true);return}p.n=+x.dataset.x;tone(900,.08,'triangle');draw();return}
+  if(blk){(blk.dataset.l==='f'?B.fprog:B.prog).splice(+blk.dataset.i,1);tone(300,.06);draw();return}
   if(bt){F.skin=bt.dataset.b;save();robo();return}};
- $('rbDel').onclick=e=>{e.stopPropagation();if(B.run)return;B.prog=[];draw();sweep(600,200,.15)};
+ $('rbDel').onclick=e=>{e.stopPropagation();if(B.run)return;B.prog=[];B.fprog=[];draw();sweep(600,200,.15)};
+ if($('rbBuild'))$('rbBuild').onclick=e=>{e.stopPropagation();roboBuild()};
  $('rbGo').onclick=e=>{e.stopPropagation();roboRun()};
  $('rbAgain').onclick=e=>{e.stopPropagation();speak(say,'de',true)};
  setTimeout(()=>{if(RB===B)speak(say,'de',true)},300)}
 function roboPlace(anim=true){const B=RB,me=B.me;me.style.transition=anim?'left .35s ease,top .35s ease':'none';me.style.left=(B.pos[0]/B.W*100)+'%';me.style.top=(B.pos[1]/B.H*100)+'%';me.style.width=(100/B.W)+'%';me.style.height=(100/B.H)+'%'}
 async function roboRun(){const B=RB;if(B.run)return;if(!B.prog.length){speak('Tipp erst auf die Pfeile, dann auf Start.','de',true);return}
  B.run=true;B.pos=[...B.s];const got=new Set();roboPlace(false);document.querySelectorAll('.rb-c.got').forEach(c=>{c.classList.remove('got');c.textContent='💎'});
- const wait=ms=>new Promise(r=>setTimeout(r,ms)),blks=[...document.querySelectorAll('.rb-blk')];await wait(150);
- for(let i=0;i<B.prog.length;i++){blks.forEach(b=>b.classList.remove('now'));blks[i]?.classList.add('now');const p=B.prog[i];
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),blks=[...document.querySelectorAll('#rbP .rb-blk')],fblks=[...document.querySelectorAll('#rbF .rb-blk')];await wait(150);
+ for(let i=0;i<B.prog.length;i++){blks.forEach(b=>b.classList.remove('now'));blks[i]?.classList.add('now');const top=B.prog[i];
+  const seq=top.d==='F'?Array.from({length:top.n},()=>B.fprog.map((q,j)=>({...q,fj:j}))).flat():[top];
+  for(const p of seq){fblks.forEach(b=>b.classList.remove('now'));if(p.fj!=null)fblks[p.fj]?.classList.add('now');
   for(let n=0;n<p.n;n++){if(RB!==B||view!=='vGame')return;const nx=B.pos[0]+RDIR[p.d][0],ny=B.pos[1]+RDIR[p.d][1];
    if(nx<0||ny<0||nx>=B.W||ny>=B.H||B.walls.has(nx+','+ny)){B.me.classList.add('bump');tone(120,.25,'square');await wait(500);B.me.classList.remove('bump');
-    blks[i]?.classList.add('bad');miss('robo');speak(nx<0||ny<0||nx>=B.W||ny>=B.H?'Bumm! Da ist der Rand. Tipp auf den roten Befehl, um ihn zu löschen, und versuch es nochmal.':'Bumm! Da steht etwas im Weg. Tipp auf den roten Befehl und versuch es nochmal.','de',true);B.run=false;return}
+    blks[i]?.classList.add('bad');if(!B.own)miss('robo');speak(nx<0||ny<0||nx>=B.W||ny>=B.H?'Bumm! Da ist der Rand. Tipp auf den roten Befehl, um ihn zu löschen, und versuch es nochmal.':'Bumm! Da steht etwas im Weg. Tipp auf den roten Befehl und versuch es nochmal.','de',true);B.run=false;return}
    B.pos=[nx,ny];roboPlace();tone(420+i*30,.07,'triangle');await wait(420);
-   const it=B.items.findIndex(t=>rkey(t)===rkey(B.pos));if(it>=0&&!got.has(it)){got.add(it);tone(1200,.12,'triangle');const c=document.querySelector(`.rb-c[data-k="${rkey(B.pos)}"]`);if(c){c.classList.add('got');c.textContent='✨'}}}}
- blks.forEach(b=>b.classList.remove('now'));B.run=false;
+   const it=B.items.findIndex(t=>rkey(t)===rkey(B.pos));if(it>=0&&!got.has(it)){got.add(it);tone(1200,.12,'triangle');const c=document.querySelector(`.rb-c[data-k="${rkey(B.pos)}"]`);if(c){c.classList.add('got');c.textContent='✨'}}}}}
+ blks.forEach(b=>b.classList.remove('now'));fblks.forEach(b=>b.classList.remove('now'));B.run=false;
+ if(rkey(B.pos)===rkey(B.g)&&got.size===B.items.length&&B.own){fanfare();speak(pick(['Geschafft, Papa! Gut programmiert!','Papa hat dein Level gelöst!']),'de',true);setTimeout(()=>{if(RB===B)roboBuild()},2200);return}
  if(rkey(B.pos)===rkey(B.g)&&got.size===B.items.length){const F=fun('robo');F.solved=(F.solved||0)+1;const nb=RBOTS.find(b=>b[2]===F.solved);save();
   const up=gain('robo');fanfare();
   if(nb){win(`Neuer Roboter: ${nb[0]}`,`${nb[1]} ist freigeschaltet!`,robo,'Weiter');speak(`Geschafft! Du hast einen neuen Roboter: ${nb[1]}!`,'de',true);return}
   if(up)return levelUp('robo',robo);
   speak(pick(['Geschafft! Super programmiert!','Juhu, angekommen!','Toll! Dein Programm hat funktioniert!']),'de',true);setTimeout(()=>{if(RB===B)robo()},1800)}
- else{miss('robo');speak(got.size<B.items.length?'Fast! Es fehlen noch Diamanten.':'Fast! Der Roboter ist noch nicht am Ziel. Mach weiter oder lösche etwas.','de',true);setTimeout(()=>{if(RB===B&&!B.run){B.pos=[...B.s];roboPlace()}},900)}}
+ else{if(!B.own)miss('robo');speak(got.size<B.items.length?'Fast! Es fehlen noch Diamanten.':'Fast! Der Roboter ist noch nicht am Ziel. Mach weiter oder lösche etwas.','de',true);setTimeout(()=>{if(RB===B&&!B.run){B.pos=[...B.s];roboPlace()}},900)}}
+
+
+/* ---------- Roboter Stufe 6: Zauberblock (eigener Befehl = Funktion) ---------- */
+function roboMakeF(){for(let t=0;t<300;t++){const W=6,H=5,pat=[],len=2+(Math.random()*2|0),dirs=['r','u','d'];
+  for(let i=0;i<len;i++)pat.push(pick(i===0?['r']:dirs.filter(d=>d!==pat[i-1]||d==='r')));
+  const k=2+(Math.random()*2|0);let p=[0,H-1-(Math.random()*2|0)];const path=[[...p]];let ok=true;
+  for(let r=0;r<k&&ok;r++)for(const d of pat){p=[p[0]+RDIR[d][0],p[1]+RDIR[d][1]];if(p[0]<0||p[1]<0||p[0]>=W||p[1]>=H||path.some(q=>rkey(q)===rkey(p))){ok=false;break}path.push([...p])}
+  if(!ok||path.length<6)continue;const walls=new Set();for(let i=0;i<5;i++){const w=[Math.random()*W|0,Math.random()*H|0];if(!path.some(q=>rkey(q)===rkey(w)))walls.add(rkey(w))}
+  return {W,H,walls,s:path[0],g:path.at(-1),items:[],steps:path.length-1,maxB:2,fmax:4,goal:pick(RGOAL),wall:pick(RWALL),pat,k}}
+ return roboMake(4)}
+
+/* ---------- Roboter Stufe 7 und 8: Labyrinth mit Wenn-dann und Wiederholen (ab ca. 8 Jahren) ---------- */
+const MZ={w:7,h:5};
+function mazeMake(corridor){const cw=MZ.w,ch=MZ.h,W=cw*2+1,H=ch*2+1,g=Array.from({length:H},()=>Array(W).fill(1)),seen=new Set(),st=[[0,0]];g[1][1]=0;seen.add('0,0');
+ while(st.length){const [x,y]=st.at(-1),nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>=0&&b>=0&&a<cw&&b<ch&&!seen.has(a+','+b));
+  if(!nb.length){st.pop();continue}const [a,b,dx,dy]=pick(nb);g[y*2+1+dy][x*2+1+dx]=0;g[b*2+1][a*2+1]=0;seen.add(a+','+b);st.push([a,b])}
+ const s=[1,1],goal=[W-2,H-2];
+ if(corridor){// nur der Weg vom Start zum Ziel bleibt offen (Kurven, keine Abzweigungen)
+  const prev={},q=[s];prev[rkey(s)]=null;while(q.length){const p=q.shift();if(rkey(p)===rkey(goal))break;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=[p[0]+dx,p[1]+dy];if(g[n[1]][n[0]]===0&&!(rkey(n) in prev)){prev[rkey(n)]=p;q.push(n)}}}
+  const keep=new Set();let p=goal;while(p){keep.add(rkey(p));p=prev[rkey(p)]}for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(!keep.has(x+','+y))g[y][x]=1}
+ return {W,H,g,s,goal}}
+const MDIR=[[1,0],[0,1],[-1,0],[0,-1]];// rechts, unten, links, oben
+const MB={fwd:['⬆️','vorwärts'],left:['↰','links drehen'],right:['↱','rechts drehen'],loop:['🔁','wiederhole bis zum Ziel'],if:['❓','wenn … dann … sonst']};
+const MC={front:'vorne frei',left:'links frei',right:'rechts frei'};
+let MZS=null;
+function roboMaze(l){const corridor=l===6,F=fun('robo');const M={...mazeMake(corridor),l,prog:S.mzProg?JSON.parse(JSON.stringify(S.mzProg)):[],tgt:[],round:0,run:false};MZS=M;
+ const say=corridor?'Bring den Roboter durch die Kurven ins Ziel! Dein Programm soll für jeden Weg funktionieren. Tipp: Wiederhole bis zum Ziel, und frag mit wenn, ob vorne frei ist.':'Ein echtes Labyrinth! Schaffst du ein Programm, das jedes Labyrinth löst? Tipp: Halte dich immer an einer Wand.';
+ $('vGame').innerHTML=head('Roboter-Labyrinth',`<span class="score">🧩 ${F.solved||0}</span>`)+`<p class="prompt"><span class="pt">${corridor?'Kurven-Weg':'Echtes Labyrinth'} – ein Programm für <b>jeden</b> Weg!</span> <button class="pill" id="mzAgain" aria-label="Nochmal vorlesen">🔊</button></p>
+ <div class="rb-wrap"><div class="mz-board" id="mzB"></div><div class="rb-side"><div class="mz-prog" id="mzP"></div>
+ <div class="rb-keys">${Object.entries(MB).map(([k,b])=>`<button class="rb-k" data-m="${k}" aria-label="${b[1]}">${b[0]}</button>`).join('')}</div>
+ <div class="rb-keys mz-c">${Object.entries(MC).map(([k,c])=>`<button class="pill" data-mc="${k}" aria-label="Bedingung: ${c}">❓ ${c}</button>`).join('')}</div>
+ <div class="rb-run"><button class="rb-go" id="mzGo" aria-label="Start">▶</button><button class="rb-k" id="mzDel" aria-label="Alles löschen">🗑️</button></div></div></div>`;
+ mzDraw();mzRender();
+ $('vGame').onclick=e=>{if(M.run)return;const k=e.target.closest('[data-m]'),c=e.target.closest('[data-mc]'),blk=e.target.closest('.mz-b'),lst=e.target.closest('.mz-l');
+  if(k){const b={t:k.dataset.m};if(b.t==='loop')b.a=[];if(b.t==='if'){b.c='front';b.a=[];b.b=[]}const L=mzList(M.prog,M.tgt);if(mzCount(M.prog)>=30){speak('Das Programm ist voll.','de',true);return}
+   L.push(b);if(b.t==='loop')M.tgt=[...M.tgt,[L.length-1,'a']];if(b.t==='if')M.tgt=[...M.tgt,[L.length-1,'a']];tone(520,.05,'triangle');mzSave();mzRender();return}
+  if(c){const b=mzIfAt(M.prog,M.tgt);if(!b){speak('Tipp erst auf einen Wenn-Block.','de',true);return}b.c=c.dataset.mc;mzSave();mzRender();return}
+  if(e.target.closest('.mz-del')){const path=JSON.parse(e.target.closest('.mz-del').dataset.p);const L=mzList(M.prog,path.slice(0,-1));L.splice(path.at(-1)[0],1);M.tgt=path.slice(0,-1);mzSave();mzRender();return}
+  if(lst){M.tgt=JSON.parse(lst.dataset.p);mzRender();return}};
+ $('mzDel').onclick=e=>{e.stopPropagation();if(M.run)return;M.prog=[];M.tgt=[];mzSave();mzRender()};
+ $('mzGo').onclick=e=>{e.stopPropagation();mzRun()};$('mzAgain').onclick=e=>{e.stopPropagation();speak(say,'de',true)};
+ setTimeout(()=>{if(MZS===M&&!fun('robo').mzSeen){fun('robo').mzSeen=1;save();speak(say,'de',true)}},300)}
+const mzSave=()=>{S.mzProg=MZS.prog;save()};
+const mzCount=L=>L.reduce((n,b)=>n+1+(b.a?mzCount(b.a):0)+(b.b?mzCount(b.b):0),0);
+function mzList(prog,path){let L=prog;for(const [i,k] of path){const b=L[i];if(!b||!b[k])return prog;L=b[k]}return L}
+function mzIfAt(prog,path){let L=prog,b=null;for(const [i,k] of path){b=L[i];if(!b)return null;L=b[k]}return b&&b.t==='if'?b:null}
+function mzRender(){const M=MZS,tk=JSON.stringify(M.tgt);
+ const list=(L,path)=>`<div class="mz-l${JSON.stringify(path)===tk?' tgt':''}" data-p='${JSON.stringify(path)}'>${L.map((b,i)=>blk(b,[...path,[i,'a']].slice(0,-1).concat([[i,'a']]),path,i)).join('')}${L.length?'':'<span class="rb-hint">hier einfügen</span>'}</div>`;
+ const blk=(b,_,path,i)=>{const me=[...path,[i,'x']],del=`<button class="mz-del" data-p='${JSON.stringify(me)}' aria-label="Löschen">✕</button>`;
+  if(b.t==='loop')return `<div class="mz-b mz-loop" data-i="${i}"><span>🔁 bis zum 🏁</span>${del}${list(b.a,[...path,[i,'a']])}</div>`;
+  if(b.t==='if')return `<div class="mz-b mz-if"><span>❓ wenn <b>${MC[b.c]}</b></span>${del}${list(b.a,[...path,[i,'a']])}<span>sonst</span>${list(b.b,[...path,[i,'b']])}</div>`;
+  return `<div class="mz-b mz-a"><span>${MB[b.t][0]}</span>${del}</div>`};
+ $('mzP').innerHTML=`<div class="mz-head">Programm <small>(${mzCount(M.prog)}/30 · tipp auf ein Feld, um dort einzufügen)</small></div>`+list(M.prog,[])}
+function mzDraw(){const M=MZS,b=$('mzB'),wr=$('vGame').querySelector('.rb-wrap'),cs=Math.max(18,Math.floor(Math.min(wr.clientWidth*.5/M.W,(innerHeight-b.getBoundingClientRect().top-14)/M.H)));
+ b.style.width=cs*M.W+'px';b.style.height=cs*M.H+'px';b.style.gridTemplateColumns=`repeat(${M.W},1fr)`;
+ b.innerHTML=M.g.map((r,y)=>r.map((v,x)=>`<div class="${v?'mz-w':'mz-f'}">${x===M.goal[0]&&y===M.goal[1]?'🏁':''}</div>`).join('')).join('')+`<div class="mz-me" id="mzMe" style="width:${cs}px;height:${cs}px;font-size:${Math.round(cs*.8)}px">🤖</div>`;M.cs=cs;M.pos=[...M.s];M.dir=0;mzPlace(false)}
+function mzPlace(an=true){const M=MZS,me=$('mzMe');if(!me)return;me.style.transition=an?'left .14s,top .14s,transform .14s':'none';me.style.left=M.pos[0]*M.cs+'px';me.style.top=M.pos[1]*M.cs+'px';me.style.transform=`rotate(${M.dir*90}deg)`}
+function* mzExec(L,M,st){for(const b of L){if(st.n>700||st.goal)return;
+  if(b.t==='fwd'||b.t==='left'||b.t==='right'){st.n++;yield b.t;if(rkey(M.pos)===rkey(M.goal)){st.goal=true;return}}
+  else if(b.t==='loop'){let guard=0;while(!st.goal&&st.n<=700&&guard++<700){const n0=st.n;yield* mzExec(b.a,M,st);if(st.n===n0&&!st.goal){st.stuck=true;return}}}
+  else if(b.t==='if')yield* mzExec(mzFree(M,b.c)?b.a:b.b,M,st)}}
+function mzFree(M,c){const d=(M.dir+(c==='left'?3:c==='right'?1:0))%4,x=M.pos[0]+MDIR[d][0],y=M.pos[1]+MDIR[d][1];return M.g[y]&&M.g[y][x]===0}
+async function mzRun(){const M=MZS;if(M.run)return;if(!M.prog.length){speak('Bau erst ein Programm.','de',true);return}M.run=true;M.pos=[...M.s];M.dir=0;mzPlace(false);
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),st={n:0,goal:false};await wait(200);
+ for(const a of mzExec(M.prog,M,st)){if(MZS!==M||game!=='robo')return;
+  if(a==='left')M.dir=(M.dir+3)%4;else if(a==='right')M.dir=(M.dir+1)%4;
+  else{const x=M.pos[0]+MDIR[M.dir][0],y=M.pos[1]+MDIR[M.dir][1];if(M.g[y][x]===1){$('mzMe').classList.add('bump');tone(120,.2,'square');await wait(400);$('mzMe').classList.remove('bump');miss('robo');speak('Bumm, eine Wand! Prüf deine Wenn-Blöcke.','de',true);M.run=false;return}M.pos=[x,y]}
+  mzPlace();tone(a==='fwd'?440:660,.04,'triangle');await wait(a==='fwd'?110:80)}
+ M.run=false;
+ if(st.goal){M.round++;fanfare();const F=fun('robo');if(M.round<3){speak(`Geschafft! Jetzt ein neues ${M.l===6?'Weg':'Labyrinth'} – klappt dein Programm hier auch?`,'de',true);setTimeout(()=>{if(MZS!==M)return;Object.assign(M,mazeMake(M.l===6));mzDraw();setTimeout(mzRun,900)},1800)}
+  else{F.solved=(F.solved||0)+1;save();const up=gain('robo',2);speak('Wahnsinn! Dein Programm löst jedes Labyrinth. Du bist ein echter Programmierer!','de',true);if(up)return levelUp('robo',robo);setTimeout(()=>{if(MZS===M)robo()},2500)}}
+ else{miss('robo');speak(st.stuck?'Dein Roboter dreht sich im Kreis, ohne weiterzukommen. Fehlt ein Vorwärts?':st.n>700?'Das dauert zu lange – der Roboter läuft im Kreis. Probier die Wand-Regel!':'Das Programm ist zu Ende, aber das Ziel ist noch nicht erreicht. Nimm Wiederhole bis zum Ziel!','de',true)}}
+
+/* ---------- Aufgabe für Papa: das Kind baut ein Roboter-Level ---------- */
+const RTOOLS=[['s','🤖','Start'],['g','🏁','Ziel'],['w','🌳','Baum'],['i','💎','Diamant'],['x','🧽','Weg frei']];
+function roboBuild(){const B={W:6,H:5,s:[0,4],g:[5,0],walls:new Set(),items:[],tool:'w'};
+ $('vGame').innerHTML=head('Aufgabe für Papa')+`<p class="prompt"><span class="pt">Bau ein Level! Dann muss Papa es lösen.</span></p><div class="rb-wrap"><div class="rb-board" id="bdB" style="grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(5,1fr)"></div>
+ <div class="rb-side"><div class="rb-keys">${RTOOLS.map(t=>`<button class="rb-k${t[0]==='w'?' on':''}" data-t="${t[0]}" aria-label="${t[2]}">${t[1]}</button>`).join('')}</div>
+ <div class="rb-run"><button class="rb-go" id="bdOk" aria-label="Fertig">✅ Fertig</button></div><div id="bdList"></div></div></div>`;
+ const brd=$('bdB'),bt=brd.getBoundingClientRect().top,cs=Math.max(40,Math.floor(Math.min($('vGame').querySelector('.rb-wrap').clientWidth*.5/6,(innerHeight-bt-14)/5,100)));brd.style.width=cs*6+'px';brd.style.height=cs*5+'px';brd.style.fontSize=Math.round(cs*.55)+'px';
+ const draw=()=>{brd.innerHTML='';for(let y=0;y<5;y++)for(let x=0;x<6;x++){const k=x+','+y,c=document.createElement('div');c.className='rb-c';c.dataset.k=k;c.textContent=rkey(B.s)===k?'🤖':rkey(B.g)===k?'🏁':B.walls.has(k)?'🌳':B.items.some(i=>rkey(i)===k)?'💎':'';brd.append(c)}};draw();bdList();
+ $('vGame').onclick=e=>{const t=e.target.closest('[data-t]'),c=e.target.closest('.rb-c[data-k]');
+  if(t){B.tool=t.dataset.t;document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b===t));return}
+  if(c){const k=c.dataset.k,p=k.split(',').map(Number);B.walls.delete(k);B.items=B.items.filter(i=>rkey(i)!==k);
+   if(B.tool==='s'&&k!==rkey(B.g))B.s=p;else if(B.tool==='g'&&k!==rkey(B.s))B.g=p;else if(B.tool==='w'&&k!==rkey(B.s)&&k!==rkey(B.g))B.walls.add(k);else if(B.tool==='i'&&k!==rkey(B.s)&&k!==rkey(B.g)&&B.items.length<3)B.items.push(p);tone(600,.04,'triangle');draw()}};
+ $('bdOk').onclick=e=>{e.stopPropagation();const pts=[B.s,...B.items,B.g];for(let i=0;i<pts.length-1;i++)if(roboSteps(B.W,B.H,B.walls,pts[i],pts[i+1])<1){speak('Oh, das geht nicht! Der Roboter kommt nicht überall hin. Nimm einen Baum weg.','de',true);return}
+  S.roboOwn=[{W:6,H:5,s:B.s,g:B.g,walls:[...B.walls],items:B.items,at:Date.now()},...(S.roboOwn||[])].slice(0,8);save();addStar();speak('Super Level! Jetzt ist Papa dran.','de',true);bdList()}}
+function bdList(){const L=S.roboOwn||[],box=$('bdList');if(!box)return;const phones=Object.keys(duo.players).length;
+ box.innerHTML=L.length?`<p class="note" style="margin:10px 0 4px">Deine Level:</p>`+L.map((v,i)=>`<div class="ctl" style="justify-content:flex-start;gap:6px;margin:4px 0"><span>🗺️ ${i+1}</span><button class="pill" data-pl="${i}" aria-label="Papa löst Level ${i+1} hier">👨 hier lösen</button><button class="pill" data-ph="${i}" aria-label="Level ${i+1} aufs Handy schicken" ${phones?'':'disabled title="Erst ein Handy über Zusammen spielen verbinden"'}>📱 aufs Handy</button></div>`).join('')+(phones?'':'<p class="note">📱 geht, wenn ein Handy über „Zusammen spielen“ verbunden ist.</p>'):'';
+ box.onclick=e=>{const a=e.target.closest('[data-pl]'),h=e.target.closest('[data-ph]');if(a)roboOwnPlay(+a.dataset.pl);if(h&&!h.disabled){const v=L[+h.dataset.ph];duo.roboId=Date.now()+'';duoSend({act:'robo',id:duo.roboId,lvl:v});speak('Ich hab Papa dein Level aufs Handy geschickt!','de',true)}}}
+function roboOwnPlay(i){const v=(S.roboOwn||[])[i];if(!v)return;RB=null;const save_=S.gp.robo?{...S.gp.robo}:null;
+ // nutzt das normale Roboter-Spiel mit dem selbstgebauten Level; zählt nicht für die Stufen des Kindes
+ robo({W:v.W,H:v.H,walls:new Set(v.walls),s:v.s,g:v.g,items:v.items||[],steps:0,maxB:0,goal:'🏁',wall:'🌳',own:true,save_})}
 
 /* ---------- Technik: Trickfilm-Bühne (freies Programmieren wie ScratchJr) ---------- */
 const TKB=[['r','➡️','nach rechts'],['l','⬅️','nach links'],['u','⬆️','hoch'],['d','⬇️','runter'],['j','🦘','hüpfen'],['t','🔄','drehen'],['g','➕','größer'],['s','➖','kleiner'],['h','🙈','verstecken'],['z','🔊','Geräusch'],['w','💬','Hallo sagen'],['p','⏸️','warten'],['o','🔁','nochmal von vorn']];
@@ -1547,7 +1662,8 @@ function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt
   if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');speak(o.yes||fresh('lob',PRAISE),lang,!!o.yes);cnt[id]++;const bs=id.split('-')[0],up=gain(bs);
    $('vGame').querySelectorAll('.op').forEach(x=>x.disabled=true);
    G.to(()=>{if(up)levelUp(bs,next);else if(cnt[id]%8===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()},o.yes?2400:1000)}
-  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss(id.split('-')[0]);if(o.w)speak(o.w,lang,true)}}}
+  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss(id.split('-')[0]);if(o.w){whyShow(o.w);speak(o.w,lang,true)}}}}
+function whyShow(t){let w=$('vGame').querySelector('.why');if(!w){w=document.createElement('div');w.className='why';const pr=$('vGame').querySelector('.prompt');(pr||$('vGame')).after(w)}w.textContent='💡 '+t;w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop')}
 
 /* Memory */
 S.lv=Object.assign({memory:0,puzzle:0},S.lv||{});
@@ -1613,7 +1729,8 @@ let uhrHalf=false;
 function uhr(){const l=lvl('uhr'),MS=[[0],[0,30],[15,45,30],[0,15,30,45]][l],mk=()=>({h:1+(Math.random()*12|0),m:pick(MS)});const goal=mk();let os=[goal];
  while(os.length<3){const o=mk();if(!os.some(x=>x.h===o.h&&x.m===o.m))os.push(o)}
  const nx=WORD[goal.h%12+1],said=goal.m===30?`halb ${nx}`:goal.m===15?`viertel nach ${WORD[goal.h]==='eins'?'eins':WORD[goal.h]}`:goal.m===45?`viertel vor ${nx}`:(goal.h===1?'ein Uhr':`${WORD[goal.h]} Uhr`);
- round('uhr','Uhr lesen',`Wo ist es ${said}?`,`Wo ist es ${said}?`,shuffle(os).map(o=>({h:clockSvg(o.h,o.m),ok:o===goal})),uhr)}
+ const tw=o=>{const n=WORD[o.h%12+1];return o.m===30?`halb ${n}`:o.m===15?`viertel nach ${WORD[o.h]}`:o.m===45?`viertel vor ${n}`:(o.h===1?'ein Uhr':`${WORD[o.h]} Uhr`)};
+ round('uhr','Uhr lesen',`Wo ist es ${said}?`,`Wo ist es ${said}?`,shuffle(os).map(o=>({h:clockSvg(o.h,o.m),ok:o===goal,w:`Diese Uhr zeigt ${tw(o)}. Der kurze Zeiger zeigt die Stunde, der lange Zeiger die Minuten.`})),uhr)}
 
 /* Anfangsbuchstaben */
 const WORDS=[['Maus','🐭'],['Ball','⚽'],['Hund','🐶'],['Apfel','🍎'],['Sonne','☀️'],['Banane','🍌'],['Fisch','🐟'],['Auto','🚗'],['Igel','🦔'],['Lampe','💡'],['Tomate','🍅'],['Rakete','🚀'],
@@ -1831,7 +1948,7 @@ function starFly(x=tapX,y=tapY){const t=$('stars');if(!t)return;const r=t.getBou
  requestAnimationFrame(()=>{d.style.transform=`translate(${r.left+r.width/2-x}px,${r.top+r.height/2-y}px) scale(.6)`;d.style.opacity='.3'});setTimeout(()=>d.remove(),850)}
 /* ---------- Stufen: jedes Spiel wird mit der Zeit schwerer ---------- */
 const LVDEF={
- robo:['Kurze Wege','Um Hindernisse','Diamanten sammeln','Mit Wiederholen','Profi'],
+ robo:['Kurze Wege','Um Hindernisse','Diamanten sammeln','Mit Wiederholen','Profi','Zauberblock','Kurven-Labyrinth (ab 8)','Echtes Labyrinth (ab 8)'],
  reime:['3 Bilder','4 Bilder','Reimt sich das?','Alles gemischt'],
  passtnicht:['Leicht','4 Sachen','Knifflig','Profi'],
  muster:['Kurze Muster','Lange Muster','Zahlen-Reihen','Zweier-Schritte','Große Sprünge'],
@@ -2529,7 +2646,8 @@ function duoMsg(m){if(m.act==='hello'&&m.name){duo.players[String(m.name).slice(
  else if(m.act==='jam'&&duo.mode==='jam'){if(m.inst==='drum')[kick,snare,hat,tom][m.k|0]?.();else{tone(XF[m.k|0]||440,.6,'triangle');const b=$('jamXy')&&$('jamXy').children[m.k|0];if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
   if($('jamWho'))$('jamWho').textContent='📱 '+String(m.name||'').slice(0,20)+' spielt mit'}
  else if(m.act==='ans'&&duo.mode==='quiz'&&duo.q&&m.id===duo.q.id)duoAnswer(String(m.name||'Papa').slice(0,20),m.i|0,null);
- else if(m.act==='tap'&&duo.mode==='react')duoTap(String(m.name||'Papa').slice(0,20),m.id)}
+ else if(m.act==='tap'&&duo.mode==='react')duoTap(String(m.name||'Papa').slice(0,20),m.id);
+ else if(m.act==='robodone'&&m.id===duo.roboId){const who=String(m.name||'Papa').slice(0,20);duo.roboId=null;fanfare();burst(innerWidth/2,innerHeight/2,24);alertShow('🏆',`${esc(who)} hat dein Level gelöst!`,`Mit ${m.blocks|0} Befehlen.`);speak(`${who} hat dein Level gelöst, mit ${m.blocks|0} Befehlen!`,'de',true)}}
 
 /* ---------- Takt ---------- */
 let lastPart='';

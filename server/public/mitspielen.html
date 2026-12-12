@@ -39,7 +39,7 @@ function connect(){ws=new WebSocket((location.protocol==='https:'?'wss://':'ws:/
  ws.onopen=()=>{$('st').textContent='verbunden';$('st').classList.add('on');send({act:'hello',name:me})};
  ws.onclose=()=>{$('st').textContent='getrennt';$('st').classList.remove('on');setTimeout(connect,2000)};
  ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(m.type!=='duo')return;
-  if(m.act==='mode'){mode=m.mode;render()}else if(m.act==='q')showQ(m);else if(m.act==='react')showReact(m);else if(m.act==='result')showRes(m);else if(m.act==='end')showEnd(m);else if(m.act==='who')send({act:'hello',name:me})}}
+  if(m.act==='mode'){mode=m.mode;render()}else if(m.act==='q')showQ(m);else if(m.act==='react')showReact(m);else if(m.act==='robo')showRobo(m);else if(m.act==='result')showRes(m);else if(m.act==='end')showEnd(m);else if(m.act==='who')send({act:'hello',name:me})}}
 function render(){const v=$('view');
  if(mode==='jam'){v.innerHTML=`<p class="msg" style="padding:6px">🎵 Musik-Jam – du trommelst!</p><div class="pads">${[['🥁','#ff5a4e'],['🪘','#4cb6ff'],['✨','#ffc93c'],['🎯','#3ddc97']].map((p,i)=>`<button class="pad" data-d="${i}" style="background:${p[1]}">${p[0]}</button>`).join('')}</div><div class="xy">${XC.map((c,i)=>`<button data-x="${i}" style="background:${c};height:${100-i*7}%">${XN[i]}</button>`).join('')}</div>`;
   v.onpointerdown=e=>{const d=e.target.closest('[data-d]'),x=e.target.closest('[data-x]');if(d)send({act:'jam',inst:'drum',k:+d.dataset.d,name:me});if(x)send({act:'jam',inst:'xylo',k:+x.dataset.x,name:me});if(navigator.vibrate)navigator.vibrate(15)}}
@@ -47,6 +47,20 @@ function render(){const v=$('view');
  else if(mode==='react')v.innerHTML='<p class="msg">⚡ Wer ist schneller? Tipp, sobald es grün wird – nicht vorher!</p>';
  else v.innerHTML='<p class="msg">Auf der Box „Entdecken → Zusammen spielen“ öffnen und ein Spiel wählen.</p>'}
 let curQ=null;
+// Roboter-Level vom Kind lösen
+function showRobo(m){const L=m.lvl,v=$('view'),D={u:[0,-1,'⬆️'],r:[1,0,'➡️'],d:[0,1,'⬇️'],l:[-1,0,'⬅️']},K=p=>p[0]+','+p[1],walls=new Set(L.walls);let prog=[],busy=false;v.onpointerdown=null;
+ v.innerHTML=`<p class="msg">🤖 Dein Kind hat ein Level gebaut! Programmiere den Roboter ins Ziel 🏁${L.items&&L.items.length?' und sammle alle 💎':''}.</p>
+ <div id="rg" style="display:grid;grid-template-columns:repeat(${L.W},1fr);gap:2px;max-width:420px;margin:0 auto;position:relative"></div>
+ <div id="rp" style="min-height:44px;margin:10px 0;padding:6px;background:#0002;border-radius:10px;font-size:26px;word-wrap:break-word"></div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${Object.entries(D).map(([k,d])=>`<button data-k="${k}" style="font-size:30px;width:60px;height:60px;border-radius:14px;border:0">${d[2]}</button>`).join('')}
+ <button id="rx" style="font-size:20px;height:60px;border-radius:14px;border:0;padding:0 12px">⌫</button><button id="rgo" style="font-size:26px;height:60px;border-radius:14px;border:0;padding:0 18px;background:#3ddc97">▶</button></div>`;
+ const grid=$('rg'),draw=pos=>{grid.innerHTML='';for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const k=x+','+y,c=document.createElement('div');c.style.cssText='aspect-ratio:1;background:#fff3;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px';c.textContent=K(pos)===k?'🤖':K(L.g)===k?'🏁':walls.has(k)?'🌳':(L.items||[]).some(i=>K(i)===k)&&!got.has(k)?'💎':'';grid.append(c)}};
+ let got=new Set();draw(L.s);const showP=()=>{$('rp').textContent=prog.map(k=>D[k][2]).join(' ')||'👆 Pfeile antippen'};showP();
+ v.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(busy||prog.length>=40)return;prog.push(b.dataset.k);showP()});$('rx').onclick=()=>{if(!busy){prog.pop();showP()}};
+ $('rgo').onclick=async()=>{if(busy||!prog.length)return;busy=true;let pos=[...L.s];got=new Set();draw(pos);
+  for(const k of prog){await new Promise(r=>setTimeout(r,280));const n=[pos[0]+D[k][0],pos[1]+D[k][1]];if(n[0]<0||n[1]<0||n[0]>=L.W||n[1]>=L.H||walls.has(K(n))){$('rp').textContent='💥 Bumm! Nochmal versuchen.';if(navigator.vibrate)navigator.vibrate(120);busy=false;setTimeout(showP,1200);return}
+   pos=n;if((L.items||[]).some(i=>K(i)===K(pos)))got.add(K(pos));draw(pos)}
+  if(K(pos)===K(L.g)&&got.size===(L.items||[]).length){$('rp').textContent='🏆 Geschafft!';send({act:'robodone',id:m.id,name:me,blocks:prog.length})}else{$('rp').textContent='Fast! Noch nicht im Ziel.';setTimeout(showP,1200)}busy=false}}
 let rq=null;
 function showReact(m){const v=$('view');v.onpointerdown=null;rq=m;
  v.innerHTML=`<button id="rb" style="width:100%;height:60vh;border:0;border-radius:24px;font-size:40px;font-weight:800;color:#fff;background:${m.go?'#2fbf71':'#d93a3a'}">${m.go?'JETZT!':'Warte …'}</button>`;
