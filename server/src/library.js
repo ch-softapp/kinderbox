@@ -42,7 +42,7 @@ export class Library {
   }
   get items() { return this.store.data.items; }
   publicList() {
-    return this.items.map(({ id, title, kind, cover, icon, colors, chapters, source, offline }) => ({ id, t: title, src: kind === 'spotify' ? 'Spotify' : kind === 'youtube' ? 'YouTube' : 'Datei', img: cover ? `media/covers/${cover}` : '', ico: icon || '🎧', c: colors, ch: chapters?.length ? chapters : [0], source,
+    return this.items.map(({ id, title, kind, cover, icon, colors, chapters, source, offline }) => ({ id, t: title, src: kind === 'spotify' ? 'Spotify' : kind === 'youtube' ? 'YouTube' : kind === 'radio' ? 'Radio' : 'Datei', radio: kind === 'radio' || undefined, img: cover ? `media/covers/${cover}` : '', ico: icon || '🎧', c: colors, ch: chapters?.length ? chapters : [0], source,
       off: kind === 'file' ? 'ok' : kind === 'youtube' ? (this.offlineFile(this.get(id)) ? 'ok' : offline ? offline.state : '') : '', offMB: offline && offline.size ? Math.round(offline.size / 1048576) : 0, offErr: offline && offline.state === 'fehler' ? offline.err : '' }));
   }
   get(id) { return this.items.find(i => i.id === id); }
@@ -106,6 +106,7 @@ export class Library {
       const r = await this.fetch(url);
       if (!r.ok) return '';
       const type = r.headers.get('content-type') || '';
+      if (type && !type.startsWith('image/')) return '';
       const ext = type.includes('png') ? 'png' : type.includes('webp') ? 'webp' : 'jpg';
       const buf = Buffer.from(await r.arrayBuffer());
       if (buf.length > 5e6) return '';
@@ -166,6 +167,33 @@ export class Library {
       added.push(await this.pushYt({ id: e.id, title: e.title, duration: e.duration, thumb }));
     }
     return added;
+  }
+
+  // ---------- Radio (Livestreams aus der offenen Radio-Browser-Datenbank) ----------
+  async rb(pathq) {
+    let last;
+    for (const host of ['de1.api.radio-browser.info', 'de2.api.radio-browser.info', 'fi1.api.radio-browser.info']) {
+      try { const r = await this.fetch(`https://${host}${pathq}`, { headers: { 'user-agent': 'Kinderbox/1.0' } }); if (r.ok) return await r.json(); last = new Error('Radio-Datenbank: ' + r.status); } catch (e) { last = e; }
+    }
+    throw Object.assign(new Error('Radio-Datenbank nicht erreichbar (Internet?)'), { status: 502, cause: last });
+  }
+  async radioSearch(q) {
+    const j = await this.rb(`/json/stations/search?name=${encodeURIComponent(String(q).slice(0, 60))}&limit=25&hidebroken=true&order=clickcount&reverse=true`);
+    return (Array.isArray(j) ? j : []).filter(x => /^https?:\/\//.test(x.url_resolved || x.url)).map(x => ({ uuid: x.stationuuid, name: String(x.name || '').trim().slice(0, 80), logo: /^https:\/\//.test(x.favicon || '') ? x.favicon : '', country: x.countrycode || '', tags: String(x.tags || '').split(',').slice(0, 3).join(', '), codec: x.codec || '', kbps: x.bitrate || 0, url: x.url_resolved || x.url }));
+  }
+  async addRadio({ uuid, name, url, logo }) {
+    if (!/^https?:\/\//.test(String(url || ''))) throw Object.assign(new Error('Ungültige Stream-Adresse'), { status: 400 });
+    if (uuid && this.items.some(i => i.kind === 'radio' && i.rbid === uuid)) throw Object.assign(new Error('Der Sender ist schon da.'), { status: 409 });
+    const id = this.newId();
+    const item = { id, kind: 'radio', rbid: String(uuid || '').slice(0, 64), url: String(url), title: String(name || 'Radio').slice(0, 80), icon: '📻', colors: this.colors(), chapters: [0], added: Date.now() };
+    if (logo) item.cover = await this.saveCover(id, logo).catch(() => undefined);
+    this.items.push(item); this.store.save(); this.onChange?.();
+    return item;
+  }
+  /** Aktuelle Stream-Adresse holen (Sender ändern sie gelegentlich); zählt nebenbei einen Klick, wie es die Datenbank wünscht. */
+  async radioUrl(item) {
+    if (item.rbid) { try { const j = await this.rb(`/json/url/${encodeURIComponent(item.rbid)}`); if (j && /^https?:\/\//.test(j.url || '')) { if (j.url !== item.url) { item.url = j.url; this.store.save(); } } } catch {} }
+    return item.url;
   }
 
   async pushYt({ id: ytid, title, duration, thumb, chapters }) {

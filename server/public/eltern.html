@@ -68,7 +68,11 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label for="upl">Eigene MP3-Datei hochladen</label>
     <div class="row"><input id="uplT" placeholder="Titel"><input id="upl" type="file" accept="audio/*"></div>
   </div>
-  <div class="card" id="offCard"><h2>📥 Offline speichern</h2><p class="note">YouTube-Hörspiele können auf die Box geladen werden. Dann laufen sie auch ohne Internet, starten schneller und hängen nicht. Spotify-Hörspiele gehen nur mit Internet, das lässt Spotify nicht anders zu.</p>
+  <div class="card"><h2>📻 Radio</h2><p class="note">Kinder-Radiosender für die Box. Nur Sender, die du hier hinzufügst, erscheinen beim Kind unter Hören → Radio. Die Senderliste kommt aus der offenen Radio-Browser-Datenbank. Radio braucht Internet.</p>
+    <div class="row" style="flex-wrap:wrap;gap:6px"><button class="b s" data-rq="Radio TEDDY">Radio TEDDY</button><button class="b s" data-rq="TEDDY Classics">TEDDY Classics</button><button class="b s" data-rq="TEDDY Kinderhelden">TEDDY Kinderhelden</button><button class="b s" data-rq="Kinderlieder">Kinderlieder</button><button class="b s" data-rq="Hits für Kids">Hits für Kids</button><button class="b s" data-rq="Märchen">Märchen</button><button class="b s" data-rq="MDR Tweens">MDR Tweens</button><button class="b s" data-rq="Maus">Die Maus</button></div>
+    <div class="row" style="margin-top:8px"><input id="rq" placeholder="Sender suchen, z. B. Teddy"><button class="b fix" id="rqBtn">Suchen</button></div>
+    <div id="rRes"></div><p class="note">Hinzugefügte Sender stehen unten in der Bibliothek (mit „Radio“ markiert) und lassen sich dort löschen oder sortieren.</p></div>
+<h2>📥 Offline speichern</h2><p class="note">YouTube-Hörspiele können auf die Box geladen werden. Dann laufen sie auch ohne Internet, starten schneller und hängen nicht. Spotify-Hörspiele gehen nur mit Internet, das lässt Spotify nicht anders zu.</p>
    <label class="sw" style="border:0">Neue YouTube-Hörspiele automatisch offline speichern<input type="checkbox" id="offAuto"></label>
    <div class="row" style="margin-top:6px"><button class="b s" id="offAll">Alle YouTube-Hörspiele jetzt offline speichern</button></div><p class="note" id="offStat"></p></div>
   <div class="card"><h2>Bibliothek</h2><div id="lib"></div>
@@ -222,6 +226,13 @@ let offT;async function loadOff(){try{const o=await api('api/offline');clearTime
  $('offStat').textContent=`${o.count} Hörspiele offline · ${o.usedMB>1024?(o.usedMB/1024).toFixed(1)+' GB':o.usedMB+' MB'} belegt`+(o.freeMB!=null?` · ${o.freeMB>1024?(o.freeMB/1024).toFixed(1)+' GB':o.freeMB+' MB'} frei auf der SD-Karte`:'')+(o.waiting?` · ${o.waiting} in der Warteschlange`:'')}catch(e){}}
 $('offAuto').onchange=async()=>{await api('api/offline',{method:'PUT',body:JSON.stringify({auto:$('offAuto').checked})});msg($('offAuto').checked?'Neue YouTube-Hörspiele werden automatisch gespeichert':'Automatisch speichern ist aus');loadOff()};
 $('offAll').onclick=async()=>{const j=await post('api/offline/all',{});msg(j.queued?`${j.queued} Hörspiele werden heruntergeladen`:'Alles ist schon offline');loadOff()};
+async function radioSearch(q){const box=$('rRes');box.textContent='Suche …';try{const j=await api('api/radio/search?q='+encodeURIComponent(q));box.innerHTML='';if(!j.results.length){box.textContent='Nichts gefunden.';return}
+ for(const r of j.results){const img=r.logo?el('img',{src:r.logo,alt:'',loading:'lazy'}):el('div',{className:'ph',textContent:'📻'});img.onerror=()=>img.replaceWith(el('div',{className:'ph',textContent:'📻'}));
+  const add=el('button',{textContent:'＋',title:'Hinzufügen'});add.setAttribute('aria-label',r.name+' hinzufügen');
+  add.onclick=async()=>{add.disabled=true;try{await post('api/radio',{uuid:r.uuid,name:r.name,url:r.url,logo:r.logo});add.textContent='✓';msg(r.name+' ist jetzt auf der Box');loadLib()}catch(e){msg(e.message);add.disabled=false}};
+  box.append(el('div',{className:'item'},img,el('div',{className:'t'},r.name,el('small',{textContent:[r.country,r.tags,r.kbps?r.kbps+' kbit/s':''].filter(Boolean).join(' · ')})),add))}}catch(e){box.textContent=e.message}}
+$('rqBtn').onclick=()=>{const q=$('rq').value.trim();if(q)radioSearch(q)};$('rq').onkeydown=e=>{if(e.key==='Enter')$('rqBtn').click()};
+document.querySelectorAll('[data-rq]').forEach(b=>b.onclick=()=>{$('rq').value=b.dataset.rq;radioSearch(b.dataset.rq)});
 async function loadLib(){loadOff();const j=await api('api/library');LIB=j.items;const box=$('lib');box.innerHTML='';
  if(!LIB.length)box.append(el('p',{className:'note',textContent:'Noch keine Hörspiele. Füge oben einen Link ein.'}));
  LIB.forEach((it,i)=>{const img=it.img?el('img',{src:it.img,alt:''}):el('div',{className:'ph',textContent:it.ico||'🎧'});

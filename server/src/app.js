@@ -212,6 +212,8 @@ export function createApp(cfg, deps = {}) {
       const f = await photos.file((stateStore.data.frame || {}).dir || '', Number(url.searchParams.get('i')) || 0);
       return f ? sendFile(req, res, f, 'max-age=3600') : send(res, 404, { error: 'Keine Fotos' });
     }
+    if (m === 'GET' && p === '/api/radio/search') { need(req, authed(req)); return send(res, 200, { results: await library.radioSearch(url.searchParams.get('q') || '') }); }
+    if (m === 'POST' && p === '/api/radio') { need(req, authed(req)); const b = await readJson(req, 4e3); const it = await library.addRadio(b); return send(res, 200, { id: it.id }); }
     if (m === 'GET' && p === '/api/geocode') {
       need(req, authed(req));
       const q = String(url.searchParams.get('q') || '').trim().slice(0, 80); if (!q) return send(res, 400, { error: 'Ort fehlt' });
@@ -398,6 +400,7 @@ export function createApp(cfg, deps = {}) {
       if (m === 'POST') {
         const b = await readJson(req);
         if (b.cmd === 'play') await player.play(String(b.id), b.chapter, b.pos);
+        else if (b.cmd === 'sleep') player.sleep(Number(b.min) || 0);
         else if (b.cmd === 'pause') await player.pause();
         else if (b.cmd === 'resume') await player.resume();
         else if (b.cmd === 'chapter') await player.chapter(Number(b.chapter) || 0);

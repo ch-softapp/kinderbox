@@ -152,6 +152,11 @@ export class Player extends EventEmitter {
   async play(id, chapter, pos) {
     const item = this.library.get(id); if (!item) throw Object.assign(new Error('Unbekanntes Hörspiel'), { status: 404 });
     if (this.cur && this.cur.id !== id) await this.engine().stop().catch(() => {});
+    if (item.kind === 'radio') { // Livestream: keine Position, aktuelle Adresse holen
+      this.cur = item; this.playing = true;
+      if (this.library.radioUrl) await this.library.radioUrl(item);
+      await this.mpv.play(item, 0, 0); this.emitStatus({ chapter: 0, pos: 0, playing: true }); return;
+    }
     const saved = this.store.data.pos[id] || { chapter: 0, pos: 0 };
     const ch = chapter ?? saved.chapter, p = pos ?? (chapter == null ? saved.pos : 0);
     this.cur = item; this.playing = true;
@@ -161,7 +166,7 @@ export class Player extends EventEmitter {
   }
   async pause() { if (!this.cur) return; await this.engine().pause(); this.playing = false; this.remember(); this.emitStatus(); }
   async resume() { if (!this.cur) return; await this.engine().resume(); this.playing = true; this.emitStatus(); }
-  async chapter(i) { if (!this.cur) return; await this.play(this.cur.id, Math.max(0, Math.min(i, (this.cur.chapters?.length || 1) - 1)), 0); }
+  async chapter(i) { if (!this.cur || this.cur.kind === 'radio') return; await this.play(this.cur.id, Math.max(0, Math.min(i, (this.cur.chapters?.length || 1) - 1)), 0); }
   async seek(sec) {
     if (!this.cur) return; const st = this.engine().status(this.cur);
     const base = this.cur.kind === 'youtube' && this.cur.chapterStarts ? this.cur.chapterStarts[st.chapter] || 0 : 0;
@@ -169,10 +174,13 @@ export class Player extends EventEmitter {
   }
   ended() { if (!this.cur) return; this.store.data.pos[this.cur.id] = { chapter: 0, pos: 0 }; this.store.save(); this.playing = false; this.emitStatus({ playing: false, chapter: 0, pos: 0 }); }
   remember() {
-    if (!this.cur) return; const st = this.engine().status(this.cur);
+    if (!this.cur || this.cur.kind === 'radio') return; const st = this.engine().status(this.cur);
     this.store.data.pos[this.cur.id] = { chapter: st.chapter, pos: Math.floor(st.pos) }; this.store.save();
   }
+  /** Schlaf-Timer: nach min Minuten pausieren (0 = aus) */
+  sleep(min) { this.sleepAt = min > 0 ? Date.now() + Math.min(180, min) * 60e3 : 0; this.emitStatus(); }
   async tick() {
+    if (this.sleepAt && Date.now() >= this.sleepAt) { this.sleepAt = 0; await this.pause().catch(() => {}); }
     if (!this.cur) return;
     if (this.engine() === this.spotify) await this.spotify.poll().catch(() => {});
     if (this.playing) { this.n = (this.n || 0) + 1; if (this.n % 5 === 0) this.remember(); }
@@ -181,10 +189,10 @@ export class Player extends EventEmitter {
   emitStatus(over = {}) {
     if (!this.cur) return;
     const st = { ...this.engine().status(this.cur), ...over };
-    if (st.dur && this.cur.kind !== 'youtube') {
+    if (st.dur && this.cur.kind !== 'youtube' && this.cur.kind !== 'radio') {
       if (!this.cur.chapters?.length) this.cur.chapters = [];
       if (!this.cur.chapters[st.chapter]) { this.cur.chapters[st.chapter] = Math.round(st.dur); this.library.store.save(); }
     }
-    this.emit('status', { type: 'player', id: this.cur.id, playing: !!st.playing, chapter: st.chapter || 0, pos: Math.max(0, Math.floor(st.pos || 0)), chapters: this.cur.chapters?.length ? this.cur.chapters : [Math.round(st.dur || 0)] });
+    this.emit('status', { type: 'player', id: this.cur.id, playing: !!st.playing, chapter: st.chapter || 0, pos: Math.max(0, Math.floor(st.pos || 0)), chapters: this.cur.chapters?.length ? this.cur.chapters : [Math.round(st.dur || 0)], live: this.cur.kind === 'radio' || undefined, sleep: this.sleepAt ? Math.ceil((this.sleepAt - Date.now()) / 60e3) : 0 });
   }
 }

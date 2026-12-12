@@ -386,6 +386,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .petbig.tr-wiggle{animation:trWig .8s}@keyframes trWig{25%{transform:scale(1.15,.85)}50%{transform:scale(.85,1.15)}75%{transform:scale(1.1,.9)}}
 .petbig.tr-hop{animation:trHop 1s}@keyframes trHop{15%,45%,75%{transform:translateY(-30px)}30%,60%,90%{transform:translateY(0)}}
 .lvp{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}.lvk{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:150px;padding:14px 16px;border-radius:20px;background:var(--panel);font-size:20px}.lvk span{font-size:18px}.lvk small{font-size:14px;opacity:.85;max-width:170px}.lvk.cur{background:var(--sun);color:#2a1a00;order:-1;min-width:220px;font-size:26px}
+.view.live #plSeek,.view.live #plDots{visibility:hidden}
 @media (max-height:520px){.buddy{display:none}#vGame.sc{padding:6px 10px 8px}.sc-schule{border-width:5px}.anl{gap:4px}.anl button i{font-size:20px}.wrd{min-height:48px;margin:2px 0 4px}.wrd span{height:44px;font-size:28px}}
 /* Konfetti & fliegender Stern */
 .cf{position:fixed;width:10px;height:14px;border-radius:2px;pointer-events:none;z-index:90;animation:cf .9s ease-out forwards}
@@ -764,7 +765,7 @@ const fmt=s=>{s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%6
 const cover=o=>o.img?`<div class="cv"><img src="${String(o.img).replace(/"/g,'')}" alt="" style="width:100%;height:100%;object-fit:cover"></div>`:`<div class="cv" style="background:linear-gradient(160deg,${o.c[0]},${o.c[1]})"><b>${o.ico}</b></div>`;
 const pos=id=>S.pos[id]||(S.pos[id]={ci:0,t:0});
 const progress=o=>{const p=pos(o.id),tot=o.ch.reduce((a,b)=>a+b,0);return (o.ch.slice(0,p.ci).reduce((a,b)=>a+b,0)+p.t)/tot};
-const visStories=()=>STORIES.filter(s=>on('lib.yt')||s.src!=='YouTube');
+const visStories=()=>STORIES.filter(s=>!s.radio&&(on('lib.yt')||s.src!=='YouTube')),RADIOS=()=>STORIES.filter(s=>s.radio);let radioMode=false;
 
 /* ---------- Ton ---------- */
 let ac=null;
@@ -875,12 +876,18 @@ $('alThemes').onclick=e=>{const b=e.target.closest('.th');if(!b)return;const k=b
 
 /* ---------- Hörspiele ---------- */
 const RECS=[];
-function renderLib(){$('libGrid').innerHTML=libExtra()+(on('lib.rec')?`<button class="card" data-rec aria-label="Selbst aufnehmen">${cover({ico:'🎙️',c:['#ff5a4e','#8e1f3b']})}<span class="ttl">Selbst aufnehmen</span></button>`+
+function renderLib(){if(radioMode){$('libGrid').innerHTML=`<button class="card" data-radioback aria-label="Zurück zu den Hörspielen">${cover({ico:'⬅️',c:['#4a4a7a','#25254a']})}<span class="ttl">Hörspiele</span></button>`+RADIOS().map(o=>`<button class="card${cur&&cur.id===o.id&&playing?' now':''}" data-s="${o.id}" aria-label="${esc(o.t)}">${cover(o)}<span class="badge" style="background:#ff3b5c">🔴 Live</span><span class="ttl">${esc(o.t)}</span></button>`).join('');return}
+ $('libGrid').innerHTML=(RADIOS().length?`<button class="card" data-radio aria-label="Radio">${cover({ico:'📻',c:['#ff8f3c','#b8461b']})}<span class="badge">${RADIOS().length} Sender</span><span class="ttl">Radio</span></button>`:'')+libExtra()+(on('lib.rec')?`<button class="card" data-rec aria-label="Selbst aufnehmen">${cover({ico:'🎙️',c:['#ff5a4e','#8e1f3b']})}<span class="ttl">Selbst aufnehmen</span></button>`+
  RECS.map(r=>`<button class="card" data-r="${r.id}" aria-label="${r.t}">${cover(r)}<span class="badge">Meins</span><span class="ttl">${r.t}</span></button>`).join(''):'')+
  visStories().map(o=>{const p=progress(o);
  return `<button class="card${cur&&cur.id===o.id?' now':''}" data-s="${o.id}" aria-label="${o.t}">${cover(o)}<span class="badge">${o.src}</span>${p>0.005?`<svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="rgba(0,0,0,.45)" stroke="rgba(255,255,255,.25)" stroke-width="4"/><circle cx="18" cy="18" r="15" fill="none" stroke="#ffc93c" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(p*94.2).toFixed(1)} 95" transform="rotate(-90 18 18)"/></svg>`:''}<span class="ttl">${o.t}</span></button>`}).join('')}
 function open(id){const o=STORIES.find(s=>s.id===id);if(!o)return;if(!cur||cur.id!==id||!playing){cur=o;playing=true;player.pause();if(BOX)boxCmd('play',{id})}renderPlayer();show('vPlayer');renderLib()}
-function renderPlayer(){if(!cur)return;const p=pos(cur.id),d=cur.ch[p.ci];
+function renderPlayer(){if(!cur)return;$('vPlayer').classList.toggle('live',!!cur.radio);
+ if(cur.radio){$('plCover').innerHTML=cover(cur);$('plTitle').textContent=cur.t;$('plChap').textContent='🔴 Live-Radio';$('plDots').innerHTML='';$('plCur').textContent='';$('plDur').textContent='';
+  $('plPlay').innerHTML=playing?ICON.pause:ICON.play;$('plPlay').setAttribute('aria-label',playing?'Pause':'Abspielen');$('plPrev').setAttribute('aria-label','Sender zurück');$('plNext').setAttribute('aria-label','Nächster Sender');
+  $('plSleep').textContent=sleepLeft>0?`🌙 Schläft ein in ${fmt(sleepLeft)}`:'';renderMini();return}
+ $('plPrev').setAttribute('aria-label','Kapitel zurück');$('plNext').setAttribute('aria-label','Kapitel vor');
+ const p=pos(cur.id),d=cur.ch[p.ci];
  $('plCover').innerHTML=cover(cur);$('plTitle').textContent=cur.t;$('plChap').textContent=`Kapitel ${p.ci+1} von ${cur.ch.length}`;
  $('plDots').innerHTML=cur.ch.map((_,i)=>`<button class="dot ${i===p.ci?'on':i<p.ci?'done':''}" data-c="${i}">${i+1}</button>`).join('');
  $('plSeek').max=d;$('plSeek').value=p.t;$('plCur').textContent=fmt(p.t);$('plDur').textContent=fmt(d);
@@ -888,15 +895,17 @@ function renderPlayer(){if(!cur)return;const p=pos(cur.id),d=cur.ch[p.ci];
  $('plSleep').textContent=sleepLeft>0?`🌙 Schläft ein in ${fmt(sleepLeft)}`:'';renderMini()}
 function renderMini(){const show_=cur&&!['vPlayer','vGame','vRec'].includes(view)&&on('tab.lib');$('mini').classList.toggle('on',!!show_);if(!show_)return;
  const p=pos(cur.id);$('miniCv').innerHTML=cover(cur);$('miniTxt').textContent=cur.t;
- const sm=document.createElement('small');sm.textContent=`Kapitel ${p.ci+1} · ${fmt(p.t)}`;$('miniTxt').append(sm);$('miniPlay').innerHTML=playing?ICON.pause:ICON.play}
+ const sm=document.createElement('small');sm.textContent=cur.radio?'🔴 Live-Radio':`Kapitel ${p.ci+1} · ${fmt(p.t)}`;$('miniTxt').append(sm);$('miniPlay').innerHTML=playing?ICON.pause:ICON.play}
 function chap(i){const p=pos(cur.id);p.ci=Math.max(0,Math.min(cur.ch.length-1,i));p.t=0;if(BOX){boxCmd('chapter',{chapter:p.ci});playing=true}save();renderPlayer();renderLib()}
 function toggle(){playing=!playing;if(playing){player.pause();if(S.sleep&&!sleepLeft)sleepLeft=S.sleep*60}if(BOX)boxCmd(playing?'resume':'pause');renderPlayer()}
-$('libGrid').onclick=e=>{const b=e.target.closest('[data-s],[data-r],[data-rec],[data-fam],[data-ai],[data-ep]');if(!b||!armed(b,false))return;
+$('libGrid').onclick=e=>{const b=e.target.closest('[data-s],[data-r],[data-rec],[data-fam],[data-ai],[data-ep],[data-radio],[data-radioback]');if(!b||!armed(b,false))return;
+ if(b.dataset.radio!==undefined){radioMode=true;renderLib();return}if(b.dataset.radioback!==undefined){radioMode=false;renderLib();return}
  if(b.dataset.ep!==undefined){openEpisode(+b.dataset.ep);return}
  if(b.dataset.fam!==undefined){famPlay(b.dataset.fam);return}if(b.dataset.ai!==undefined){storyReader(+b.dataset.ai);return}
  if(b.dataset.s)open(b.dataset.s);else if(b.dataset.r){const r=RECS.find(x=>x.id===b.dataset.r);stopMain();renderMini();playUrl(r.url,r.fx)}else openRec()};
 $('plPlay').onclick=toggle;$('miniPlay').onclick=toggle;$('miniCv').onclick=()=>open(cur.id);
-$('plPrev').onclick=()=>{const p=pos(cur.id);p.t>5?chap(p.ci):chap(p.ci-1)};$('plNext').onclick=()=>chap(pos(cur.id).ci+1);
+const radioStep=d=>{const R=RADIOS(),i=R.findIndex(x=>x.id===cur.id);const n=R[(i+d+R.length)%R.length];if(n&&n.id!==cur.id){sayMenu(n.t);cur=null;open(n.id)}};
+$('plPrev').onclick=()=>{if(cur&&cur.radio)return radioStep(-1);const p=pos(cur.id);p.t>5?chap(p.ci):chap(p.ci-1)};$('plNext').onclick=()=>{if(cur&&cur.radio)return radioStep(1);chap(pos(cur.id).ci+1)};
 $('plDots').onclick=e=>{const b=e.target.closest('[data-c]');if(b)chap(+b.dataset.c)};
 $('plSeek').oninput=e=>{pos(cur.id).t=+e.target.value;if(!BOX){save();renderPlayer()}};$('plSeek').onchange=e=>{if(BOX)boxCmd('seek',{pos:+e.target.value})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){renderLib();show(b.dataset.go)}});
@@ -2260,7 +2269,7 @@ function boxSave(){clearTimeout(boxSaveT);boxSaveT=setTimeout(()=>{const st={...
  fetch('api/state',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({state:st,from:'kind'})}).catch(()=>{})},1500)}
 async function boxCmd(cmd,extra={}){try{const r=await fetch('api/player',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({cmd,...extra})});if(!r.ok){const j=await r.json().catch(()=>({}));alertShow('😕','Das klappt gerade nicht',j.error||'Die Box konnte das Hörspiel nicht starten.')}}catch(e){}}
 async function boxLibrary(){try{const j=await (await fetch('api/library')).json();STORIES.length=0;
- for(const it of j.items)STORIES.push({id:it.id,t:it.t,src:it.src,img:it.img,ico:it.ico||'🎧',c:it.c||['#ff5a4e','#8e1f3b'],ch:it.ch&&it.ch.length?it.ch:[0]});
+ for(const it of j.items)STORIES.push({id:it.id,t:it.t,src:it.src,radio:!!it.radio,img:it.img,ico:it.ico||'🎧',c:it.c||['#ff5a4e','#8e1f3b'],ch:it.ch&&it.ch.length?it.ch:[0]});
  for(const [id,p] of Object.entries(j.pos||{}))S.pos[id]={ci:p.chapter||0,t:p.pos||0};
  if(cur)cur=STORIES.find(s=>s.id===cur.id)||null;renderLib();renderMini()}catch(e){}}
 async function boxRecs(){try{const a=await (await fetch('api/rec')).json(),b=await (await fetch('api/family')).json();

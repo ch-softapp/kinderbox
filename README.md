@@ -188,3 +188,8 @@ Unter **Eltern-Seite → System → WLAN** trägst du beliebig viele WLANs ein, 
 Findet die Box 2 Minuten lang kein bekanntes WLAN, öffnet sie ein eigenes WLAN **„Kinderbox-Setup“** (das Passwort steht auf der Eltern-Seite und auf dem Display). Oben links erscheint dann „📶 Kein WLAN“. Antippen zeigt zwei QR-Codes: Der erste verbindet das Handy mit der Box, der zweite öffnet die Seite zum Eintragen des WLANs – ohne PIN. Danach verbindet sich die Box selbst. Alle 5 Minuten schaut die Box kurz, ob ein bekanntes WLAN wieder da ist.
 
 Offline gespeicherte Hörspiele, Spiele und die eingebauten Geschichten laufen auch ganz ohne WLAN.
+
+
+## Radio
+
+Unter **Hören → 📻 Radio** laufen Kinder-Radiosender als Livestream (braucht Internet). Sender fügst du auf der Eltern-Seite unter **Hörspiele → 📻 Radio** hinzu: Vorschläge antippen oder nach Namen suchen. Die Senderliste kommt aus der offenen Radio-Browser-Datenbank; die Box holt vor jedem Abspielen die aktuelle Stream-Adresse. Nur freigegebene Sender erscheinen beim Kind. Mit ⏮/⏭ wechselt das Kind den Sender, der Schlaf-Timer gilt auch fürs Radio.
