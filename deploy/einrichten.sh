@@ -25,7 +25,11 @@ if grep -q kbhdmi /etc/asound.conf 2>/dev/null; then
 fi
 systemctl daemon-reload 2>/dev/null || true
 systemctl enable kinderbox-hdmiton.service 2>/dev/null || true
-# 3) Mauszeiger ausblenden
+# 3) Ein-/Aus-Taster an GPIO3 (Pin 5) und GND (Pin 6): kurz drücken = sauber herunterfahren,
+#    im ausgeschalteten Zustand drücken = Box startet (das kann der Pi von Haus aus)
+BOOTCFG=/boot/firmware/config.txt; [ -f "$BOOTCFG" ] || BOOTCFG=/boot/config.txt
+if [ -f "$BOOTCFG" ] && ! grep -q '^dtoverlay=gpio-shutdown' "$BOOTCFG"; then printf '\n# Kinderbox: Ein/Aus-Taster an Pin 5 (GPIO3) + Pin 6 (GND)\ndtoverlay=gpio-shutdown\n' >> "$BOOTCFG"; echo "Ein/Aus-Taster aktiviert (wirkt nach dem nächsten Neustart)"; fi
+# 4) Mauszeiger ausblenden
 sh "$DIR/hide-cursor.sh" --no-restart
 [ "${1:-}" = "--no-restart" ] || systemctl restart kinderbox-hdmiton kinderbox kinderbox-kiosk 2>/dev/null || true
 echo "Fertig eingerichtet."
