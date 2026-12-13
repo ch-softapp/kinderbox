@@ -17,6 +17,11 @@ jobs:
           node-version: 22
       - name: TurboWarp holen
         run: git clone --depth 1 https://github.com/TurboWarp/scratch-gui tw && git -C tw log -1 --format='%H %cs' > tw-version.txt && cat tw-version.txt
+      - name: In der Kinderbox einbettbar machen
+        # TurboWarp verweigert sonst den Start im iframe der Kinder-Oberfläche („Invalid Embed“).
+        run: |
+          grep -q "const isInvalidEmbed = window.parent !== window;" tw/src/playground/render-interface.jsx
+          sed -i 's/const isInvalidEmbed = window.parent !== window;/const isInvalidEmbed = false;/' tw/src/playground/render-interface.jsx
       - name: Abhängigkeiten
         working-directory: tw
         run: npm ci --no-audit --no-fund
