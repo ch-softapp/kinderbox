@@ -1,0 +1,43 @@
+name: Scratch bauen
+# Baut TurboWarp (freie Scratch-3-Version, GPLv3, https://github.com/TurboWarp/scratch-gui) als statische Webseite
+# und legt sie als scratch.tar.gz in das Release „scratch“. Die Box lädt das Paket auf Wunsch (Eltern-Seite → System).
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/scratch.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: TurboWarp holen
+        run: git clone --depth 1 https://github.com/TurboWarp/scratch-gui tw && git -C tw log -1 --format='%H %cs' > tw-version.txt && cat tw-version.txt
+      - name: Abhängigkeiten
+        working-directory: tw
+        run: npm ci --no-audit --no-fund
+      - name: Bauen (Produktion, unter /scratch/)
+        working-directory: tw
+        env:
+          NODE_ENV: production
+          ROOT: /scratch/
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: npm run build
+      - name: Packen
+        run: |
+          ls tw/build | head -50
+          cp tw-version.txt tw/build/TURBOWARP-VERSION.txt
+          printf 'TurboWarp (GPLv3). Quelltext: https://github.com/TurboWarp/scratch-gui – Version siehe TURBOWARP-VERSION.txt\n' > tw/build/LIZENZ.txt
+          cp tw/LICENSE tw/build/LICENSE.txt 2>/dev/null || true
+          tar -czf scratch.tar.gz -C tw/build .
+          ls -la scratch.tar.gz
+      - name: Release „scratch“ aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view scratch -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create scratch -R "$GITHUB_REPOSITORY" --title "Scratch-Werkstatt (TurboWarp)" --notes "Automatisch gebaut aus TurboWarp/scratch-gui." --prerelease
+          gh release upload scratch scratch.tar.gz -R "$GITHUB_REPOSITORY" --clobber

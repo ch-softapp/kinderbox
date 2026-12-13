@@ -7,7 +7,7 @@ import { run } from './util.js';
 // Sicherung zum Herunterladen und Wiederherstellen (z. B. beim Umzug auf eine neue Box).
 // Offline gespeicherte Hörspiele sind nicht dabei (zu groß) – die lädt die neue Box selbst neu.
 const DATA = ['state.json', 'library.json', 'recordings.json', 'update.json', 'audio.json', 'profiles.json'];
-const DIRS = ['media', 'covers'];
+const DIRS = ['media', 'covers', 'scratch-projekte'];
 const SECRET = ['keys.json', 'go-librespot'];
 
 export async function makeBackup({ dataDir, withKeys = true, wifi = null, version = '' }) {

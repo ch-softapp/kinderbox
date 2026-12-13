@@ -11,6 +11,7 @@ import { AI, TTS, STT, HomeAssistant, Hardware, AZURE_VOICES, AZURE_DEFAULT } fr
 import { readBody, readJson, run } from './util.js';
 import { Audio } from './audio.js';
 import { Bluetooth } from './bt.js';
+import { Scratch } from './scratch.js';
 import { makeBackup, openBackup, restoreFiles } from './backup.js';
 import { Updater } from './updater.js';
 import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
@@ -18,7 +19,7 @@ import QRCode from 'qrcode';
 import { Photos } from './photos.js';
 import { Wifi } from './wifi.js';
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.opus': 'audio/ogg', '.webm': 'audio/webm', '.svg': 'image/svg+xml', '.gif': 'image/gif', '.wasm': 'application/wasm', '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.ico': 'image/x-icon', '.sb3': 'application/x.scratch.sb3', '.map': 'application/json', '.txt': 'text/plain; charset=utf-8' };
 const AUDIO_EXT = { 'audio/mpeg': '.mp3', 'audio/mp3': '.mp3', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/ogg': '.ogg', 'audio/webm': '.webm', 'audio/wav': '.wav', 'audio/x-wav': '.wav', 'audio/wave': '.wav', 'video/webm': '.webm' };
 const IMG_EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
 const SPELLS = ['kreis', 'hoch', 'runter', 'schuetteln', 'stoss'];
@@ -98,6 +99,7 @@ export function createApp(cfg, deps = {}) {
   if (updater.cfg && updater.cfg !== cfg.update) for (const k of ['token', 'auto']) Object.defineProperty(updater.cfg, k, { get: () => cfg.update[k], set: v => { cfg.update[k] = v; }, enumerable: true, configurable: true });
   const weather = deps.weather || new Weather(deps.fetch);
   const audio = deps.audio || new Audio({ file: path.join(dataDir, 'audio.json') });
+  const scratch = deps.scratch || new Scratch({ dataDir, repo: cfg.update?.repo || 'ch-softapp/kinderbox', token: () => cfg.update?.token || '', fetchImpl: deps.fetch || fetch });
   // Bluetooth-Kopfhörer: verbunden → Ton geht über die Brücke an die Kopfhörer, Lautstärke wird begrenzt
   const bt = deps.bt || new Bluetooth({ file: path.join(dataDir, 'bt.json'), onChange: async now => {
     try { audio.apply(); } catch {}
@@ -248,6 +250,25 @@ export function createApp(cfg, deps = {}) {
       need(req, authed(req));
       if (m === 'GET') { let file = null; try { file = JSON.parse(fs.readFileSync(path.join(cfg.backup?.dir || '/nonexistent', 'kinderbox', 'letzte-sicherung.json'), 'utf8')); } catch {} return send(res, 200, { dir: cfg.backup?.dir || '', last: lastBackup || file }); }
       if (m === 'POST') return send(res, 200, doBackup());
+    }
+    // ---- Scratch-Werkstatt ----
+    if (m === 'GET' && (p === '/scratch' || p.startsWith('/scratch/'))) {
+      if (!scratch.installed) return send(res, 404, { error: 'Scratch ist noch nicht installiert (Eltern-Seite → System).' });
+      let rel = decodeURIComponent(p.slice('/scratch/'.length)) || scratch.info().entry;
+      if (p === '/scratch') { res.writeHead(302, { location: '/scratch/' }); return res.end(); }
+      const f = scratch.file(rel); if (!f) return send(res, 404, { error: 'Nicht gefunden' });
+      return sendFile(req, res, f, /\.(js|css|svg|png|wav|mp3|woff2?|wasm)$/.test(rel) ? 'max-age=604800' : 'no-cache');
+    }
+    if (p === '/api/scratch' && m === 'GET') return send(res, 200, scratch.info());
+    if (p === '/api/scratch/install' && m === 'POST') { need(req, authed(req)); scratch.install().then(() => broadcast({ type: 'scratch' })).catch(() => {}); return send(res, 202, scratch.info()); }
+    if (p === '/api/scratch/projects' && m === 'GET') { need(req, local || authed(req)); return send(res, 200, { projects: scratch.projects() }); }
+    { const sp = p.match(/^\/api\/scratch\/projects\/([^/]+)$/);
+      if (sp) {
+        need(req, local || authed(req)); const name = decodeURIComponent(sp[1]);
+        if (m === 'GET') return sendFile(req, res, scratch.projectFile(name));
+        if (m === 'PUT') { const buf = await readBody(req, 50e6); return send(res, 200, scratch.save(name, buf)); }
+        if (m === 'DELETE') { scratch.remove(name); return send(res, 200, { ok: true }); }
+      }
     }
     if (m === 'GET' && p === '/api/bt/status') return send(res, 200, { connected: !!bt.connected, name: bt.connected?.name || '' });
     if (p.startsWith('/api/bt')) {
