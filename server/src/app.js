@@ -191,6 +191,8 @@ export function createApp(cfg, deps = {}) {
     { const mw = p.match(/^\/api\/wifi\/([0-9a-f-]{36})$/i);
       if (mw && m === 'DELETE') { need(req, authed(req)); return send(res, 200, await wifi.remove(mw[1])); }
       if (mw && m === 'PATCH') { need(req, authed(req)); const b = await readJson(req, 1e3); return send(res, 200, await wifi.setPrio(mw[1], b.prio)); } }
+    { const sa = m === 'GET' && /^\/scratch-aufgaben\/([a-z0-9-]+)\.sb3$/.exec(p);
+      if (sa) { const f = path.join(path.dirname(cfg.elternFile), 'scratch-aufgaben', sa[1] + '.sb3'); if (fs.existsSync(f)) return sendFile(req, res, f); return send(res, 404, { error: 'Nicht gefunden' }); } }
     if (m === 'GET' && (p === '/mitspielen' || p === '/mitspielen/')) return sendFile(req, res, path.join(path.dirname(cfg.elternFile), 'mitspielen.html'));
     if (m === 'GET' && p === '/jahrbuch') {
       if (!authed(req)) { res.writeHead(302, { location: '/eltern' }); res.end(); return; }

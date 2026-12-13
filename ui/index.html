@@ -640,6 +640,15 @@ html.kiosk,html.kiosk *{cursor:none!important}
 </style>
 <div class="night" id="night"><div><div class="amp"></div><div class="npet" id="nPet"></div><h2 id="nTxt"></h2><p id="nSub"></p><button class="pill" id="nDemo">Morgen simulieren (Demo)</button><p style="font-size:13px">Eltern: zum Beenden 2 Sekunden auf den Bildschirm drücken.</p></div></div>
 <style>
+.scrtask{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#2a2440;border-top:2px solid #ffab19}
+.scrtask[hidden]{display:none}.scrti{font-size:30px}.scrtx{flex:1;font-size:16px;line-height:1.3}.scrtx b{color:#ffd180;margin-right:4px}.scrtx div{margin-top:4px}
+.sbk{display:inline-block;padding:4px 10px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;margin:2px 4px 2px 0;box-shadow:inset 0 -3px rgba(0,0,0,.18)}
+.sbk i{font-style:normal;background:#fff;color:#575e75;border-radius:999px;padding:0 7px;margin:0 2px}.sbk.hat{border-radius:16px 16px 6px 6px}
+.sb-ev{background:#ffbf00}.sb-mo{background:#4c97ff}.sb-lo{background:#9966ff}.sb-so{background:#cf63cf}.sb-co{background:#ffab19}.sb-se{background:#5cb1d6}.sb-op{background:#59c059}.sb-va{background:#ff8c1a}.sb-pe{background:#0fbd8c}
+.scrbox{width:min(940px,96vw);max-width:none;max-height:94vh;overflow:auto;padding:14px 18px}.scrst{margin:10px 0 6px;font-size:17px}.scrg{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.scra{display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;background:#3a3245;color:#fff;font-weight:700;font-size:15px;text-align:left;min-height:56px;position:relative}
+.scra span{font-size:26px}.scra.ok{background:#2e5d34}.scra b{position:absolute;top:4px;right:8px;color:#a5d6a7}
+.pill.go{background:#ffab19;color:#2a1a00}
 .alert{position:fixed;inset:0;display:none;place-items:center;background:rgba(12,10,18,.85);z-index:40;padding:16px}
 .alert.on{display:grid}
 .albox{background:var(--panel);border-radius:28px;padding:24px 30px;text-align:center;max-width:min(520px,94vw)}
@@ -1920,7 +1929,7 @@ const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 
 /* ---------- Hinweis-Fenster: Durchsage, Klingel, Wecker, Zähneputzen ---------- */
 let tTimer=null,alarmLoop=null,alarmDay='';
-function alertShow(e,t,txt){$('alE').textContent=e;$('alT').textContent=t;const x=$('alX');x.innerHTML='';if(txt){const p=document.createElement('p');p.textContent=txt;x.append(p)}$('alert').classList.add('on')}
+function alertShow(e,t,txt,html){$('alE').textContent=e;$('alT').textContent=t;const x=$('alX');x.innerHTML='';if(txt){const p=document.createElement('p');p[html?'innerHTML':'textContent']=txt;x.append(p)}$('alert').classList.add('on')}
 $('alOk').onclick=()=>{clearInterval(tTimer);tTimer=null;clearInterval(alarmLoop);$('alert').classList.remove('on')};
 function announce(t){alertShow('📢',t,'');[880,660,880].forEach((f,i)=>setTimeout(()=>tone(f,.25),i*250));setTimeout(()=>speak(t,'de',true),900)}
 function bell(){alertShow('🔔','Es klingelt!','');$('alX').innerHTML='<div class="cam">📷<span>Kamerabild der Haustür (Demo)</span></div>';tone(988,.5);setTimeout(()=>tone(784,.8),450);speak('Es klingelt an der Tür!')}
@@ -2488,18 +2497,171 @@ $('sleepB').onclick=()=>{const ov=document.createElement('div');ov.className='pr
 /* ---------- Scratch-Werkstatt (TurboWarp, auf der Box installiert) ---------- */
 let SCR={installed:false,entry:'editor.html'};
 async function scratchLoad(){try{SCR=await (await fetch('api/scratch')).json()}catch(e){}}
+const scrBuf=b=>{const w=$('scrF').contentWindow,u=new w.Uint8Array(b.byteLength);u.set(new Uint8Array(b));return u.buffer};
 const scrVm=()=>{try{const w=$('scrF').contentWindow;return w.vm||(w.tw&&w.tw.vm)||null}catch(e){return null}};
 function scratchOpen(){if(!SCR.installed){alertShow('🧩','Noch nicht installiert','Mama oder Papa können die Scratch-Werkstatt auf der Eltern-Seite installieren.');return}
- $('vGame').innerHTML=`<div id="scrWrap" style="position:fixed;inset:0;z-index:40;background:#1d1b22;display:flex;flex-direction:column">
-  <div style="display:flex;gap:8px;align-items:center;padding:6px 10px"><button class="back" data-back style="margin:0">‹ Zurück</button><b style="font-size:18px">🧩 Scratch-Werkstatt</b>${S.gameLim?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}<span style="flex:1"></span><button class="pill" id="scSave" aria-label="Speichern">💾 Speichern</button><button class="pill" id="scOpen" aria-label="Meine Projekte">📂 Meine Projekte</button></div>
+ $('vGame').innerHTML=`<div id="scrWrap" style="position:fixed;inset:0;z-index:24;background:#1d1b22;display:flex;flex-direction:column">
+  <div style="display:flex;gap:8px;align-items:center;padding:6px 10px"><button class="back" data-back style="margin:0">‹ Zurück</button><b style="font-size:18px">🧩 Scratch-Werkstatt</b>${S.gameLim?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}<span style="flex:1"></span><button class="pill go" id="scAuf" aria-label="Aufgaben">🎯 Aufgaben</button><button class="pill" id="scSave" aria-label="Speichern">💾 Speichern</button><button class="pill" id="scOpen" aria-label="Meine Projekte">📂 Meine Projekte</button></div>
+  <div id="scrTask" class="scrtask" hidden></div>
   <iframe id="scrF" src="/scratch/${SCR.entry}?locale=de" title="Scratch" style="flex:1;width:100%;border:0;background:#fff"></iframe></div>`;
+ scrTask=null;$('scAuf').onclick=scrList;
  $('scSave').onclick=async()=>{const vm=scrVm();if(!vm){alertShow('💾','Speichern','Hier bitte über das Menü „Datei“ speichern.');return}
   try{const blob=await vm.saveProjectSb3();const d=new Date(),name=`Projekt ${d.getDate()}-${d.getMonth()+1} um ${d.getHours()}-${String(d.getMinutes()).padStart(2,'0')}`;
    const r=await fetch('api/scratch/projects/'+encodeURIComponent(name),{method:'PUT',body:blob});if(!r.ok)throw new Error((await r.json()).error);fanfare();speak('Gespeichert!','de',true);alertShow('💾','Gespeichert!',name)}catch(e){alertShow('😕','Speichern ging nicht',e.message)}};
  $('scOpen').onclick=async()=>{const box=$('scList');try{const j=await (await fetch('api/scratch/projects')).json();
   const ov=document.createElement('div');ov.className='profov';ov.innerHTML=`<div class="profbox"><h2>Meine Projekte</h2><div class="profl">${j.projects.length?j.projects.map(p=>`<button class="profk" data-p="${esc(p.name)}" aria-label="${esc(p.name)}"><span>🧩</span>${esc(p.name)}</button>`).join(''):'<p class="note">Noch nichts gespeichert.</p>'}</div></div>`;
   ov.onclick=async e=>{const b=e.target.closest('[data-p]');if(!b){if(e.target===ov)ov.remove();return}ov.remove();const vm=scrVm();if(!vm){alertShow('📂','Öffnen','Hier bitte über das Menü „Datei“ öffnen.');return}
-   try{const buf=await (await fetch('api/scratch/projects/'+encodeURIComponent(b.dataset.p))).arrayBuffer();await vm.loadProject(buf)}catch(x){alertShow('😕','Öffnen ging nicht',String(x.message||x))}};document.body.append(ov)}catch(e){}}}
+   try{const buf=await (await fetch('api/scratch/projects/'+encodeURIComponent(b.dataset.p))).arrayBuffer();await vm.loadProject(scrBuf(buf))}catch(x){alertShow('😕','Öffnen ging nicht',String(x.message||x))}};document.body.append(ov)}catch(e){}}}
+/* ---------- Scratch-Aufgaben: Startprojekt, Schritte zum Vorlesen, Prüfung ---------- */
+const SB={flag:['ev','Wenn 🏁 angeklickt wird',1],klick:['ev','Wenn diese Figur angeklickt wird',1],
+ gehe:['mo','gehe <i>10</i>er Schritt'],dreh:['mo','drehe dich ↻ um <i>15</i> Grad'],ay:['mo','ändere y um <i>10</i>'],
+ prall:['mo','pralle vom Rand ab'],gmaus:['mo','gehe zu <i>Mauszeiger ▾</i>'],gzuf:['mo','gehe zu <i>Zufallsposition ▾</i>'],
+ gxy:['mo','gehe zu x: <i>0</i> y: <i>180</i>'],gleit:['mo','gleite in <i>1</i> Sek. zu x: <i>150</i> y: <i>0</i>'],
+ sage:['lo','sage <i>Hallo!</i> für <i>2</i> Sekunden'],effekt:['lo','ändere Effekt <i>Farbe ▾</i> um <i>25</i>'],kost:['lo','wechsle zum nächsten Kostüm'],
+ groesse:['lo','ändere Größe um <i>-2</i>'],klang:['so','spiele Klang <i>Plopp ▾</i> ganz'],
+ wdh:['co','wiederhole <i>10</i> mal'],immer:['co','wiederhole fortlaufend'],warte:['co','warte <i>1</i> Sekunden'],
+ falls:['co','falls ⟨ ⟩ , dann'],stopp:['co','stoppe <i>alles ▾</i>'],
+ beruehrt:['se','wird <i>Schale ▾</i> berührt?'],zufall:['op','Zufallszahl von <i>-200</i> bis <i>200</i>'],
+ punkte:['va','ändere <i>Punkte ▾</i> um <i>1</i>'],punkte0:['va','setze <i>Punkte ▾</i> auf <i>0</i>'],
+ loesch:['pe','lösche alles'],stift:['pe','schalte Stift ein'],stiftfarbe:['pe','ändere Stift <i>Farbe ▾</i> um <i>10</i>']};
+const sbChip=k=>{const [c,t,hat]=SB[k];return `<span class="sbk sb-${c}${hat?' hat':''}">${t}</span>`};
+// need: Liste von Bedingungen; jede ist ein Opcode oder [Alternativen]
+const SCRA=[
+ {st:1,id:'r1',ico:'🚶',t:'Robo läuft',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:['motion_movesteps']},steps:[
+  ['Tippe links auf den gelben Punkt „Ereignisse“. Zieh diesen Block in die Mitte:',['flag']],
+  ['Jetzt auf den blauen Punkt „Bewegung“. Häng diesen Block unten dran, bis er einrastet:',['gehe']],
+  ['Tippe auf die grüne Flagge über dem Bild. Läuft Robo? Tippe öfter!',[]]]},
+ {st:1,id:'r2',ico:'💬',t:'Hallo sagen',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:['looks_sayforsecs']},steps:[
+  ['Zieh den Flaggen-Block in die Mitte:',['flag']],
+  ['Bei „Aussehen“ (lila) findest du diesen Block. Häng ihn dran:',['sage']],
+  ['Tippe auf „Hallo!“ und schreib etwas Eigenes, zum Beispiel deinen Namen. Dann die grüne Flagge!',[]]]},
+ {st:1,id:'r3',ico:'🌀',t:'Im Kreis drehen',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:['control_repeat','motion_turnright']},steps:[
+  ['Zuerst wieder der Flaggen-Block:',['flag']],
+  ['Bei „Steuerung“ (orange) gibt es diesen Block. Er macht etwas mehrmals:',['wdh']],
+  ['Steck den Dreh-Block in das Maul der Wiederholung hinein:',['dreh']],
+  ['Grüne Flagge! Wie oft muss er sich drehen für eine ganze Runde?',[]]]},
+ {st:1,id:'r4',ico:'🦘',t:'Hüpfen',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:['motion_changeyby','control_wait']},steps:[
+  ['Flaggen-Block in die Mitte:',['flag']],
+  ['„ändere y“ heißt: hoch oder runter. Häng ihn dran und schreib 50 hinein:',['ay']],
+  ['Dann kurz warten. Schreib 0.3 statt 1:',['warte']],
+  ['Und wieder runter: noch ein „ändere y“ mit -50. Dann die grüne Flagge!',['ay']]]},
+ {st:1,id:'r5',ico:'🌈',t:'Bunt werden',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:['control_repeat','looks_changeeffectby']},steps:[
+  ['Flaggen-Block in die Mitte:',['flag']],
+  ['Eine Wiederholung dran:',['wdh']],
+  ['In die Wiederholung kommt dieser lila Block:',['effekt']],
+  ['Grüne Flagge – Robo wird bunt! Mit dem roten Stopp-Schild ist alles wieder normal.',[]]]},
+ {st:1,id:'r6',ico:'🔊',t:'Plopp!',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:[['sound_playuntildone','sound_play']]},steps:[
+  ['Flaggen-Block in die Mitte:',['flag']],
+  ['Bei „Klang“ (rosa) gibt es diesen Block:',['klang']],
+  ['Grüne Flagge – hörst du es? Probier mehrere Klang-Blöcke hintereinander!',[]]]},
+ {st:1,id:'r7',ico:'👆',t:'Tipp mich an',p:'robo',chk:{s:'Robo',hat:'event_whenthisspriteclicked',need:[['looks_sayforsecs','sound_playuntildone','sound_play','looks_nextcostume']],run:0},steps:[
+  ['Diesmal ein anderer gelber Block:',['klick']],
+  ['Häng etwas dran, das Robo tun soll. Zum Beispiel:',['sage','klang']],
+  ['Jetzt tipp Robo im Bild an!',[]]]},
+ {st:2,id:'r8',ico:'💃',t:'Robo tanzt',p:'robo',chk:{s:'Robo',hat:'event_whenflagclicked',need:['looks_nextcostume','control_wait',['control_forever','control_repeat']]},steps:[
+  ['Robo hat zwei Kostüme: normal und jubelnd. Fang mit der Flagge an:',['flag']],
+  ['Damit er nicht aufhört, nimm „wiederhole fortlaufend“:',['immer']],
+  ['Hinein kommen diese zwei Blöcke:',['kost','warte']],
+  ['Mach die Wartezeit kürzer, z. B. 0.5. Grüne Flagge – Party!',[]]]},
+ {st:2,id:'f1',ico:'🐟',t:'Schwimm hin und her',p:'fisch',chk:{s:'Fisch',hat:'event_whenflagclicked',need:['control_forever','motion_movesteps','motion_ifonedgebounce']},steps:[
+  ['Jetzt ist der Fisch dran. Flagge zuerst:',['flag']],
+  ['Er soll für immer schwimmen:',['immer']],
+  ['In die Schleife kommen diese zwei:',['gehe','prall']],
+  ['Grüne Flagge! Schreib statt 10 mal 3 oder 20 – was passiert?',[]]]},
+ {st:2,id:'f2',ico:'👉',t:'Fisch folgt dem Finger',p:'fisch',chk:{s:'Fisch',hat:'event_whenflagclicked',need:['control_forever','motion_goto']},steps:[
+  ['Flagge in die Mitte:',['flag']],
+  ['Dann „wiederhole fortlaufend“:',['immer']],
+  ['Hinein kommt „gehe zu“. Tippe auf das Feld und wähle „Mauszeiger“:',['gmaus']],
+  ['Grüne Flagge, dann fahr mit dem Finger über das Bild!',[]]]},
+ {st:2,id:'f3',ico:'🛝',t:'Gleiten',p:'fisch',chk:{s:'Fisch',hat:'event_whenflagclicked',need:['motion_glidesecstoxy']},steps:[
+  ['Flagge in die Mitte:',['flag']],
+  ['Dieser Block lässt den Fisch langsam zu einem Punkt gleiten:',['gleit']],
+  ['Noch einer, damit er zurückgleitet: x -150. Probier auch andere Zahlen für y!',['gleit']]]},
+ {st:2,id:'m1',ico:'✏️',t:'Zauberstift',p:'malen',chk:{s:'Stift',hat:'event_whenflagclicked',need:['pen_penDown','control_forever','motion_goto']},steps:[
+  ['Hier ist ein Stift. Flagge zuerst:',['flag']],
+  ['Bei „Malstift“ (grün, ganz unten) findest du:',['loesch','stift']],
+  ['Dann für immer zum Finger gehen:',['immer','gmaus']],
+  ['Grüne Flagge – jetzt mal mit dem Finger! Extra: „ändere Stift Farbe“ in die Schleife.',['stiftfarbe']]]},
+ {st:2,id:'m2',ico:'🟥',t:'Ein Quadrat malen',p:'malen',chk:{s:'Stift',hat:'event_whenflagclicked',need:['pen_penDown','control_repeat','motion_movesteps','motion_turnright']},steps:[
+  ['Flagge, dann lösche alles und Stift ein:',['flag','loesch','stift']],
+  ['Ein Quadrat hat 4 Seiten. Also: wiederhole 4 mal:',['wdh']],
+  ['In die Wiederholung: gehe 100er Schritt und drehe dich um 90 Grad:',['gehe','dreh']],
+  ['Grüne Flagge! Schaffst du auch ein Dreieck? Tipp: 3 mal und 120 Grad.',[]]]},
+ {st:2,id:'k1',ico:'🚀',t:'Rakete startet',p:'rakete',chk:{s:'Rakete',hat:'event_whenflagclicked',need:['motion_gotoxy','control_repeat','motion_changeyby']},steps:[
+  ['Flagge, dann zurück zum Start – schreib x 0 und y -110:',['flag','gxy']],
+  ['Countdown! Lass die Rakete etwas sagen, z. B. „3, 2, 1!“:',['sage']],
+  ['Dann wiederhole 50 mal: ändere y um 6. Extra: ändere Größe um -2.',['wdh','ay','groesse']],
+  ['Grüne Flagge – ab ins All!',[]]]},
+ {st:3,id:'a1',ico:'🍎',t:'Fallender Apfel',p:'apfel',chk:{s:'Apfel',hat:'event_whenflagclicked',need:['motion_gotoxy','control_forever','motion_changeyby']},steps:[
+  ['Die Schale folgt schon deinem Finger. Tippe unten rechts auf den Apfel, um ihm Blöcke zu geben.',[]],
+  ['Apfel: Flagge, dann nach oben – x 0, y 180:',['flag','gxy']],
+  ['Dann fällt er für immer: wiederhole fortlaufend, ändere y um -5:',['immer','ay']],
+  ['Grüne Flagge – fällt er? Er bleibt unten liegen. Das lösen wir in der nächsten Aufgabe.',[]]]},
+ {st:3,id:'a2',ico:'🧺',t:'Fang den Apfel',p:'apfel2',chk:{s:'Apfel',hat:'event_whenflagclicked',need:['control_if','sensing_touchingobject','data_changevariableby']},steps:[
+  ['Der Apfel fällt schon. Wähle unten rechts den Apfel aus.',[]],
+  ['Leg in seine Schleife diesen Block, unter „ändere y“:',['falls']],
+  ['In das Loch von „falls“ kommt dieser hellblaue Block. Wähle „Schale“:',['beruehrt']],
+  ['In „falls“ hinein: Punkte zählen, Klang und wieder nach oben:',['punkte','klang','gxy']],
+  ['Extra: Statt x 0 nimm eine Zufallszahl – dann fällt er überall!',['zufall']]]},
+ {st:3,id:'b1',ico:'🎈',t:'Ballon-Jagd',p:'ballon',chk:{s:'Ballon',hat:'event_whenthisspriteclicked',need:['data_changevariableby','motion_goto'],run:0},steps:[
+  ['Wenn man den Ballon antippt, soll etwas passieren:',['klick']],
+  ['Punkt zählen und Plopp:',['punkte','klang']],
+  ['Dann springt er woanders hin:',['gzuf']],
+  ['Tipp den Ballon im Bild an – wie viele Punkte schaffst du?',[]]]},
+ {st:3,id:'b2',ico:'⏱️',t:'Gegen die Zeit',p:'ballon',chk:{s:'Ballon',hat:'event_whenflagclicked',need:['data_setvariableto','control_wait','control_stop']},steps:[
+  ['Erst die Ballon-Jagd bauen (wie in der Aufgabe davor):',['klick','punkte','gzuf']],
+  ['Dann ein zweites Skript. Beim Start Punkte auf 0:',['flag','punkte0']],
+  ['10 Sekunden warten, dann ist Schluss:',['warte','stopp']],
+  ['Grüne Flagge und los! Wer schafft mehr – du oder Papa?',[]]]},
+ {st:3,id:'g1',ico:'📖',t:'Eine Geschichte',p:'geschichte',chk:'papa',steps:[
+  ['Robo und der Fisch treffen sich. Was erzählen sie sich?',[]],
+  ['Gib beiden eine Flagge und „sage“-Blöcke. Mit „warte“ redet nicht jeder gleichzeitig:',['flag','sage','warte']],
+  ['Sie können sich auch bewegen oder gleiten:',['gleit']],
+  ['Fertig? Zeig es Mama oder Papa!',[]]]},
+ {st:3,id:'e1',ico:'💡',t:'Deine eigene Idee',p:null,chk:'papa',steps:[
+  ['Bau etwas ganz Eigenes! Ein Spiel, ein Bild, eine Geschichte …',[]],
+  ['Unten rechts kannst du neue Figuren malen oder aussuchen.',[]],
+  ['Speichern nicht vergessen! Dann zeig es Mama oder Papa.',[]]]},
+];
+const SCRST=['','Erste Schritte','Bewegen & Wiederholen','Kleine Spiele (ab 8)'];
+let scrTask=null,scrStep=0,scrRan=false;
+function scrHook(){const vm=scrVm();if(vm&&!vm.__kb){vm.__kb=1;vm.on('PROJECT_RUN_START',()=>{scrRan=true})}return vm}
+function scrOps(t,hat){const B=t.blocks._blocks,ops=new Set();
+ const walk=id=>{while(id&&B[id]){const b=B[id];ops.add(b.opcode);for(const i of Object.values(b.inputs||{})){if(i.block)walk(i.block)}id=b.next}};
+ let found=false;for(const b of Object.values(B))if(b.topLevel&&b.opcode===hat){found=true;walk(b.id)}return found?ops:null}
+function scrCheck(){const c=scrTask.chk,vm=scrHook();if(!vm)return{ok:false,msg:'Scratch lädt noch.'};
+ const ts=vm.runtime.targets.filter(t=>t.isOriginal&&!t.isStage&&(!c.s||t.getName()===c.s));
+ if(!ts.length)return{ok:false,msg:`Ich finde die Figur „${c.s}“ nicht. Lade die Aufgabe neu.`};
+ let best=null;for(const t of ts){const ops=scrOps(t,c.hat);if(!ops)continue;const miss=c.need.filter(n=>!(Array.isArray(n)?n.some(x=>ops.has(x)):ops.has(n)));if(!best||miss.length<best.length)best=miss}
+ const hatK=c.hat==='event_whenflagclicked'?'flag':'klick';
+ if(!best)return{ok:false,msg:`Ganz oben fehlt noch der gelbe Start-Block bei „${c.s}“:`,chips:[hatK]};
+ if(best.length){const op=[].concat(best[0])[0];const k=Object.keys(SCOP).find(k=>SCOP[k]===op);return{ok:false,msg:'Fast! Unter dem Start-Block fehlt noch:',chips:k?[k]:[]}}
+ if(c.run!==0&&!scrRan)return{ok:false,msg:'Sieht gut aus! Jetzt tippe auf die grüne Flagge und schau, ob es klappt.'};
+ return{ok:true}}
+const SCOP={gehe:'motion_movesteps',dreh:'motion_turnright',ay:'motion_changeyby',prall:'motion_ifonedgebounce',gmaus:'motion_goto',gxy:'motion_gotoxy',gleit:'motion_glidesecstoxy',
+ sage:'looks_sayforsecs',effekt:'looks_changeeffectby',kost:'looks_nextcostume',klang:'sound_playuntildone',wdh:'control_repeat',immer:'control_forever',warte:'control_wait',
+ falls:'control_if',stopp:'control_stop',beruehrt:'sensing_touchingobject',punkte:'data_changevariableby',punkte0:'data_setvariableto',stift:'pen_penDown'};
+function scrList(){const ov=document.createElement('div');ov.className='profov';const done=S.scrDone||{};
+ ov.innerHTML=`<div class="profbox scrbox"><h2>🎯 Aufgaben</h2>${[1,2,3].map(st=>`<h3 class="scrst">${'⭐'.repeat(st)} ${SCRST[st]}</h3><div class="scrg">${SCRA.filter(a=>a.st===st).map(a=>`<button class="scra${done[a.id]?' ok':''}" data-a="${a.id}" aria-label="${a.t}"><span>${a.ico}</span>${a.t}${done[a.id]?'<b>✓</b>':''}</button>`).join('')}</div>`).join('')}<button class="pill" data-x style="margin-top:10px">Schließen</button></div>`;
+ ov.onclick=e=>{const b=e.target.closest('[data-a]');if(b){ov.remove();scrStart(SCRA.find(a=>a.id===b.dataset.a));return}if(e.target===ov||e.target.closest('[data-x]'))ov.remove()};
+ document.body.append(ov);speak('Such dir eine Aufgabe aus!','de',true)}
+async function scrStart(a){const vm=scrHook();if(!vm){alertShow('🧩','Moment','Scratch lädt noch – gleich nochmal versuchen.');return}
+ if(a.p){try{ // vorheriges Werk sichern, falls schon Blöcke da sind
+   if(vm.runtime.targets.some(t=>Object.keys(t.blocks._blocks).length)){const blob=await vm.saveProjectSb3();await fetch('api/scratch/projects/'+encodeURIComponent('Zuletzt (automatisch)'),{method:'PUT',body:blob})}
+   const buf=await (await fetch('/scratch-aufgaben/'+a.p+'.sb3')).arrayBuffer();await vm.loadProject(scrBuf(buf));
+   const sp=vm.runtime.targets.find(t=>t.isOriginal&&!t.isStage&&(!a.chk.s||t.getName()===a.chk.s));if(sp)vm.setEditingTarget(sp.id)}catch(e){alertShow('😕','Aufgabe ging nicht auf','Bitte nochmal versuchen.');return}}
+ scrTask=a;scrStep=0;scrRan=false;scrShow()}
+function scrShow(){const bar=$('scrTask');if(!scrTask){bar.hidden=true;return}const a=scrTask,[txt,chips]=a.steps[scrStep];bar.hidden=false;
+ bar.innerHTML=`<span class="scrti">${a.ico}</span><div class="scrtx"><b>${a.t} · ${scrStep+1}/${a.steps.length}</b> ${txt}<div>${chips.map(sbChip).join(' ')}</div></div>
+ <button class="pill" id="scPrev" aria-label="Zurück" ${scrStep?'':'disabled'}>◀</button><button class="pill" id="scSay" aria-label="Vorlesen">🔊</button>${scrStep<a.steps.length-1?'<button class="pill" id="scNext" aria-label="Weiter">▶</button>':`<button class="pill go" id="scDone" aria-label="Fertig">${a.chk==='papa'?'👨 Zeigen':'✅ Fertig!'}</button>`}<button class="pill" id="scX" aria-label="Aufgabe schließen">✕</button>`;
+ const say=()=>speak(txt.replace(/[„“]/g,''),'de',true);say();
+ $('scSay').onclick=say;$('scX').onclick=()=>{scrTask=null;scrShow()};
+ if($('scPrev'))$('scPrev').onclick=()=>{scrStep--;scrShow()};if($('scNext'))$('scNext').onclick=()=>{scrStep++;scrShow()};
+ if($('scDone'))$('scDone').onclick=()=>{if(a.chk==='papa'){speak('Hol Mama oder Papa! Sie geben die PIN ein.','de',true);openPin(()=>scrWin(a));return}
+  const r=scrCheck();if(r.ok)scrWin(a);else{tone(330,.15);alertShow('🤔','Noch nicht ganz',r.msg+(r.chips&&r.chips.length?'<div style="margin-top:8px">'+r.chips.map(sbChip).join(' ')+'</div>':''),true);speak(r.msg.replace(/[„“]/g,''),'de',true)}}}
+function scrWin(a){S.scrDone=S.scrDone||{};const first=!S.scrDone[a.id];S.scrDone[a.id]=Date.now();save();fanfare();
+ const n=a.chk==='papa'?5:[0,2,3,5][a.st];if(first)addStar(n);
+ alertShow(a.ico,'Super gemacht!',first?`Aufgabe „${a.t}“ geschafft! +${n} ⭐`:`„${a.t}“ – wieder geschafft!`);speak(`Super! Du hast ${a.t} geschafft!`,'de',true);scrTask=null;scrShow()}
 /* ---------- Mehrere Kinder: „Wer spielt?“ ---------- */
 let PROF={cur:'',list:[]};
 async function profLoad(){try{PROF=await (await fetch('api/profiles')).json();const b=$('profB'),me=PROF.list.find(x=>x.id===PROF.cur);b.hidden=PROF.list.length<2;if(me){b.textContent=me.ico;b.setAttribute('aria-label','Wer spielt? Jetzt: '+me.name)}}catch(e){}}
@@ -2733,17 +2895,18 @@ $('vDown').onclick=()=>{S.vol=Math.max(0,S.vol-1);save();renderVol();tone(440,.1
 
 /* ---------- Elternbereich ---------- */
 let holdT;const lk=$('lock');
-let pinIn='',pinFail=0,pinLockUntil=0;
-function openPin(){pinIn='';pinDots();$('pinMsg').textContent='';$('pinOv').classList.add('on')}
+let pinIn='',pinFail=0,pinLockUntil=0,pinThen=null;
+function pinOk(){const f=pinThen;pinThen=null;f?f():openParents()}
+function openPin(then){pinThen=typeof then==='function'?then:null;pinIn='';pinDots();$('pinMsg').textContent='';$('pinOv').classList.add('on')}
 function pinDots(){$('pDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('on',i<pinIn.length))}
-lk.onclick=openPin;
+lk.onclick=()=>openPin();
 $('pKeys').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
- if(k==='x'){$('pinOv').classList.remove('on');return}if(k==='b'){pinIn=pinIn.slice(0,-1);pinDots();return}
+ if(k==='x'){pinThen=null;$('pinOv').classList.remove('on');return}if(k==='b'){pinIn=pinIn.slice(0,-1);pinDots();return}
  if(Date.now()<pinLockUntil){$('pinMsg').textContent=`Zu viele Versuche. Bitte ${Math.ceil((pinLockUntil-Date.now())/1000)} s warten.`;return}
  if(pinIn.length>=4)return;pinIn+=k;pinDots();if(pinIn.length<4)return;
  if(BOX){const tryPin=pinIn;fetch('api/auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({pin:tryPin})}).then(r=>{
-   if(r.ok){pinFail=0;$('pinOv').classList.remove('on');openParents()}else{pinIn='';pinDots();const bx=$('pinBox');bx.classList.remove('no');void bx.offsetWidth;bx.classList.add('no');$('pinMsg').textContent=r.status===429?'Zu viele Versuche. Bitte später nochmal.':'Falsche PIN.'}}).catch(()=>{});return}
- if(pinIn===(S.pin||'0000')){pinFail=0;$('pinOv').classList.remove('on');openParents()}
+   if(r.ok){pinFail=0;$('pinOv').classList.remove('on');pinOk()}else{pinIn='';pinDots();const bx=$('pinBox');bx.classList.remove('no');void bx.offsetWidth;bx.classList.add('no');$('pinMsg').textContent=r.status===429?'Zu viele Versuche. Bitte später nochmal.':'Falsche PIN.'}}).catch(()=>{});return}
+ if(pinIn===(S.pin||'0000')){pinFail=0;$('pinOv').classList.remove('on');pinOk()}
  else{pinFail++;const bx=$('pinBox');bx.classList.remove('no');void bx.offsetWidth;bx.classList.add('no');pinIn='';setTimeout(pinDots,300);
   if(pinFail>=3){pinLockUntil=Date.now()+60000*Math.min(10,pinFail-2);$('pinMsg').textContent='Zu viele Versuche. Gesperrt für '+Math.min(10,pinFail-2)+' Minute(n).'}else $('pinMsg').textContent='Falsche PIN.'}};
 function ptab(k){['A','F','H','K'].forEach(x=>{$('p'+x).hidden=x!==k;$('pt'+x).setAttribute('aria-pressed',x===k)})}

@@ -35,3 +35,18 @@ test('Scratch-Werkstatt: installieren, ausliefern, Projekte speichern', async t 
   assert.deepEqual(list.map(p => p.name), ['Mein Spiel']);
   assert.equal((await (await globalThis.fetch(B + '/api/scratch/projects/Mein%20Spiel')).arrayBuffer()).byteLength, sb3.length);
 });
+
+test('Scratch-Aufgaben: Startprojekte werden ausgeliefert und sind gültige sb3', async t => {
+  const app = createApp(testConfig(tmpDir()), { mpv: new FakeMpv() });
+  const { port } = await app.start(); t.after(() => app.stop());
+  const B = `http://127.0.0.1:${port}`;
+  for (const n of ['robo', 'fisch', 'malen', 'rakete', 'apfel', 'apfel2', 'ballon', 'geschichte']) {
+    const r = await globalThis.fetch(`${B}/scratch-aufgaben/${n}.sb3`); assert.equal(r.status, 200, n);
+    const buf = Buffer.from(await r.arrayBuffer()); assert.equal(buf.subarray(0, 4).toString('binary'), 'PK\x03\x04');
+    const i = buf.indexOf('project.json'); assert.ok(i > 0); const pj = JSON.parse(buf.subarray(i + 12, buf.indexOf('}}', buf.indexOf('"meta"')) + 2).toString());
+    assert.ok(pj.targets.length >= 2 && pj.meta.semver === '3.0.0', n);
+    for (const tg of pj.targets) for (const c of tg.costumes) assert.ok(buf.includes(c.md5ext), n + ' ' + c.md5ext);
+  }
+  assert.equal((await globalThis.fetch(`${B}/scratch-aufgaben/gibtsnicht.sb3`)).status, 404);
+  assert.equal((await globalThis.fetch(`${B}/scratch-aufgaben/..%2Fmitspielen.sb3`)).status, 404);
+});
