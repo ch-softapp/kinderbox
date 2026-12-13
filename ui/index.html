@@ -715,6 +715,7 @@ const GAMES=[
  {id:'wissen',cat:'Lernen',t:'Kinderwissen',ico:'🧠',c:['#ff8fb1','#b83a75']},
  {id:'wiegen',cat:'Lernen',t:'Was wiegt mehr?',ico:'⚖️',c:['#ffc93c','#b77a12']},
  {id:'robo',cat:'Technik',t:'Roboter programmieren',ico:'🤖',c:['#4cb6ff','#1b5fa6']},
+ {id:'scratch',cat:'Technik',t:'Scratch-Werkstatt',ico:'🧩',c:['#ffab19','#cf6b00']},
  {id:'trickfilm',cat:'Technik',t:'Trickfilm-Bühne',ico:'🎬',c:['#b388ff','#5e35b1']}];
 const WORLD=[{id:'story',t:'Geschichten-Erfinder',ico:'🪄',c:['#7c6cf0','#2e2477']},{id:'ask',t:'Frag die Box',ico:'💬',c:['#4cb6ff','#1b5fa6']},{id:'journey',t:'Lernreise',ico:'🗺️',c:['#3ddc97','#118a6a']},
  {id:'serie',t:'Meine Hörspiel-Serie',ico:'🎭',c:['#ff8fb1','#c2366b']},{id:'wand',t:'Zauberbuch',ico:'🪄',c:['#3b3486','#0b0a1d']},
@@ -997,7 +998,7 @@ $('night').onpointerdown=e=>{if(e.target.id!=='nDemo')nHold=setTimeout(closeNigh
 const CATS=['Spaß','Schule','Knobeln','Lernen','Technik','Musik','Kreativ'];
 function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
  $('gameNote').textContent=out?'Für heute ist genug gespielt – morgen geht es weiter!':S.gameLim?`Heute noch ${Math.ceil((S.gameLim*60-S.gameUsed)/60)} Minuten Spielzeit.`:'';
- const pool=gamePool(),CI={Spaß:'🎈',Schule:'🎒',Knobeln:'🧩',Lernen:'🔤',Musik:'🎵',Kreativ:'🎨'};
+ const pool=gamePool(),CI={Spaß:'🎈',Schule:'🎒',Knobeln:'🧩',Lernen:'🔤',Technik:'🤖',Musik:'🎵',Kreativ:'🎨'};
  const tabs=S.weekOnly?[]:[['woche','⭐','Diese Woche'],...CATS.filter(c=>GAMES.some(g=>g.cat===c&&pool.includes(g.id))).map(c=>[c,CI[c]||'🎲',c])];
  if(!tabs.find(t=>t[0]===S.gTab))S.gTab='woche';
  $('gameTabs').innerHTML=tabs.map(t=>`<button data-gt="${t[0]}" aria-pressed="${S.gTab===t[0]}"><i>${t[1]}</i>${t[2]}</button>`).join('');
@@ -1674,7 +1675,7 @@ function wiegenAsk(A,B,x,why,trick,light){cnt.wiegen=cnt.wiegen||0;const q=light
 function wissen(){const l=lvl('wissen'),q=fresh('wissen',WISSEN,x=>x[1]),n=l>=1?3:2,opts=[q[2][0],...shuffle(q[2].slice(1)).slice(0,n-1)];
  round('wissen','Kinderwissen',`<span class="big">${q[0]}</span>${esc(q[1])}`,q[1],shuffle(opts).map(o=>({h:`<span style="font-size:clamp(18px,2.6vw,24px);line-height:1.25">${esc(o)}</span>`,s:o,ok:o===q[2][0],w:o===q[2][0]?'':'Nicht ganz. '+q[3],yes:'Richtig! '+q[3]})),wissen)}
 
-const RUN={robo,trickfilm,wissen,wiegen,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+const RUN={scratch:scratchOpen,robo,trickfilm,wissen,wiegen,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
 
 /* Beim Öffnen: weiter auf der erreichten Stufe – oder eine leichtere nochmal spielen (Fortschritt bleibt erhalten) */
@@ -1684,7 +1685,7 @@ function lvPick(id){if(!LVDEF[id])return false;const p=gp(id),top=Math.max(p.top
  setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))speak(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`,'de',true)},250);
  $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]()};return true}
 function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;if(!fromJ&&lvPick(id))return;game=id;setScene(id);act='spiel:'+id;RUN[id]()}
-const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm'].includes(game)?buddyHtml():''}`;
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm','scratch'].includes(game)?buddyHtml():''}`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
 $('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
@@ -2266,7 +2267,7 @@ function armed(b,say=true){if(!S.tap2){if(say)sayMenu(b.getAttribute('aria-label
 
 /* Spiele der Woche */
 const weekKey=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+3-(d.getDay()+6)%7);const w1=new Date(d.getFullYear(),0,4);return d.getFullYear()+'-'+(1+Math.round(((d-w1)/864e5-3+(w1.getDay()+6)%7)/7))};
-const gamePool=()=>GAMES.filter(g=>on('game.'+g.id)).map(g=>g.id);
+const gamePool=()=>GAMES.filter(g=>on('game.'+g.id)&&(g.id!=='scratch'||SCR.installed)).map(g=>g.id);
 function weekGames(){const pool=gamePool();
  if(S.weekAuto!==false&&S.weekKey!==weekKey()){const cat=id=>(GAMES.find(g=>g.id===id)||{}).cat,sch=shuffle(pool.filter(id=>cat(id)==='Schule')).slice(0,2),fu=shuffle(pool.filter(id=>cat(id)==='Spaß')).slice(0,2);S.week=shuffle([...sch,...fu,...shuffle(pool.filter(id=>!sch.includes(id)&&!fu.includes(id))).slice(0,6-sch.length-fu.length)]);S.weekKey=weekKey();save()}
  let w=(S.week||[]).filter(id=>pool.includes(id));if(!w.length)w=pool.slice(0,6);return w}
@@ -2448,7 +2449,7 @@ window.onBoxPlayer=onBoxPlayer;
 var boxSock=null;
 function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}boxSock=ws;
  ws.onopen=()=>{fetch('api/info').then(r=>r.json()).then(j=>{if(BOX&&j.version&&BOX.version&&j.version!==BOX.version)location.reload()}).catch(()=>{})};
- ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}if(e.type==='profile'){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}if(e.type==='profiles'){profLoad();return}if(e.type==='bt'){$('btChip').hidden=!e.connected;if(e.connected)speak('Kopfhörer verbunden','de',true);return}if(e.type==='power'){alertShow(e.off?'🌙':'🔄',e.off?'Gute Nacht!':'Bis gleich!',e.off?'Die Box schaltet sich jetzt aus.':'Die Box startet neu.');return}
+ ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}if(e.type==='profile'){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}if(e.type==='profiles'){profLoad();return}if(e.type==='scratch'){scratchLoad();return}if(e.type==='bt'){$('btChip').hidden=!e.connected;if(e.connected)speak('Kopfhörer verbunden','de',true);return}if(e.type==='power'){alertShow(e.off?'🌙':'🔄',e.off?'Gute Nacht!':'Bis gleich!',e.off?'Die Box schaltet sich jetzt aus.':'Die Box startet neu.');return}
   if(e.type==='wifi'){wifiCheck();return}
   if(e.type==='keys'){fetch('api/info').then(r=>r.json()).then(j=>{Object.assign(BOX,j);try{aiState()}catch(x){}}).catch(()=>{});return}
   if(e.type==='duo')duoMsg(e);else if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
@@ -2483,6 +2484,21 @@ $('sleepB').onclick=()=>{const ov=document.createElement('div');ov.className='pr
   try{await sayAwait(nm?`Gute Nacht${S.kidName?', '+S.kidName:''}! Ich schlafe jetzt auch. Bis morgen!`:'Gute Nacht! Bis morgen!','wesen')}catch(x){}
   try{await fetch('api/system/poweroff',{method:'POST'})}catch(x){}
   setTimeout(()=>{document.body.style.transition='opacity 2s';document.body.style.opacity='0'},1500)}};
+
+/* ---------- Scratch-Werkstatt (TurboWarp, auf der Box installiert) ---------- */
+let SCR={installed:false,entry:'editor.html'};
+async function scratchLoad(){try{SCR=await (await fetch('api/scratch')).json()}catch(e){}}
+const scrVm=()=>{try{const w=$('scrF').contentWindow;return w.vm||(w.tw&&w.tw.vm)||null}catch(e){return null}};
+function scratchOpen(){if(!SCR.installed){alertShow('🧩','Noch nicht installiert','Mama oder Papa können die Scratch-Werkstatt auf der Eltern-Seite installieren.');return}
+ $('vGame').innerHTML=head('Scratch-Werkstatt','<button class="pill" id="scSave" aria-label="Speichern">💾 Speichern</button><button class="pill" id="scOpen" aria-label="Meine Projekte">📂 Meine Projekte</button>')+
+  `<iframe id="scrF" src="/scratch/${SCR.entry}" title="Scratch" style="width:100%;height:calc(100vh - 150px);border:0;border-radius:14px;background:#fff"></iframe><div id="scList"></div>`;
+ $('scSave').onclick=async()=>{const vm=scrVm();if(!vm){alertShow('💾','Speichern','Hier bitte über das Menü „Datei“ speichern.');return}
+  try{const blob=await vm.saveProjectSb3();const d=new Date(),name=`Projekt ${d.getDate()}.${d.getMonth()+1}. ${d.getHours()}-${String(d.getMinutes()).padStart(2,'0')}`;
+   const r=await fetch('api/scratch/projects/'+encodeURIComponent(name),{method:'PUT',body:blob});if(!r.ok)throw new Error((await r.json()).error);fanfare();speak('Gespeichert!','de',true);alertShow('💾','Gespeichert!',name)}catch(e){alertShow('😕','Speichern ging nicht',e.message)}};
+ $('scOpen').onclick=async()=>{const box=$('scList');try{const j=await (await fetch('api/scratch/projects')).json();
+  const ov=document.createElement('div');ov.className='profov';ov.innerHTML=`<div class="profbox"><h2>Meine Projekte</h2><div class="profl">${j.projects.length?j.projects.map(p=>`<button class="profk" data-p="${esc(p.name)}" aria-label="${esc(p.name)}"><span>🧩</span>${esc(p.name)}</button>`).join(''):'<p class="note">Noch nichts gespeichert.</p>'}</div></div>`;
+  ov.onclick=async e=>{const b=e.target.closest('[data-p]');if(!b){if(e.target===ov)ov.remove();return}ov.remove();const vm=scrVm();if(!vm){alertShow('📂','Öffnen','Hier bitte über das Menü „Datei“ öffnen.');return}
+   try{const buf=await (await fetch('api/scratch/projects/'+encodeURIComponent(b.dataset.p))).arrayBuffer();await vm.loadProject(buf)}catch(x){alertShow('😕','Öffnen ging nicht',String(x.message||x))}};document.body.append(ov)}catch(e){}}}
 /* ---------- Mehrere Kinder: „Wer spielt?“ ---------- */
 let PROF={cur:'',list:[]};
 async function profLoad(){try{PROF=await (await fetch('api/profiles')).json();const b=$('profB'),me=PROF.list.find(x=>x.id===PROF.cur);b.hidden=PROF.list.length<2;if(me){b.textContent=me.ico;b.setAttribute('aria-label','Wer spielt? Jetzt: '+me.name)}}catch(e){}}
@@ -2493,7 +2509,7 @@ async function boxPower(a){if(!window.confirm(a==='poweroff'?'Box jetzt ausschal
 $('pOff').onclick=()=>boxPower('poweroff');$('pReboot').onclick=()=>boxPower('reboot');
 async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
  try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st)}catch(e){}
- wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();fetch('api/bt/status').then(r=>r.json()).then(j=>{$('btChip').hidden=!j.connected}).catch(()=>{});$('pOff').hidden=$('pReboot').hidden=false;$('sleepB').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();scratchLoad();fetch('api/bt/status').then(r=>r.json()).then(j=>{$('btChip').hidden=!j.connected}).catch(()=>{});$('pOff').hidden=$('pReboot').hidden=false;$('sleepB').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];

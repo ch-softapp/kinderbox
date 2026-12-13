@@ -204,6 +204,14 @@ export function createApp(cfg, deps = {}) {
       const base = parts[1] === 'covers' ? path.join(dataDir, 'covers') : path.join(dataDir, 'media', parts[1]);
       return sendFile(req, res, path.join(base, parts[2]), 'max-age=86400');
     }
+    // ---- Scratch-Werkstatt ----
+    if (m === 'GET' && (p === '/scratch' || p.startsWith('/scratch/'))) {
+      if (!scratch.installed) return send(res, 404, { error: 'Scratch ist noch nicht installiert (Eltern-Seite → System).' });
+      let rel = decodeURIComponent(p.slice('/scratch/'.length)) || scratch.info().entry;
+      if (p === '/scratch') { res.writeHead(302, { location: '/scratch/' }); return res.end(); }
+      const f = scratch.file(rel); if (!f) return send(res, 404, { error: 'Nicht gefunden' });
+      return sendFile(req, res, f, /\.(js|css|svg|png|wav|mp3|woff2?|wasm)$/.test(rel) ? 'max-age=604800' : 'no-cache');
+    }
     if (!p.startsWith('/api/')) return send(res, 404, { error: 'Nicht gefunden' });
 
     // ---- Allgemein ----
@@ -250,14 +258,6 @@ export function createApp(cfg, deps = {}) {
       need(req, authed(req));
       if (m === 'GET') { let file = null; try { file = JSON.parse(fs.readFileSync(path.join(cfg.backup?.dir || '/nonexistent', 'kinderbox', 'letzte-sicherung.json'), 'utf8')); } catch {} return send(res, 200, { dir: cfg.backup?.dir || '', last: lastBackup || file }); }
       if (m === 'POST') return send(res, 200, doBackup());
-    }
-    // ---- Scratch-Werkstatt ----
-    if (m === 'GET' && (p === '/scratch' || p.startsWith('/scratch/'))) {
-      if (!scratch.installed) return send(res, 404, { error: 'Scratch ist noch nicht installiert (Eltern-Seite → System).' });
-      let rel = decodeURIComponent(p.slice('/scratch/'.length)) || scratch.info().entry;
-      if (p === '/scratch') { res.writeHead(302, { location: '/scratch/' }); return res.end(); }
-      const f = scratch.file(rel); if (!f) return send(res, 404, { error: 'Nicht gefunden' });
-      return sendFile(req, res, f, /\.(js|css|svg|png|wav|mp3|woff2?|wasm)$/.test(rel) ? 'max-age=604800' : 'no-cache');
     }
     if (p === '/api/scratch' && m === 'GET') return send(res, 200, scratch.info());
     if (p === '/api/scratch/install' && m === 'POST') { need(req, authed(req)); scratch.install().then(() => broadcast({ type: 'scratch' })).catch(() => {}); return send(res, 202, scratch.info()); }
