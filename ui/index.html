@@ -2490,10 +2490,11 @@ let SCR={installed:false,entry:'editor.html'};
 async function scratchLoad(){try{SCR=await (await fetch('api/scratch')).json()}catch(e){}}
 const scrVm=()=>{try{const w=$('scrF').contentWindow;return w.vm||(w.tw&&w.tw.vm)||null}catch(e){return null}};
 function scratchOpen(){if(!SCR.installed){alertShow('🧩','Noch nicht installiert','Mama oder Papa können die Scratch-Werkstatt auf der Eltern-Seite installieren.');return}
- $('vGame').innerHTML=head('Scratch-Werkstatt','<button class="pill" id="scSave" aria-label="Speichern">💾 Speichern</button><button class="pill" id="scOpen" aria-label="Meine Projekte">📂 Meine Projekte</button>')+
-  `<iframe id="scrF" src="/scratch/${SCR.entry}" title="Scratch" style="width:100%;height:calc(100vh - 150px);border:0;border-radius:14px;background:#fff"></iframe><div id="scList"></div>`;
+ $('vGame').innerHTML=`<div id="scrWrap" style="position:fixed;inset:0;z-index:40;background:#1d1b22;display:flex;flex-direction:column">
+  <div style="display:flex;gap:8px;align-items:center;padding:6px 10px"><button class="back" data-back style="margin:0">‹ Zurück</button><b style="font-size:18px">🧩 Scratch-Werkstatt</b>${S.gameLim?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}<span style="flex:1"></span><button class="pill" id="scSave" aria-label="Speichern">💾 Speichern</button><button class="pill" id="scOpen" aria-label="Meine Projekte">📂 Meine Projekte</button></div>
+  <iframe id="scrF" src="/scratch/${SCR.entry}?locale=de" title="Scratch" style="flex:1;width:100%;border:0;background:#fff"></iframe></div>`;
  $('scSave').onclick=async()=>{const vm=scrVm();if(!vm){alertShow('💾','Speichern','Hier bitte über das Menü „Datei“ speichern.');return}
-  try{const blob=await vm.saveProjectSb3();const d=new Date(),name=`Projekt ${d.getDate()}.${d.getMonth()+1}. ${d.getHours()}-${String(d.getMinutes()).padStart(2,'0')}`;
+  try{const blob=await vm.saveProjectSb3();const d=new Date(),name=`Projekt ${d.getDate()}-${d.getMonth()+1} um ${d.getHours()}-${String(d.getMinutes()).padStart(2,'0')}`;
    const r=await fetch('api/scratch/projects/'+encodeURIComponent(name),{method:'PUT',body:blob});if(!r.ok)throw new Error((await r.json()).error);fanfare();speak('Gespeichert!','de',true);alertShow('💾','Gespeichert!',name)}catch(e){alertShow('😕','Speichern ging nicht',e.message)}};
  $('scOpen').onclick=async()=>{const box=$('scList');try{const j=await (await fetch('api/scratch/projects')).json();
   const ov=document.createElement('div');ov.className='profov';ov.innerHTML=`<div class="profbox"><h2>Meine Projekte</h2><div class="profl">${j.projects.length?j.projects.map(p=>`<button class="profk" data-p="${esc(p.name)}" aria-label="${esc(p.name)}"><span>🧩</span>${esc(p.name)}</button>`).join(''):'<p class="note">Noch nichts gespeichert.</p>'}</div></div>`;
