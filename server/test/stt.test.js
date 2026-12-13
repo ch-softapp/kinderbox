@@ -26,3 +26,20 @@ test('Spracherkennung über Azure mit dem Stimmen-Schlüssel', async () => {
   // Schlüssel entfernt -> aus
   azure.key = ''; assert.equal(stt.enabled, false);
 });
+
+test('Spracherkennung: ohne Internet automatisch auf der Box, „lokal“ nur auf der Box', async () => {
+  const { STT } = await import('../src/services.js');
+  const fs = await import('node:fs'); const path = await import('node:path'); const os = await import('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stt-'));
+  const bin = path.join(dir, 'whisper'); fs.writeFileSync(bin, '#!/bin/sh\necho "[00:00:00.000 --> 00:00:02.000]  Was ist ein Wal? (Musik)"\n'); fs.chmodSync(bin, 0o755);
+  const model = path.join(dir, 'model.bin'); fs.writeFileSync(model, 'x');
+  let calls = 0; let mode = 'auto';
+  const offline = async () => { calls++; throw new Error('fetch failed'); };
+  const s = new STT({}, dir, offline, { key: 'k', region: 'westeurope' }, { whisper: { bin, model }, mode: () => mode });
+  const { execFileSync } = await import('node:child_process'); const wf = path.join(dir, 'a.webm');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', '-c:a', 'libopus', wf]); const wav = fs.readFileSync(wf);
+  assert.equal(await s.text(wav), 'Was ist ein Wal?');
+  assert.equal(calls, 1, 'erst online versucht');
+  mode = 'lokal'; calls = 0;
+  assert.equal(await s.text(wav), 'Was ist ein Wal?'); assert.equal(calls, 0, 'lokal: gar nicht online');
+});

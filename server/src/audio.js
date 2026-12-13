@@ -8,8 +8,8 @@ import os from 'node:os';
 export const OUTS = { auto: 'Wie eingerichtet (Standard)', hdmi: 'Display (HDMI)', klinke: 'Klinke (3,5 mm)', usb: 'USB-Lautsprecher' };
 
 export class Audio {
-  constructor({ file, proc = process.env.KB_ASOUND || '/proc/asound', rc = path.join(os.homedir(), '.asoundrc') } = {}) {
-    Object.assign(this, { file, proc, rc });
+  constructor({ file, proc = process.env.KB_ASOUND || '/proc/asound', rc = path.join(os.homedir(), '.asoundrc'), targetFile = file ? path.join(path.dirname(file), 'audio-target.conf') : '' } = {}) {
+    Object.assign(this, { file, proc, rc, targetFile });
   }
   /** Tonkarten mit Wiedergabe, nach Art sortiert. */
   cards(all = false) {
@@ -42,23 +42,33 @@ export class Audio {
     return this.apply();
   }
   /** Schreibt ~/.asoundrc passend zur Auswahl. Rückgabe: true, wenn sich etwas geändert hat. */
+  /** Schreibt ~/.asoundrc (wohin die Programme spielen) und – mit Ton-Brücke – das Ziel der Brücke.
+   *  Mit Brücke mischen alle Programme in die Loopback-Karte; die Brücke reicht den Mix an Display, Klinke,
+   *  USB oder Bluetooth-Kopfhörer weiter. Rückgabe: true, wenn sich etwas geändert hat. */
   apply() {
-    const out = this.choice; const card = this.cards().find(c => c.kind === out);
-    let text = '';
-    if (out !== 'auto' && card) {
-      // HDMI kann nur EIN Programm gleichzeitig hören lassen. Läuft die Ton-Brücke (einrichten.sh: snd-aloop + alsaloop),
-      // mischen alle Programme in die Loopback-Karte und die Brücke reicht den fertigen Mix ans Display weiter.
-      const loop = this.cards(true).some(c => c.id === 'Loopback') && this.bridge();
-      const dev = card.kind === 'hdmi'
-        ? (loop ? `pcm.kbout { type dmix; ipc_key 2049; ipc_perm 0666; slave { pcm "hw:CARD=Loopback,DEV=0,SUBDEV=0"; format S16_LE; channels 2; period_time 0; period_size 1024; buffer_size 8192; rate 48000 } }`
-          : `pcm.kbout { type plug; slave.pcm "hdmi:CARD=${card.id},DEV=0" }`) // ohne Brücke: direkt (dann nur ein Ton gleichzeitig)
+    const out = this.choice, cards = this.cards(), card = cards.find(c => c.kind === out);
+    const loop = this.cards(true).some(c => c.id === 'Loopback') && this.bridge();
+    const bt = this.btMac?.();
+    let text = '', target = '';
+    if (loop) {
+      text = `pcm.kbout { type dmix; ipc_key 2049; ipc_perm 0666; slave { pcm "hw:CARD=Loopback,DEV=0,SUBDEV=0"; format S16_LE; channels 2; period_time 0; period_size 1024; buffer_size 8192; rate 48000 } }`;
+      const main = card || (out === 'auto' ? (cards.find(c => c.kind === 'hdmi') ? null : cards[0]) : null) || cards.find(c => c.kind === 'hdmi') || cards[0];
+      const dev = bt && /^[0-9A-F:]{17}$/i.test(bt) ? `bluealsa:DEV=${bt},PROFILE=a2dp`
+        : main ? (main.kind === 'hdmi' ? `hdmi:CARD=${main.id},DEV=0` : `hw:CARD=${main.id},DEV=0`) : '';
+      if (dev) target = `# Von der Kinderbox geschrieben: Ziel der Ton-Brücke\npcm.kbtarget { type plug; slave.pcm "${dev}" }\n`;
+    } else if (out !== 'auto' && card) {
+      text = card.kind === 'hdmi'
+        ? `pcm.kbout { type plug; slave.pcm "hdmi:CARD=${card.id},DEV=0" }` // ohne Brücke: direkt (dann nur ein Ton gleichzeitig)
         : `pcm.kbout { type dmix; ipc_key 2048; ipc_perm 0666; slave { pcm "hw:CARD=${card.id},DEV=0"; period_time 0; period_size 1024; buffer_size 8192; rate 48000 } }`;
-      text = `# Von der Kinderbox geschrieben (Eltern-Seite → System → Ton). Nicht von Hand ändern.\npcm.softvol.slave.pcm "kbout"\n${dev}\n`;
     }
+    if (text) text = `# Von der Kinderbox geschrieben (Eltern-Seite → System → Ton). Nicht von Hand ändern.\npcm.softvol.slave.pcm "kbout"\n${text}\n`;
+    let changed = false;
+    if (this.targetFile && target) { let t = null; try { t = fs.readFileSync(this.targetFile, 'utf8'); } catch {} if (t !== target) { fs.writeFileSync(this.targetFile, target); changed = true; } }
     let cur = null; try { cur = fs.readFileSync(this.rc, 'utf8'); } catch {}
-    if (!text) { if (cur !== null && cur.startsWith('# Von der Kinderbox')) { fs.rmSync(this.rc, { force: true }); return true; } return false; }
-    if (cur === text) return false;
+    if (!text) { if (cur !== null && cur.startsWith('# Von der Kinderbox')) { fs.rmSync(this.rc, { force: true }); return true; } return changed; }
+    if (cur === text) return changed;
     if (cur !== null && !cur.startsWith('# Von der Kinderbox')) fs.copyFileSync(this.rc, this.rc + '.vorher');
     fs.writeFileSync(this.rc, text); return true;
   }
+
 }

@@ -10,6 +10,7 @@ import { Player, MpvEngine, SpotifyEngine } from './player.js';
 import { AI, TTS, STT, HomeAssistant, Hardware, AZURE_VOICES, AZURE_DEFAULT } from './services.js';
 import { readBody, readJson, run } from './util.js';
 import { Audio } from './audio.js';
+import { Bluetooth } from './bt.js';
 import { makeBackup, openBackup, restoreFiles } from './backup.js';
 import { Updater } from './updater.js';
 import { collectMemories, renderYearbook, backup, Weather } from './memories.js';
@@ -86,7 +87,7 @@ export function createApp(cfg, deps = {}) {
   const saveKeys = () => { const tmp = keysFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(keys), { mode: 0o600 }); fs.renameSync(tmp, keysFile); applyKeys(); };
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
   const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
-  const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch, cfg.tts.azure);
+  const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch, cfg.tts.azure, { mode: () => stateStore.data.sttMode || 'auto' });
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
   const hw = deps.hw || new Hardware(cfg);
   const updater = deps.updater || new Updater(cfg.update, { fetchImpl: deps.fetch });
@@ -97,6 +98,13 @@ export function createApp(cfg, deps = {}) {
   if (updater.cfg && updater.cfg !== cfg.update) for (const k of ['token', 'auto']) Object.defineProperty(updater.cfg, k, { get: () => cfg.update[k], set: v => { cfg.update[k] = v; }, enumerable: true, configurable: true });
   const weather = deps.weather || new Weather(deps.fetch);
   const audio = deps.audio || new Audio({ file: path.join(dataDir, 'audio.json') });
+  // Bluetooth-Kopfhörer: verbunden → Ton geht über die Brücke an die Kopfhörer, Lautstärke wird begrenzt
+  const bt = deps.bt || new Bluetooth({ file: path.join(dataDir, 'bt.json'), onChange: async now => {
+    try { audio.apply(); } catch {}
+    if (now) { const lim = Number(bt.cfg.max ?? 6); if ((stateStore.data.vol ?? 5) > lim) { stateStore.data.vol = lim; stateStore.save(); await hw.setVolume(lim, stateStore.data.max ?? 10).catch(() => {}); broadcast({ type: 'state', from: 'volume', state: { vol: lim, max: stateStore.data.max } }); } }
+    broadcast({ type: 'bt', connected: !!now, name: now?.name || '' });
+  } });
+  audio.btMac = () => bt.connected?.mac || '';
   try { audio.apply(); } catch (e) { console.log('Ton: ' + e.message); }
   const restart = deps.exit || (() => process.exit(0));
   let lastBackup = null;
@@ -105,6 +113,7 @@ export function createApp(cfg, deps = {}) {
   nightly.unref?.();
   updater.startAuto?.();
   if (!deps.wifi && cfg.wifi?.enabled !== false && fs.existsSync('/usr/bin/nmcli')) wifi.start();
+  if (!deps.bt) bt.start();
 
   // ---- Sitzungen für den Elternbereich ----
   const sessions = new Map(); // token -> Ablauf
@@ -239,6 +248,20 @@ export function createApp(cfg, deps = {}) {
       need(req, authed(req));
       if (m === 'GET') { let file = null; try { file = JSON.parse(fs.readFileSync(path.join(cfg.backup?.dir || '/nonexistent', 'kinderbox', 'letzte-sicherung.json'), 'utf8')); } catch {} return send(res, 200, { dir: cfg.backup?.dir || '', last: lastBackup || file }); }
       if (m === 'POST') return send(res, 200, doBackup());
+    }
+    if (m === 'GET' && p === '/api/bt/status') return send(res, 200, { connected: !!bt.connected, name: bt.connected?.name || '' });
+    if (p.startsWith('/api/bt')) {
+      need(req, authed(req));
+      if (!bt.available) return send(res, 501, { error: 'Bluetooth ist noch nicht eingerichtet (einmal einrichten.sh ausführen).' });
+      if (m === 'GET' && p === '/api/bt') return send(res, 200, { available: true, dev: bt.cfg.dev || null, max: bt.cfg.max ?? 6, connected: bt.connected, paired: await bt.paired() });
+      if (m === 'PUT' && p === '/api/bt') { const b = await readJson(req, 1e3); return send(res, 200, bt.setCfg({ max: Math.max(1, Math.min(10, Number(b.max) || 6)) })); }
+      if (m === 'POST' && p === '/api/bt/scan') return send(res, 200, { results: await bt.scan(10) });
+      const b = m === 'POST' ? await readJson(req, 1e3) : {};
+      if (m === 'POST' && p === '/api/bt/pair') return send(res, 200, { connected: await bt.pair(b.mac, b.name) });
+      if (m === 'POST' && p === '/api/bt/use') { bt.setCfg({ dev: { mac: String(b.mac || '').toUpperCase(), name: String(b.name || '').slice(0, 60) } }); return send(res, 200, { connected: await bt.connect(b.mac) }); }
+      if (m === 'POST' && p === '/api/bt/connect') return send(res, 200, { connected: await bt.connect(b.mac) });
+      if (m === 'POST' && p === '/api/bt/disconnect') return send(res, 200, { connected: await bt.disconnect(b.mac) });
+      if (m === 'POST' && p === '/api/bt/remove') return send(res, 200, { connected: await bt.remove(b.mac) });
     }
     if (p === '/api/system/audio') {
       need(req, authed(req));
@@ -411,7 +434,8 @@ export function createApp(cfg, deps = {}) {
     }
     if (m === 'POST' && p === '/api/volume') {
       const { vol, max } = await readJson(req);
-      const capped = Math.min(Number(vol), Number(max ?? stateStore.data.max ?? 10));
+      let capped = Math.min(Number(vol), Number(max ?? stateStore.data.max ?? 10));
+      if (bt.connected) capped = Math.min(capped, Number(bt.cfg.max ?? 6)); // Kopfhörer: Ohren schonen
       stateStore.data.vol = capped; if (max != null) { need(req, authed(req)); stateStore.data.max = Number(max); }
       stateStore.save(); const pct = await hw.setVolume(capped, stateStore.data.max ?? 10);
       broadcast({ type: 'state', from: 'volume', state: { vol: capped, max: stateStore.data.max } });
@@ -496,7 +520,7 @@ export function createApp(cfg, deps = {}) {
     // ---- System (nur Eltern) ----
     if (m === 'GET' && p === '/api/system') {
       need(req, authed(req));
-      const out = { ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, ha: ha.enabled, shareToken: cfg.shareToken ? true : false, spotify: null, ytdlp: null };
+      const out = { ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, sttLocal: !!stt.localCmd, sttMode: stt.mode, bt: bt.available, ha: ha.enabled, shareToken: cfg.shareToken ? true : false, spotify: null, ytdlp: null };
       try { const s = await spotify.poll(); out.spotify = { ok: true, user: s?.username || '', device: s?.device_name || '' }; } catch { out.spotify = { ok: false }; }
       try { out.ytdlp = (await run(cfg.ytdlp.bin, ['--version'], { timeout: 10000 })).trim(); } catch { out.ytdlp = ''; }
       try { const mc = fs.readFileSync('/etc/alsa/kinderbox-mic.conf', 'utf8'); out.mic = (mc.match(/CARD=([^,"]+)/) || [])[1] || ''; } catch { out.mic = null; }
@@ -512,6 +536,6 @@ export function createApp(cfg, deps = {}) {
     server, wss, player, updater, library, stateStore, libStore, recStore, broadcast,
     async start() { mpv.start?.()?.catch?.(e => console.error('mpv:', e.message)); // nicht warten: Oberfläche soll sofort laden, mpv verbindet sich nach
       await new Promise(r => server.listen(cfg.port, cfg.host, r)); return server.address(); },
-    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); wifi.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); profStore.flush(); await new Promise(r => server.close(r)); }
+    async stop() { clearInterval(player.timer); clearInterval(nightly); clearInterval(updater.timer); hw.stop?.(); wifi.stop?.(); bt.stop?.(); for (const c of wss.clients) c.terminate(); stateStore.flush(); libStore.flush(); recStore.flush(); profStore.flush(); await new Promise(r => server.close(r)); }
   };
 }

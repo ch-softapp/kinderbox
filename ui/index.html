@@ -53,6 +53,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 </style>
 <header class="top">
   <div class="clock" id="clock">--:--</div>
+  <span class="pill" id="btChip" hidden title="Kopfhörer verbunden" style="font-size:22px;padding:4px 10px">🎧</span>
   <button class="pill" id="profB" hidden aria-label="Wer spielt?" style="padding:4px 12px;font-size:26px"></button>
   <button class="pill" id="wfChip" hidden style="background:#ff8f3c;color:#2a1a00;padding:6px 12px">📶 Kein WLAN</button>
   <nav class="tabs">
@@ -2447,7 +2448,7 @@ window.onBoxPlayer=onBoxPlayer;
 var boxSock=null;
 function boxWs(){let ws;try{ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws')}catch(e){return}boxSock=ws;
  ws.onopen=()=>{fetch('api/info').then(r=>r.json()).then(j=>{if(BOX&&j.version&&BOX.version&&j.version!==BOX.version)location.reload()}).catch(()=>{})};
- ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}if(e.type==='profile'){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}if(e.type==='profiles'){profLoad();return}if(e.type==='power'){alertShow(e.off?'🌙':'🔄',e.off?'Gute Nacht!':'Bis gleich!',e.off?'Die Box schaltet sich jetzt aus.':'Die Box startet neu.');return}
+ ws.onmessage=ev=>{let e;try{e=JSON.parse(ev.data)}catch(x){return}if(e.type==='profile'){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}if(e.type==='profiles'){profLoad();return}if(e.type==='bt'){$('btChip').hidden=!e.connected;if(e.connected)speak('Kopfhörer verbunden','de',true);return}if(e.type==='power'){alertShow(e.off?'🌙':'🔄',e.off?'Gute Nacht!':'Bis gleich!',e.off?'Die Box schaltet sich jetzt aus.':'Die Box startet neu.');return}
   if(e.type==='wifi'){wifiCheck();return}
   if(e.type==='keys'){fetch('api/info').then(r=>r.json()).then(j=>{Object.assign(BOX,j);try{aiState()}catch(x){}}).catch(()=>{});return}
   if(e.type==='duo')duoMsg(e);else if(e.type==='player')onBoxPlayer(e);else if(e.type==='library')boxLibrary();else if(e.type==='rec'||e.type==='family')boxRecs();
@@ -2492,7 +2493,7 @@ async function boxPower(a){if(!window.confirm(a==='poweroff'?'Box jetzt ausschal
 $('pOff').onclick=()=>boxPower('poweroff');$('pReboot').onclick=()=>boxPower('reboot');
 async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
  try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st)}catch(e){}
- wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();$('pOff').hidden=$('pReboot').hidden=false;$('sleepB').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
+ wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();fetch('api/bt/status').then(r=>r.json()).then(j=>{$('btChip').hidden=!j.connected}).catch(()=>{});$('pOff').hidden=$('pReboot').hidden=false;$('sleepB').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];

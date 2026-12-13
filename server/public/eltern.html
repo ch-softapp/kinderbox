@@ -148,6 +148,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label class="sw"><span>Verschiedene Stimmen in der Hörspiel-Serie</span><input type="checkbox" id="multi"></label>
     <button class="b" id="saveKi" style="margin-top:10px">Speichern</button></div>
   <div class="card"><h2>Stimmen der Box</h2><p class="note" id="vState"></p><div id="vRoles"></div><button class="b" id="saveV" style="margin-top:10px">Stimmen speichern</button></div>
+  <div class="card"><h2>🎤 Spracherkennung</h2><p class="note" id="sttInfo"></p>
+    <select id="sttMode"><option value="auto">Online, ohne Internet automatisch auf der Box</option><option value="lokal">Nur auf der Box – die Stimme bleibt zu Hause</option></select></div>
   <div class="card"><h2>Fragen an die Box</h2>
     <label for="hardQ">Schwierige Fragen (z. B. „Was ist Krieg?“, „Was passiert, wenn man stirbt?“)</label>
     <select id="hardQ"><option value="eltern">An Mama/Papa verweisen (Standard)</option><option value="erklaeren">Kurz, ehrlich und beruhigend erklären – dann an Mama/Papa verweisen</option></select>
@@ -177,7 +179,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>⏻ Ausschalten</h2><p class="note">Vor dem Stecker-Ziehen bitte ausschalten, das schont die SD-Karte. Nach etwa 20 Sekunden ist die Box aus.</p>
     <div class="row"><button class="b d" id="pwOff">Box ausschalten</button><button class="b s" id="pwReb">Neu starten</button></div></div>
   <div class="card"><h2>🔊 Ton</h2><p class="note">Wo soll der Ton herauskommen? Nach dem Umstellen startet der Hörspiel-Player kurz neu. Für Spotify die Box einmal neu starten.</p>
-    <select id="audOut" class="fix"></select><div class="row" style="margin-top:8px"><button class="b s" id="audTest">Probe hören</button></div></div>
+    <select id="audOut" class="fix"></select><div class="row" style="margin-top:8px"><button class="b s" id="audTest">Probe hören</button></div>
+    <h3 style="margin:16px 0 6px">🎧 Bluetooth-Kopfhörer</h3><div id="btBox" class="note">Lädt …</div></div>
   <div class="card"><h2>💾 Sicherung &amp; Umzug</h2><p class="note">Alles in eine Datei: Einstellungen, PIN, Hörspiel-Liste, Fortschritt, Sticker, Aufnahmen und Bilder. Auf einer neuen Box (z.&nbsp;B. Pi&nbsp;4) einfach hier wiederherstellen. Offline gespeicherte Hörspiele lädt die neue Box danach selbst neu.</p>
     <label style="display:flex;gap:10px;align-items:center;margin:8px 0"><input type="checkbox" id="bkKeys" checked style="width:22px;height:22px"> Mit Schlüsseln, WLAN-Passwörtern und Spotify-Anmeldung</label>
     <p class="note" id="bkKeysNote">Die Datei enthält dann Passwörter – gut aufbewahren und nicht weitergeben.</p>
@@ -214,12 +217,12 @@ function showLogin(){$('app').hidden=true;$('login').hidden=false;$('logout').hi
 $('loginBtn').onclick=async()=>{try{await post('api/auth',{pin:$('pin').value});$('pin').value='';start()}catch(e){$('loginMsg').textContent=e.message}};
 $('pin').onkeydown=e=>{if(e.key==='Enter')$('loginBtn').click()};
 $('logout').onclick=async()=>{await post('api/logout',{});showLogin()};
-$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd();loadAud()}if(b.dataset.t==='use'){renderUse();rsInfo()}if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
+$('tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.t));if(b.dataset.t==='sys'){loadSys();loadUpd();loadAud();loadBt()}if(b.dataset.t==='use'){renderUse();rsInfo()}if(b.dataset.t==='mem')loadMem();if(b.dataset.t==='ki'){loadKeys();loadVoices()}if(b.dataset.t==='sys'){loadKeys();loadWifi()}};
 
 async function start(){const info=await api('api/info');if(!info.authed){showLogin();return}
  $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;await loadState();await loadLib();await loadRecs();loadShare();
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
- ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='profile'){loadState(true);return}if(e.type==='profiles'){loadKids();return}if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
+ ws.onmessage=ev=>{const e=JSON.parse(ev.data);if(e.type==='profile'){loadState(true);return}if(e.type==='bt'){if(document.querySelector('#t-sys.on,#t-sys:not([hidden])'))loadBt();msg(e.connected?'🎧 '+e.name+' verbunden':'🎧 Kopfhörer getrennt');return}if(e.type==='profiles'){loadKids();return}if(e.type==='library')loadLib();else if(e.type==='rec'||e.type==='family')loadRecs();else if(e.type==='state'&&e.from!=='eltern')loadState(true)}}
 
 /* ---------- Bibliothek ---------- */
 let offT;async function loadOff(){try{const o=await api('api/offline');clearTimeout(offT);if(o.waiting)offT=setTimeout(loadOff,15000);$('offAuto').checked=o.auto;
@@ -264,7 +267,7 @@ async function loadShare(){try{const j=await api('api/share-info');const d=$('sh
 
 /* ---------- Zustand ---------- */
 const F=['sleep','gameLim','wake','alarm','dayMode','kidName','kidPron','cdName','cdDate','lat','lon'];
-async function loadState(quiet){S=await api('api/state');loadWx();loadKids();
+async function loadState(quiet){S=await api('api/state');loadWx();loadKids();loadStt();
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
  $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;$('weekOnly').checked=!!S.weekOnly;
@@ -310,6 +313,22 @@ async function loadKids(){try{const j=await api('api/profiles');const box=$('kid
 $('kidAdd').onclick=async()=>{const n=$('kidNew').value.trim();if(!n)return;try{await post('api/profiles',{name:n,ico:$('kidIco').value});$('kidNew').value='';msg(n+' angelegt');loadKids()}catch(e){msg(e.message)}};
 const pw=async a=>{if(!window.confirm(a==='poweroff'?'Box jetzt ausschalten?':'Box jetzt neu starten?'))return;try{const r=await post('api/system/'+a,{});msg(r.msg)}catch(e){msg(e.message)}};
 $('pwOff').onclick=()=>pw('poweroff');$('pwReb').onclick=()=>pw('reboot');
+async function loadBt(){const box=$('btBox');try{const j=await api('api/bt');box.innerHTML='';
+ const c=j.connected;box.append(el('p',{className:'note',textContent:c?`✅ Verbunden: ${c.name} – der Ton läuft über die Kopfhörer.`:j.dev?`Gewählt: ${j.dev.name} (gerade nicht verbunden – Kopfhörer einschalten)`:'Noch keine Kopfhörer gekoppelt.'}));
+ const mx=el('input',{type:'range',min:1,max:10,value:j.max});mx.onchange=async()=>{await api('api/bt',{method:'PUT',body:JSON.stringify({max:+mx.value})});msg('Höchste Lautstärke für Kopfhörer: '+mx.value)};
+ box.append(el('label',{textContent:'Höchste Lautstärke mit Kopfhörern (schont die Ohren)'}),mx);
+ for(const d of j.paired){const b=(t,l,f)=>{const x=el('button',{textContent:t,title:l});x.setAttribute('aria-label',l);x.onclick=f;return x};
+  box.append(el('div',{className:'item'},el('div',{className:'ph',textContent:'🎧'}),el('div',{className:'t'},d.name,el('small',{textContent:d.connected?'verbunden':'gekoppelt'})),
+   d.connected?b('⏏','Trennen',async()=>{await post('api/bt/disconnect',{mac:d.mac});loadBt()}):b('🔗','Verbinden',async()=>{try{await post('api/bt/use',{mac:d.mac,name:d.name});loadBt()}catch(e){msg(e.message)}}),
+   b('🗑','Entfernen',async()=>{if(window.confirm(d.name+' entfernen?')){await post('api/bt/remove',{mac:d.mac});loadBt()}})))}
+ const sb=el('button',{className:'b s',textContent:'🔎 Kopfhörer suchen'});const res=el('div');
+ sb.onclick=async()=>{sb.disabled=true;res.textContent='Suche läuft (ca. 10 Sekunden) … Kopfhörer jetzt in den Kopplungsmodus bringen (meist Knopf lange drücken, bis es blinkt).';
+  try{const r=await post('api/bt/scan',{});res.innerHTML='';if(!r.results.length)res.textContent='Nichts gefunden. Kopplungsmodus an? Nochmal suchen.';
+   for(const d of r.results){const k=el('button',{textContent:'Koppeln'});k.onclick=async()=>{k.disabled=true;k.textContent='…';try{await post('api/bt/pair',{mac:d.mac,name:d.name});msg(d.name+' ist verbunden');loadBt()}catch(e){msg(e.message);k.disabled=false;k.textContent='Koppeln'}};
+    res.append(el('div',{className:'item'},el('div',{className:'ph',textContent:'🎧'}),el('div',{className:'t'},d.name,el('small',{textContent:d.paired?'schon gekoppelt':''})),k))}}catch(e){res.textContent=e.message}sb.disabled=false};
+ box.append(el('div',{className:'row',style:'margin-top:8px'},sb),res)}catch(e){box.textContent=e.message}}
+$('sttMode').onchange=()=>saveState({sttMode:$('sttMode').value}).then(()=>msg('Gespeichert'));
+async function loadStt(){try{const j=await api('api/system');$('sttMode').value=S.sttMode||'auto';$('sttInfo').textContent=j.sttLocal?'✅ Offline-Erkennung ist installiert: Die Box versteht Fragen auch ohne Internet.':'Offline-Erkennung ist noch nicht installiert (empfohlen ab Pi 4). Einmal per SSH: sudo sh /opt/kinderbox/app/deploy/offline-sprache.sh – dauert ca. 20 Minuten.'}catch(e){}}
 $('saveSet').onclick=()=>{const p={};for(const k of F)p[k]=$(k).value;p.sleep=+p.sleep;p.gameLim=+p.gameLim;p.lat=parseFloat(String(p.lat).replace(',','.'))||47.78;p.lon=parseFloat(String(p.lon).replace(',','.'))||9.61;p.wake=p.wake||'07:00';saveState(p).catch(e=>msg(e.message))};
 $('pinBtn').onclick=async()=>{try{await post('api/pin',{pin:$('newPin').value});$('newPin').value='';msg('PIN geändert')}catch(e){msg(e.message)}};
 

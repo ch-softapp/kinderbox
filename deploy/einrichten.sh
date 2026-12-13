@@ -25,6 +25,15 @@ if grep -q kbhdmi /etc/asound.conf 2>/dev/null; then
 fi
 systemctl daemon-reload 2>/dev/null || true
 systemctl enable kinderbox-hdmiton.service 2>/dev/null || true
+# Bluetooth-Kopfhörer: BlueZ + BlueALSA (Ton läuft über die Ton-Brücke)
+if ! dpkg -s bluez-alsa-utils >/dev/null 2>&1; then
+  apt-get update -qq || true
+  apt-get install -y -qq bluez bluez-alsa-utils libasound2-plugin-bluez >/dev/null 2>&1 || echo "Hinweis: Bluetooth-Pakete konnten nicht installiert werden (Internet?)"
+fi
+usermod -aG bluetooth kinderbox 2>/dev/null || true
+rfkill unblock bluetooth 2>/dev/null || true
+systemctl enable --now bluetooth 2>/dev/null || true
+systemctl enable --now bluealsa 2>/dev/null || true
 # 3) Ein-/Aus-Taster an GPIO3 (Pin 5) und GND (Pin 6): kurz drücken = sauber herunterfahren,
 #    im ausgeschalteten Zustand drücken = Box startet (das kann der Pi von Haus aus)
 BOOTCFG=/boot/firmware/config.txt; [ -f "$BOOTCFG" ] || BOOTCFG=/boot/config.txt
