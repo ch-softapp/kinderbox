@@ -517,6 +517,7 @@ html.kiosk,html.kiosk *{cursor:none!important}
 .const{background:radial-gradient(circle at 50% 30%,#1c1a3a,#07060f);border-radius:18px;width:100%;max-width:340px;display:block}
 </style>
   <section class="view" id="vWorld"><div class="home" id="worldGrid"></div><p class="note" style="margin-top:12px" id="worldNote"></p></section>
+  <section class="view" id="vFav"><div class="ghead"><h2>❤️ Meine Lieblinge</h2></div><div class="home" id="favGrid"></div><p class="note" style="margin-top:12px" id="favNote"></p></section>
   <section class="view" id="vW"></section>
 </main>
 
@@ -640,6 +641,10 @@ html.kiosk,html.kiosk *{cursor:none!important}
 </style>
 <div class="night" id="night"><div><div class="amp"></div><div class="npet" id="nPet"></div><h2 id="nTxt"></h2><p id="nSub"></p><button class="pill" id="nDemo">Morgen simulieren (Demo)</button><p style="font-size:13px">Eltern: zum Beenden 2 Sekunden auf den Bildschirm drücken.</p></div></div>
 <style>
+.card.isfav::before{z-index:3;content:'❤️';position:absolute;top:6px;right:8px;font-size:20px;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+.card{-webkit-touch-callout:none;user-select:none}.card.lp{transform:scale(.94);transition:transform .6s}
+.favpop{position:fixed;z-index:95;font-size:70px;pointer-events:none;transform:translate(-50%,-50%);animation:favpop .9s ease-out forwards}
+@keyframes favpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-60%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-160%) scale(.8)}}
 .scrtask{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#2a2440;border-top:2px solid #ffab19}
 .scrtask[hidden]{display:none}.scrti{font-size:30px}.scrtx{flex:1;font-size:16px;line-height:1.3}.scrtx b{color:#ffd180;margin-right:4px}.scrtx div{margin-top:4px}
 .sbk{display:inline-block;padding:4px 10px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;margin:2px 4px 2px 0;box-shadow:inset 0 -3px rgba(0,0,0,.18)}
@@ -2243,13 +2248,14 @@ TILES.explore.c=['#3ddc97','#118a6a'];
 TILES.feel={t:'Wie geht’s dir?',ico:'😊',c:['#ff8fb1','#b4476e'],m:['tab.day','day.feel'],go:()=>wFeel()};
 TILES.advent={t:'Adventskalender',ico:'🎄',c:['#3ddc97','#0f6b4c'],m:['tab.day','day.advent'],go:()=>wAdvent(),when:()=>{const d=new Date();return d.getMonth()===11&&d.getDate()<=26}};
 TILES.school={t:'Schule',ico:'🎒',c:['#4cb6ff','#1b5fa6'],m:['tab.day','day.school'],go:()=>wSchool(),when:()=>!!(S.school&&S.school.on)};
-const homeList=()=>['day','hear','play','paint','explore',on('pet')?'pet':'album'],HUB=['advent','rout','school','feel','dress','today','teeth','light','night'];
+const homeList=()=>['day','hear','play','fav','explore',on('pet')?'pet':'album'],HUB=['advent','rout','school','feel','dress','today','teeth','light','night'];
 const HL={morgen:['day','rout','dress','advent'],tag:['play','today'],abend:['day','teeth','night','feel','school'],nacht:['day','night']};
 const PARTN={morgen:'Morgen',tag:'Nachmittag',abend:'Abend',nacht:'Nacht'};
 function part(){if(S.dayMode&&S.dayMode!=='auto')return S.dayMode;const h=new Date().getHours();return h<5||h>=21?'nacht':h<11?'morgen':h<17?'tag':'abend'}
 const tileOk=k=>TILES[k].m.every(on)&&(!TILES[k].when||TILES[k].when());
 const tileHtml=k=>{const x=TILES[k],t=k==='pet'?(S.pet.name||'Mein Wesen'):x.t,cv=k==='pet'?`<div class="cv" style="background:linear-gradient(160deg,#ffd6e5,#b48cff)">${petSvg()}</div>`:cover(x);
  return `<button class="card${HL[part()].includes(k)?' hl':''}" data-h="${k}" aria-label="${esc(t)}">${cv}<span class="ttl">${esc(t)}</span></button>`};
+TILES.fav={t:'Lieblinge',ico:'❤️',c:['#ff8fb1','#c2185b'],m:[],go:()=>{renderFav();show('vFav')}};
 TILES.pet={t:'Mein Wesen',ico:'🐣',c:['#ffd6e5','#b48cff'],m:['pet'],go:wPet};
 function renderHome(){petGreet();const ks=homeList().filter(tileOk);$('homeGrid').classList.toggle('few',ks.length<=2);$('homeGrid').innerHTML=ks.map(tileHtml).join('')}
 function renderHub(){const ks=HUB.filter(tileOk);$('hubGrid').classList.toggle('n4',ks.length>=7&&ks.length<=8);$('hubGrid').classList.toggle('n5',ks.length>8);$('hubGrid').innerHTML=ks.map(tileHtml).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>'}
@@ -2512,6 +2518,37 @@ function scratchOpen(){if(!SCR.installed){alertShow('🧩','Noch nicht installie
   const ov=document.createElement('div');ov.className='profov';ov.innerHTML=`<div class="profbox"><h2>Meine Projekte</h2><div class="profl">${j.projects.length?j.projects.map(p=>`<button class="profk" data-p="${esc(p.name)}" aria-label="${esc(p.name)}"><span>🧩</span>${esc(p.name)}</button>`).join(''):'<p class="note">Noch nichts gespeichert.</p>'}</div></div>`;
   ov.onclick=async e=>{const b=e.target.closest('[data-p]');if(!b){if(e.target===ov)ov.remove();return}ov.remove();const vm=scrVm();if(!vm){alertShow('📂','Öffnen','Hier bitte über das Menü „Datei“ öffnen.');return}
    try{const buf=await (await fetch('api/scratch/projects/'+encodeURIComponent(b.dataset.p))).arrayBuffer();await vm.loadProject(scrBuf(buf))}catch(x){alertShow('😕','Öffnen ging nicht',String(x.message||x))}};document.body.append(ov)}catch(e){}}}
+
+/* ---------- Lieblinge: lange drücken auf Spiel, Hörspiel, Sender, Entdecken oder Mein-Tag-Kachel ---------- */
+const FAVMAX=12;
+function favItem(k){const [t,id]=[k[0],k.slice(2)];
+ if(t==='g'){const g=GAMES.find(x=>x.id===id);return g&&gamePool().includes(id)?{o:g,t:g.t,go:()=>startGame(id)}:null}
+ if(t==='s'){const o=STORIES.find(x=>x.id===id);return o?{o,t:o.t,live:!!o.radio,go:()=>open(id)}:null}
+ if(t==='w'){const w=WORLD.find(x=>x.id===id);return w&&on('w.'+id)?{o:w,t:w.t,go:()=>openWorld(id)}:null}
+ if(t==='t'){const x=TILES[id];return x&&tileOk(id)?{o:x,t:x.t,go:x.go}:null}return null}
+const favKey=b=>b.dataset.g?'g:'+b.dataset.g:b.dataset.s?'s:'+b.dataset.s:b.dataset.w?'w:'+b.dataset.w:b.dataset.h&&b.closest('#hubGrid')?'t:'+b.dataset.h:b.dataset.fk||null;
+function renderFav(){const fs=(S.favs||[]).map(k=>[k,favItem(k)]).filter(x=>x[1]);
+ $('favGrid').innerHTML=fs.map(([k,x])=>`<button class="card fav" data-fk="${k}" aria-label="${esc(x.t)}">${cover(x.o)}${x.live?'<span class="badge" style="background:#ff3b5c">🔴 Live</span>':''}<span class="ttl">${esc(x.t)}</span></button>`).join('');
+ const tip='Halte deinen Finger lange auf ein Spiel oder Hörspiel. Dann kommt es hierher zu deinen Lieblingen.';
+ $('favNote').textContent=fs.length?'Lange drücken nimmt etwas wieder heraus.':'💡 '+tip;if(!fs.length)speak(tip,'de',true)}
+$('favGrid').onclick=e=>{const b=e.target.closest('[data-fk]');if(b&&armed(b)){const x=favItem(b.dataset.fk);if(x)x.go()}};
+function favToggle(b){const k=favKey(b);if(!k)return;S.favs=S.favs||[];const i=S.favs.indexOf(k),name=b.getAttribute('aria-label')||'';
+ if(i>=0){S.favs.splice(i,1);tone(330,.12);speak(name+' ist nicht mehr bei deinen Lieblingen.','de',true)}
+ else{if(S.favs.length>=FAVMAX){tone(220,.2);speak('Du hast schon '+FAVMAX+' Lieblinge. Nimm erst einen heraus.','de',true);return}
+  S.favs.push(k);tone(880,.08);setTimeout(()=>tone(1175,.1),90);speak(name+' ist jetzt bei deinen Lieblingen!','de',true);
+  const r=b.getBoundingClientRect(),h=document.createElement('div');h.className='favpop';h.textContent='❤️';h.style.left=(r.left+r.width/2)+'px';h.style.top=(r.top+r.height/2)+'px';document.body.append(h);setTimeout(()=>h.remove(),900)}
+ save();favMark();if(view==='vFav')renderFav()}
+const FAVSEL='#gameGrid [data-g],#libGrid [data-s],#worldGrid [data-w],#hubGrid [data-h],#favGrid [data-fk]';
+function favMark(){const f=new Set(S.favs||[]);document.querySelectorAll(FAVSEL).forEach(b=>b.classList.toggle('isfav',f.has(favKey(b))&&!b.closest('#favGrid')))}
+['gameGrid','libGrid','worldGrid','hubGrid'].forEach(id=>new MutationObserver(favMark).observe($(id),{childList:true,subtree:true}));
+{let lpT=null,lpB=null,lpX=0,lpY=0,lpDone=0;
+ const cancel=()=>{clearTimeout(lpT);lpT=null;if(lpB)lpB.classList.remove('lp');lpB=null};
+ document.addEventListener('pointerdown',e=>{const b=e.target.closest(FAVSEL);if(!b||b.disabled)return;cancel();lpB=b;lpX=e.clientX;lpY=e.clientY;b.classList.add('lp');
+  lpT=setTimeout(()=>{const x=lpB;cancel();if(x){lpDone=Date.now();if(armB){armB.classList.remove('armed');armB=null}favToggle(x)}},650)},true);
+ document.addEventListener('pointermove',e=>{if(lpB&&Math.hypot(e.clientX-lpX,e.clientY-lpY)>12)cancel()},true);
+ ['pointerup','pointercancel','scroll'].forEach(t=>document.addEventListener(t,()=>{if(lpT)cancel()},true));
+ window.addEventListener('click',e=>{if(Date.now()-lpDone<700&&e.target.closest(FAVSEL)){e.stopPropagation();e.preventDefault();lpDone=0}},true);
+ document.addEventListener('contextmenu',e=>{if(e.target.closest(FAVSEL))e.preventDefault()},true)}
 /* ---------- Scratch-Aufgaben: Startprojekt, Schritte zum Vorlesen, Prüfung ---------- */
 const SB={flag:['ev','Wenn 🏁 angeklickt wird',1],klick:['ev','Wenn diese Figur angeklickt wird',1],
  gehe:['mo','gehe <i>10</i>er Schritt'],dreh:['mo','drehe dich ↻ um <i>15</i> Grad'],ay:['mo','ändere y um <i>10</i>'],
@@ -2686,7 +2723,7 @@ async function boxMic(){if(boxRec){boxRec.stop();return}
 /* ---------- Nutzung mitzählen (für die Eltern-Seite) ---------- */
 S.usage=S.usage||{};let act='start',lastTouch=Date.now(),usageN=0;
 document.addEventListener('pointerdown',e=>{if(frameOn){frameOff(e);return}lastTouch=Date.now()},true);document.addEventListener('click',e=>{if(Date.now()-lastTouch<400&&e.target.closest&&e.target.closest('#frame'))e.stopPropagation()},true);
-const ACTMAP={vHome:'start',vHub:'tag',vLib:'hoeren-liste',vPlayer:'hoeren',vRec:'aufnehmen',vGames:'spiele-liste',vWorld:'entdecken-liste',vPet:'wesen',vAlbum:'sticker',vDay:'tag'};
+const ACTMAP={vHome:'start',vHub:'tag',vLib:'hoeren-liste',vPlayer:'hoeren',vRec:'aufnehmen',vGames:'spiele-liste',vWorld:'entdecken-liste',vPet:'wesen',vAlbum:'sticker',vDay:'tag',vFav:'lieblinge'};
 function trackUsage(){if(document.hidden)return;const d=ymd(new Date()),u=S.usage[d]||(S.usage[d]={});
  if(Date.now()-lastTouch<120000){u[act]=(u[act]||0)+1;u._bild=(u._bild||0)+1}
  if(playing)u._hoeren=(u._hoeren||0)+1;
