@@ -45,6 +45,10 @@ echo 'kinderbox ALL=(root) NOPASSWD: /usr/local/sbin/kinderbox-display' > /etc/s
 MODE=1024x600; [ -r /etc/kinderbox/display ] && MODE="$(tr -d ' \n' < /etc/kinderbox/display)"
 /usr/local/sbin/kinderbox-display "$MODE" || true
 command -v wlr-randr >/dev/null 2>&1 || apt-get install -y -qq wlr-randr >/dev/null 2>&1 || true
+# 6) Benutzer-Assistent von Raspberry Pi OS („Please enter new username“) abschalten.
+#    Er war in den Abbildern eingeschaltet und lief versteckt hinter der Kinderbox – je nach Startreihenfolge kam er nach vorn.
+systemctl disable --now userconfig.service >/dev/null 2>&1 || true
+rm -f /etc/systemd/system/multi-user.target.wants/userconfig.service
 # 4) Mauszeiger ausblenden
 sh "$DIR/hide-cursor.sh" --no-restart
 [ "${1:-}" = "--no-restart" ] || systemctl restart kinderbox-hdmiton kinderbox kinderbox-kiosk 2>/dev/null || true
