@@ -575,7 +575,7 @@ html.kiosk,html.kiosk *{cursor:none!important}
   <div class="par">
     <h3>Elternbereich</h3>
     <p>Geschützt durch deine 4-stellige PIN.</p>
-    <div class="ptabs"><button id="ptA" aria-pressed="true">Einstellungen</button><button id="ptF" aria-pressed="false">Funktionen</button><button id="ptH" aria-pressed="false">Familie &amp; Haus</button><button id="ptK" aria-pressed="false">KI</button></div>
+    <div class="ptabs"><button id="ptA" aria-pressed="true">Einstellungen</button><button id="ptF" aria-pressed="false">Funktionen</button><button id="ptH" aria-pressed="false">Familie &amp; Haus</button><button id="ptK" aria-pressed="false">KI</button><button id="ptS" aria-pressed="false">📶 WLAN &amp; Update</button></div>
     <div id="pA">
       <label for="pKid">Name des Kindes (für Wesen und Hörspiel-Serie)</label>
       <div class="row"><input id="pKid" placeholder="z. B. Max"><select id="pPron" style="max-width:150px"><option value="">Pronomen egal</option><option value="er">er</option><option value="sie">sie</option></select></div>
@@ -610,6 +610,21 @@ html.kiosk,html.kiosk *{cursor:none!important}
       <label for="pFamN">„Familie liest vor“ – Aufnahme hinzufügen</label>
       <div class="row"><input id="pFamN" placeholder="Oma"><label class="sec" style="margin:0;width:auto;text-align:center;cursor:pointer">Tondatei<input type="file" id="pFamF" accept="audio/*" hidden></label></div>
       <p class="hint" id="pFamS">Im Prototyp nur bis zum Neuladen gespeichert. Auf der Box nimmt Oma am Handy auf und die Datei landet direkt hier.</p>
+    </div>
+    <div id="pS" hidden>
+      <h4 class="psh">📶 WLAN</h4><p class="hint" id="wStat">…</p>
+      <div class="prow"><button class="pbtn" id="wScan">🔍 WLAN suchen</button><button class="pbtn alt" id="wOther">✏️ Name selbst eingeben</button></div>
+      <div id="wList"></div>
+      <div id="wForm" hidden class="pbox"><label for="wSsid">WLAN-Name</label><input id="wSsid" autocomplete="off" spellcheck="false">
+        <label for="wPass">Passwort</label><div class="prow"><input id="wPass" type="password" autocomplete="off" spellcheck="false" style="flex:1"><button class="pbtn alt" id="wEye" aria-label="Passwort zeigen">👁</button></div>
+        <div class="prow"><button class="pbtn" id="wGo">Verbinden</button><button class="pbtn alt" id="wCancel">Abbrechen</button></div><p class="hint" id="wMsg"></p></div>
+      <div id="wSaved"></div>
+      <h4 class="psh">🖥️ Bildschirm</h4><p class="hint" id="dStat">…</p>
+      <div class="prow"><select id="dMode" style="flex:1"></select><button class="pbtn" id="dGo">Übernehmen</button></div>
+      <p class="hint">Nach dem Umstellen fragt die Box „Beibehalten?“. Tippst du nichts an, stellt sie nach 10 Sekunden von selbst zurück.</p>
+      <h4 class="psh">⬇️ Updates</h4><p class="hint" id="uStat">…</p>
+      <div class="prow"><button class="pbtn alt" id="uChk">Nach Updates suchen</button><button class="pbtn" id="uGo" hidden>Jetzt aktualisieren</button></div>
+      <label class="pchk"><input type="checkbox" id="uAuto"> Automatisch aktualisieren (nachts)</label>
     </div>
     <div id="pK" hidden>
       <p class="hint" id="pAiState"></p>
@@ -684,6 +699,18 @@ html.kiosk,html.kiosk *{cursor:none!important}
 @keyframes sndp{to{transform:scale(1.07);box-shadow:0 0 0 10px rgba(179,136,255,.35)}}
 .sndgrid{grid-template-columns:repeat(8,1fr)!important;max-height:260px;overflow:auto;gap:6px!important}.sndgrid .sop{min-height:0;padding:4px 2px}.sndgrid .sop .emo{font-size:34px}.sndgrid .sop span{font-size:11px;line-height:1.1}
 .ch.me{display:inline-flex;flex-direction:column;align-items:center;background:#5b3fa6}.ch.me small{font-size:11px;font-weight:800}.stw{margin-top:10px}
+#pS .psh{margin:14px 0 4px;font-size:17px}.prow{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.pbtn{background:#211a28;color:#fff;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px}.pbtn.alt{background:#e2dbef;color:#211a28}.pbtn:disabled{opacity:.5}
+.pnet{display:flex;justify-content:space-between;align-items:center;width:100%;background:#fff;border-radius:12px;padding:10px 12px;margin:5px 0;color:#211a28;font-size:16px;text-align:left}.pnet small{color:#777}
+.pbox{background:#fff;border-radius:14px;padding:10px 12px;margin:8px 0}
+.dconf{position:fixed;inset:0;z-index:300;background:rgba(10,8,20,.88);display:flex;align-items:center;justify-content:center;text-align:center;color:#fff}
+.dconf>div{background:#2f2a3a;border-radius:24px;padding:24px 30px}.dconf h2{margin:0 0 6px}.dconf .dcn{font-size:20px;margin:8px 0 16px}.dconf .pbtn{font-size:20px;padding:14px 22px}
+#osk{position:fixed;left:0;right:0;bottom:0;z-index:250;background:#cfc8dc;padding:6px 6px 8px;box-shadow:0 -4px 16px rgba(0,0,0,.35);user-select:none}
+#osk>div{display:flex;gap:5px;justify-content:center;margin:4px 0}#osk button{flex:1;max-width:84px;height:46px;border-radius:9px;background:#fff;color:#211a28;font-size:21px;font-weight:600;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+#osk button.fn{background:#a99fbf;color:#fff;font-size:17px;max-width:110px}#osk button.sp{max-width:340px;flex:5;font-size:15px}#osk button.on{background:#5b3fa6}
+body.oskon .par{padding-bottom:300px}body.oskon #pDone{display:none}
+.pchk{display:flex;align-items:center;gap:10px;font-size:16px;margin:8px 0}.pchk input{width:26px;height:26px}
+.dconf .dbtns{display:flex;gap:12px;justify-content:center}.dconf #dcKeep{background:#2e9e6a}
 .scrtask{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#2a2440;border-top:2px solid #ffab19}
 .scrtask[hidden]{display:none}.scrti{font-size:30px}.scrtx{flex:1;font-size:16px;line-height:1.3}.scrtx b{color:#ffd180;margin-right:4px}.scrtx div{margin-top:4px}
 .sbk{display:inline-block;padding:4px 10px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;margin:2px 4px 2px 0;box-shadow:inset 0 -3px rgba(0,0,0,.18)}
@@ -2824,6 +2851,7 @@ async function boxRecs(){try{const a=await (await fetch('api/rec')).json(),b=awa
  RECS.length=0;a.items.forEach((r,i)=>RECS.push({id:r.id,t:r.t,url:r.url,fx:r.fx,ico:['🦖','🐢','🦄','🐙'][i%4],c:['#7c6cf0','#2e2477']}));
  FAM.length=0;b.items.forEach(r=>FAM.push({t:r.t,url:r.url}));renderLib()}catch(e){}}
 async function boxReloadState(){try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st);normalizeS();applyMods();renderVol();renderPlayer();huntNotify()}catch(e){}}
+setTimeout(()=>{if(BOX)dispBootCheck()},2500);
 function huntNotify(){const P=S.huntPlan,R=S.huntRun;if(!P||!R||R.id!==P.id||R.done||R.seen||S.huntSeenId===P.id)return;S.huntSeenId=P.id;save();
  alertShow('🏴‍☠️','Ahoi! Eine Schatzsuche!','Im Haus ist ein Schatz versteckt. Bist du bereit?');$('alOk').textContent='Los geht’s!';const ok=$('alOk'),f=()=>{ok.removeEventListener('click',f);ok.textContent='OK';openWorld('hunt')};ok.addEventListener('click',f);fanfare();speak('Ahoi! Im Haus ist ein Schatz versteckt! Bist du bereit für die Schatzsuche?','de',true)}
 function onBoxPlayer(e){if(!e||!e.id)return;const o=STORIES.find(s=>s.id===e.id);if(!o)return;cur=o;playing=!!e.playing;if(e.chapters&&e.chapters.length)o.ch=e.chapters.map(x=>x||0);
@@ -3314,8 +3342,64 @@ $('pKeys').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k
  if(pinIn===(S.pin||'0000')){pinFail=0;$('pinOv').classList.remove('on');pinOk()}
  else{pinFail++;const bx=$('pinBox');bx.classList.remove('no');void bx.offsetWidth;bx.classList.add('no');pinIn='';setTimeout(pinDots,300);
   if(pinFail>=3){pinLockUntil=Date.now()+60000*Math.min(10,pinFail-2);$('pinMsg').textContent='Zu viele Versuche. Gesperrt für '+Math.min(10,pinFail-2)+' Minute(n).'}else $('pinMsg').textContent='Falsche PIN.'}};
-function ptab(k){['A','F','H','K'].forEach(x=>{$('p'+x).hidden=x!==k;$('pt'+x).setAttribute('aria-pressed',x===k)})}
-$('ptA').onclick=()=>ptab('A');$('ptF').onclick=()=>ptab('F');$('ptH').onclick=()=>ptab('H');$('ptK').onclick=()=>ptab('K');
+function ptab(k){if(k==='S')sysLoad();['A','F','H','K','S'].forEach(x=>{$('p'+x).hidden=x!==k;$('pt'+x).setAttribute('aria-pressed',x===k)})}
+$('ptA').onclick=()=>ptab('A');$('ptF').onclick=()=>ptab('F');$('ptH').onclick=()=>ptab('H');$('ptK').onclick=()=>ptab('K');$('ptS').onclick=()=>ptab('S');
+/* ---------- Elternbereich an der Box: WLAN, Bildschirm, Updates ---------- */
+const papi=async(p,o={})=>{const r=await fetch(p,{headers:o.body?{'content-type':'application/json'}:{},...o});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('Fehler '+r.status));return j};
+async function sysLoad(){wifiLoad();dispLoad();updLoad(false)}
+async function wifiLoad(){try{const j=await papi('api/wifi');const st=j.status;
+  $('wStat').textContent=st.mode==='wlan'?`✅ Verbunden mit „${st.ssid}“ (${st.ip})`:st.wired?`✅ Mit Kabel verbunden (${st.ip})`:st.mode==='hotspot'?'📡 Kein WLAN – die Box macht gerade ihren eigenen Hotspot auf. Wähle unten ein WLAN.':'⚠️ Nicht verbunden';
+  $('wSaved').innerHTML=j.nets.length?`<p class="hint" style="margin-top:8px">Gespeicherte WLANs:</p>`+j.nets.map(n=>`<div class="pnet"><span>${n.active?'✅':'📶'} ${esc(n.ssid)}</span><button class="pbtn alt" data-del="${n.uuid}" aria-label="${esc(n.ssid)} vergessen">Vergessen</button></div>`).join(''):'';
+  $('wSaved').querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirmBox(`„${b.closest('.pnet').textContent.replace('Vergessen','').trim()}“ vergessen?`))return;try{await papi('api/wifi/'+b.dataset.del,{method:'DELETE'});wifiLoad()}catch(e){$('wStat').textContent=e.message}})}catch(e){$('wStat').textContent=e.message}}
+const confirmBox=t=>window.confirm(t);
+function wifiForm(ssid,secure=true){$('wForm').hidden=false;$('wSsid').value=ssid||'';$('wSsid').readOnly=!!ssid;$('wPass').value='';$('wPass').type='password';$('wPass').parentNode.hidden=!secure;$('wMsg').textContent='';(ssid?(secure?$('wPass'):$('wGo')):$('wSsid')).focus();$('wForm').scrollIntoView({block:'nearest'})}
+$('wScan').onclick=async()=>{$('wList').innerHTML='<p class="hint">Suche WLANs … (dauert ein paar Sekunden)</p>';try{const l=await papi('api/wifi/scan');
+  $('wList').innerHTML=l.length?l.slice(0,12).map(n=>`<button class="pnet" data-ssid="${esc(n.ssid)}" data-sec="${n.secure?1:0}"><span>${n.inUse?'✅':n.signal>66?'📶':n.signal>33?'📶':'📶'} ${esc(n.ssid)} ${n.secure?'🔒':''}</span><small>${n.signal}%</small></button>`).join(''):'<p class="hint">Kein WLAN gefunden. Probier „Name selbst eingeben“.</p>';
+  $('wList').querySelectorAll('[data-ssid]').forEach(b=>b.onclick=()=>wifiForm(b.dataset.ssid,b.dataset.sec==='1'))}catch(e){$('wList').innerHTML=`<p class="hint">${esc(e.message)}</p>`}};
+$('wOther').onclick=()=>wifiForm('',true);$('wCancel').onclick=()=>{$('wForm').hidden=true;oskHide()};
+$('wEye').onclick=()=>{$('wPass').type=$('wPass').type==='password'?'text':'password'};
+$('wGo').onclick=async()=>{const ssid=$('wSsid').value.trim(),password=$('wPass').parentNode.hidden?'':$('wPass').value;oskHide();
+  if(!ssid){$('wMsg').textContent='Bitte den WLAN-Namen eingeben.';return}if(password&&password.length<8){$('wMsg').textContent='Ein WLAN-Passwort hat mindestens 8 Zeichen.';return}
+  $('wMsg').textContent='Verbinde … (bis zu 45 Sekunden)';$('wGo').disabled=true;
+  try{const r=await papi('api/wifi',{method:'POST',body:JSON.stringify({ssid,password,connect:true})});$('wMsg').textContent=r.connected===false?'⚠️ '+r.error:'✅ Verbunden!';if(r.connected!==false){$('wForm').hidden=true;$('wList').innerHTML='';fanfare()}wifiLoad()}
+  catch(e){$('wMsg').textContent='⚠️ '+e.message}finally{$('wGo').disabled=false}};
+async function dispLoad(){try{const j=await papi('api/display');const cur=j.live||j.saved;
+  $('dStat').textContent=`Jetzt: ${j.live||'?'}${j.saved!=='auto'?' · gespeichert: '+j.saved:' · automatisch'}${j.liveOk?'':' · Umstellen braucht einen Neustart'}`;
+  $('dMode').innerHTML=`<option value="auto">Automatisch (wie das Display es meldet)</option>`+j.all.map(m=>`<option value="${m}"${m===(j.saved!=='auto'?j.saved:cur)?' selected':''}>${m}${j.reported.includes(m)?'':' (nicht gemeldet)'}${m==='1024x600'?' – 7-Zoll-Display':''}</option>`).join('')}catch(e){$('dStat').textContent=e.message}}
+$('dGo').onclick=async()=>{const mode=$('dMode').value;try{const r=await papi('api/display',{method:'POST',body:JSON.stringify({mode})});
+  if(r.live)dispConfirm(mode);else alertShow('🖥️','Neustart','Die Box startet jetzt neu und probiert '+mode+' aus. Danach bitte bestätigen.')}catch(e){$('dStat').textContent='⚠️ '+e.message}};
+function dispConfirm(mode){let n=10;const ov=document.createElement('div');ov.className='dconf';ov.innerHTML=`<div><h2>🖥️ Bildschirm beibehalten?</h2><p>${esc(mode)}</p><p class="dcn">Zurück in <b id="dcN">10</b> Sekunden …</p><div class="dbtns"><button class="pbtn" id="dcKeep">✅ Beibehalten</button><button class="pbtn alt" id="dcBack">↩️ Zurück</button></div></div>`;document.body.append(ov);
+  const done=async keep=>{clearInterval(t);ov.remove();try{await papi(keep?'api/display/keep':'api/display/revert',{method:'POST'})}catch(e){}if($('parents').classList.contains('on'))dispLoad()};
+  const t=setInterval(()=>{n--;if($('dcN'))$('dcN').textContent=n;if(n<=0)done(false)},1000);$('dcKeep').onclick=()=>done(true);$('dcBack').onclick=()=>done(false)}
+async function dispBootCheck(){try{const j=await (await fetch('api/display')).json();if(j.pending&&j.pending.reboot)dispConfirm(j.pending.mode)}catch(e){}}
+async function updLoad(check){$('uGo').hidden=true;$('uStat').textContent=check?'Suche nach Updates …':'';try{const j=await papi('api/update');$('uAuto').checked=!!j.auto;const cur=j.current==='dev'?'Entwicklungsversion':String(j.current).slice(0,7);
+  if(j.error){$('uStat').textContent=`Installiert: ${cur}. ${j.error}`;return}const l=j.last;
+  $('uStat').textContent=l.available?`🎁 Neue Version vom ${new Date(l.date).toLocaleDateString('de-DE')}: „${l.message}“`:`✅ Alles aktuell (Version ${cur}).`;$('uGo').hidden=!l.available||!j.supported}catch(e){$('uStat').textContent=e.message}}
+$('uChk').onclick=()=>updLoad(true);
+$('uGo').onclick=async()=>{$('uGo').disabled=true;$('uStat').textContent='Lade Update … die Box startet gleich neu.';try{const r=await papi('api/update',{method:'POST'});$('uStat').textContent=r.updated?'✅ Update installiert – die Box lädt gleich neu.':'Schon aktuell.'}catch(e){$('uStat').textContent='⚠️ '+e.message}finally{$('uGo').disabled=false}};
+$('uAuto').onchange=async()=>{try{await papi('api/update/auto',{method:'PUT',body:JSON.stringify({auto:$('uAuto').checked})})}catch(e){$('uStat').textContent=e.message}};
+
+/* ---------- Bildschirm-Tastatur (die Box hat keine echte) ---------- */
+const OSK={abc:[[...'1234567890ß'],[...'qwertzuiopü'],[...'asdfghjklöä'],['⇧',...'yxcvbnm','⌫'],['?123','@',' ','.','-','_','✓']],
+ sym:[[...'1234567890?'],[...'!"§$%&/()=+'],[...'*#\'<>|~^°{}'],['ABC',...'[]\\;:,','⌫'],['@',' ','.','-','_','✓']]};
+const OSKFN=['⇧','⌫','✓','?123','ABC'];
+let oskEl=null,oskT=null,oskL='abc',oskShift=false;
+function oskShow(t){oskT=t;if(!oskEl){oskEl=document.createElement('div');oskEl.id='osk';document.body.append(oskEl);
+  oskEl.addEventListener('pointerdown',e=>{e.preventDefault();const k=e.target.closest('[data-k]');if(!k||!oskT)return;oskKey(k.dataset.k)})}
+ oskDraw();oskEl.hidden=false;document.body.classList.add('oskon');setTimeout(()=>t.scrollIntoView({block:'center',behavior:'smooth'}),50)}
+function oskHide(){if(oskEl)oskEl.hidden=true;document.body.classList.remove('oskon');oskT=null}
+function oskDraw(){const lab=k=>k===' '?'Leertaste':k==='✓'?'Fertig':oskShift&&k.length===1?k.toUpperCase():k;
+ oskEl.innerHTML=OSK[oskL].map(r=>`<div>${r.map(k=>`<button data-k="${esc(k)}" class="${k===' '?'sp':OSKFN.includes(k)?'fn':''}${k==='⇧'&&oskShift?' on':''}">${esc(lab(k))}</button>`).join('')}</div>`).join('')}
+function oskKey(k){const t=oskT;if(k==='✓'){t.dispatchEvent(new Event('change',{bubbles:true}));t.blur();oskHide();return}
+ if(k==='⇧'){oskShift=!oskShift;oskDraw();return}if(k==='?123'){oskL='sym';oskDraw();return}if(k==='ABC'){oskL='abc';oskDraw();return}
+ const s=t.selectionStart??t.value.length,e=t.selectionEnd??s;
+ if(k==='⌫'){if(s===e&&s>0)t.setRangeText('',s-1,e,'end');else t.setRangeText('',s,e,'end')}
+ else{const ch=oskShift?k.toUpperCase():k;if(t.maxLength>0&&t.value.length>=t.maxLength)return;t.setRangeText(ch,s,e,'end');if(oskShift){oskShift=false;oskDraw()}}
+ t.dispatchEvent(new Event('input',{bubbles:true}))}
+document.addEventListener('focusin',e=>{const t=e.target;if(!document.documentElement.classList.contains('kiosk'))return;
+ if(t.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([readonly]),textarea'))oskShow(t)});
+document.addEventListener('focusout',e=>{setTimeout(()=>{const a=document.activeElement;if(!a||!a.matches('input,textarea'))oskHide()},150)});
+
 function openParents(){fillParents2();$('pVol').value=S.vol;$('pVolO').textContent=S.vol;$('pMax').value=S.max;$('pMaxO').textContent=S.max;$('pSleep').value=S.sleep;$('pGame').value=S.gameLim;$('pWake').value=S.wake||'07:00';$('pCdN').value=S.cdName||'';$('pCdD').value=S.cdDate||'';
  const groups=[...new Set(MODS.map(m=>m[0]))];
  $('pF').innerHTML=homeAdmin()+groups.map(g=>`<div class="pg"><h4>${g}<button data-ga="${g}" data-v="1">alle an</button><button data-ga="${g}" data-v="0">alle aus</button></h4>${MODS.filter(m=>m[0]===g).map(m=>`<label class="sw2"><span>${m[2]}</span><input type="checkbox" data-m="${m[1]}" ${on(m[1])?'checked':''}><i></i></label>`).join('')}</div>`).join('');

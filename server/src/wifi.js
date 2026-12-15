@@ -49,7 +49,7 @@ export class Wifi {
     return { mode, ssid: mode === 'wlan' ? ssid.replace(PREFIX, '') : '', ip, wired, hotspot: mode === 'hotspot' ? { ssid: HOTSPOT, password: this.cfg.hotspotPassword, url: 'http://10.42.0.1/wlan' } : null };
   }
   /** Neues WLAN merken. Höhere Priorität = wird bevorzugt, wenn mehrere da sind. */
-  async add({ ssid, password = '', label = '', prio = 0, hidden = false }) {
+  async add({ ssid, password = '', label = '', prio = 0, hidden = false, connect = false }) {
     ssid = String(ssid || '').trim(); password = String(password || ''); label = String(label || '').trim().slice(0, 40) || ssid;
     if (!ssid || ssid.length > 32) throw Object.assign(new Error('Bitte den WLAN-Namen eintragen.'), { status: 400 });
     if (password && (password.length < 8 || password.length > 63)) throw Object.assign(new Error('Ein WLAN-Passwort hat 8 bis 63 Zeichen.'), { status: 400 });
@@ -63,6 +63,11 @@ export class Wifi {
     this.log('WLAN gespeichert: ' + label);
     // Wenn die Box gerade im Notfall-Hotspot ist: gleich versuchen, sich zu verbinden
     if (this.hotspotOn) await this.stopHotspot().catch(() => {});
+    // Auf Wunsch sofort verbinden (z. B. bei Oma, eingerichtet direkt an der Box)
+    if (connect) {
+      try { await this.nm(['connection', 'up', 'id', PREFIX + label], 45000); this.log('WLAN verbunden: ' + label); return { ok: true, connected: true }; }
+      catch (e) { this.log('Verbinden fehlgeschlagen: ' + e.message); return { ok: true, connected: false, error: /secrets|password|802-1x|auth/i.test(e.message) ? 'Das Passwort scheint nicht zu stimmen.' : 'Verbinden hat nicht geklappt. Ist das WLAN in Reichweite?' }; }
+    }
     return { ok: true };
   }
   /** Für die Sicherung: gespeicherte WLANs MIT Passwort. */

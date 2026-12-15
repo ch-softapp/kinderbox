@@ -39,14 +39,11 @@ systemctl enable --now bluealsa 2>/dev/null || true
 BOOTCFG=/boot/firmware/config.txt; [ -f "$BOOTCFG" ] || BOOTCFG=/boot/config.txt
 if [ -f "$BOOTCFG" ] && ! grep -q '^dtoverlay=gpio-shutdown' "$BOOTCFG"; then printf '\n# Kinderbox: Ein/Aus-Taster an Pin 5 (GPIO3) + Pin 6 (GND)\ndtoverlay=gpio-shutdown\n' >> "$BOOTCFG"; echo "Ein/Aus-Taster aktiviert (wirkt nach dem nächsten Neustart)"; fi
 # 5) Bildschirm: Das 7-Zoll-Display hat 1024x600. Manche melden dem Pi 4 aber Full-HD – dann wird alles winzig.
-#    Darum die Auflösung fest vorgeben. Andere Auflösung: in /etc/kinderbox/display eintragen (z. B. 1280x800), "auto" = nicht festlegen.
+#    Darum die Auflösung fest vorgeben. Ändern geht im Elternbereich an der Box (mit „Beibehalten?“ wie bei Windows).
+install -m 0755 "$DIR/kinderbox-display.sh" /usr/local/sbin/kinderbox-display
+echo 'kinderbox ALL=(root) NOPASSWD: /usr/local/sbin/kinderbox-display' > /etc/sudoers.d/kinderbox-display && chmod 0440 /etc/sudoers.d/kinderbox-display
 MODE=1024x600; [ -r /etc/kinderbox/display ] && MODE="$(tr -d ' \n' < /etc/kinderbox/display)"
-CMDLINE=/boot/firmware/cmdline.txt; [ -f "$CMDLINE" ] || CMDLINE=/boot/cmdline.txt
-if [ -f "$CMDLINE" ]; then
-  OLD="$(cat "$CMDLINE")"; NEW="$(echo "$OLD" | sed -E 's/ ?video=HDMI-A-[12]:[^ ]*//g')"
-  [ "$MODE" = "auto" ] || NEW="$NEW video=HDMI-A-1:${MODE}@60 video=HDMI-A-2:${MODE}@60"
-  if [ "$NEW" != "$OLD" ]; then echo "$NEW" > "$CMDLINE"; echo "Bildschirm auf $MODE eingestellt (wirkt nach dem nächsten Neustart: sudo reboot)"; fi
-fi
+/usr/local/sbin/kinderbox-display "$MODE" || true
 command -v wlr-randr >/dev/null 2>&1 || apt-get install -y -qq wlr-randr >/dev/null 2>&1 || true
 # 4) Mauszeiger ausblenden
 sh "$DIR/hide-cursor.sh" --no-restart

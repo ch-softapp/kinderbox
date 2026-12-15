@@ -1,3 +1,4 @@
+import { Display } from './display.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,6 +88,8 @@ export function createApp(cfg, deps = {}) {
   const ensureHotspotPw = () => { if (!cfg.wifi.hotspotPassword) { if (!keys.hotspot) { keys.hotspot = String(crypto.randomInt(10000000, 99999999)); try { saveKeys(); } catch {} } cfg.wifi.hotspotPassword = keys.hotspot; } if (!deps.wifi) wifi.cfg = cfg.wifi; };
   const saveKeys = () => { const tmp = keysFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(keys), { mode: 0o600 }); fs.renameSync(tmp, keysFile); applyKeys(); };
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
+  const display = deps.display || new Display({ dataDir, log: m => console.log(m), reboot: () => (deps.power || (a => run('systemctl', [a], { timeout: 30000 })))('reboot').catch(e => console.log('Neustart fehlgeschlagen: ' + e.message)) });
+  try { display.boot(); } catch {}
   const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
   const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch, cfg.tts.azure, { mode: () => stateStore.data.sttMode || 'auto' });
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
@@ -247,6 +250,11 @@ export function createApp(cfg, deps = {}) {
     }
     if (m === 'GET' && p === '/api/weather') return send(res, 200, await weather.get(stateStore.data.lat || 47.78, stateStore.data.lon || 9.61));
     if (m === 'GET' && p === '/api/qr') { const t = String(url.searchParams.get('text') || '').slice(0, 300); if (!t) return send(res, 400, { error: 'text fehlt' }); return send(res, 200, await QRCode.toString(t, { type: 'svg', margin: 1 }), { 'content-type': 'image/svg+xml', 'cache-control': 'max-age=86400' }); }
+    // ---- Bildschirm ----
+    if (p === '/api/display' && m === 'GET') { need(req, local || authed(req)); return send(res, 200, await display.info()); }
+    if (p === '/api/display' && m === 'POST') { need(req, local || authed(req)); const b = await readJson(req, 1e3); return send(res, 200, await display.tryMode(String(b.mode || ''))); }
+    if (p === '/api/display/keep' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.keep()); }
+    if (p === '/api/display/revert' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.revert()); }
     if (p === '/api/update') {
       need(req, authed(req));
       if (m === 'GET') { let last = null, error = ''; try { last = await updater.check(); } catch (e) { error = e.message; } return send(res, 200, { current: updater.current, supported: updater.supported, branch: updater.cfg.branch, auto: !!updater.cfg.auto, last, error }); }
