@@ -26,4 +26,11 @@ if [ -x /usr/local/sbin/kinderbox-display ] && [ ! -f /etc/sudoers.d/kinderbox-d
   printf 'kinderbox ALL=(root) NOPASSWD: /usr/local/sbin/kinderbox-display\n' > /etc/sudoers.d/kinderbox-display.tmp && chmod 0440 /etc/sudoers.d/kinderbox-display.tmp \
    && { command -v visudo >/dev/null 2>&1 && ! visudo -cf /etc/sudoers.d/kinderbox-display.tmp >/dev/null 2>&1 && rm -f /etc/sudoers.d/kinderbox-display.tmp || mv /etc/sudoers.d/kinderbox-display.tmp /etc/sudoers.d/kinderbox-display; } && log "Bildschirm-Freigabe eingerichtet"
 fi
+# 3) Werkzeug zum Umstellen der Auflösung in der laufenden Bildschirm-Sitzung (fehlte auf manchen Boxen)
+if ! command -v wlr-randr >/dev/null 2>&1; then
+  ( for i in 1 2 3 4 5 6 7 8 9 10; do
+      if apt-get install -y -qq wlr-randr >/dev/null 2>&1 || { apt-get update -qq >/dev/null 2>&1 && apt-get install -y -qq wlr-randr >/dev/null 2>&1; }; then log "wlr-randr installiert"; break; fi
+      sleep 30
+    done ) &
+fi
 wait

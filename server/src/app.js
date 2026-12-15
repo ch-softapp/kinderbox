@@ -90,6 +90,8 @@ export function createApp(cfg, deps = {}) {
   const ai = deps.ai || new AI(cfg.ai, deps.fetch);
   const display = deps.display || new Display({ dataDir, log: m => console.log(m), reboot: () => (deps.power || (a => run('systemctl', [a], { timeout: 30000 })))('reboot').catch(e => console.log('Neustart fehlgeschlagen: ' + e.message)) });
   try { display.boot(); } catch {}
+  // Auflösung in der Bildschirm-Sitzung setzen, sobald sie läuft (die ersten Minuten nach dem Start)
+  { let n = 0; const iv = setInterval(() => { display.fit().catch(() => {}); if (++n >= 16) clearInterval(iv); }, 15000); iv.unref?.(); }
   const tts = deps.tts || new TTS(cfg.tts, dataDir, { fetchImpl: deps.fetch, voicesFor: () => stateStore.data.boxVoices });
   const stt = deps.stt || new STT(cfg.stt, dataDir, deps.fetch, cfg.tts.azure, { mode: () => stateStore.data.sttMode || 'auto' });
   const ha = deps.ha || new HomeAssistant(cfg.ha, deps.fetch);
@@ -253,7 +255,7 @@ export function createApp(cfg, deps = {}) {
     // ---- Bildschirm ----
     if (p === '/api/display' && m === 'GET') { need(req, local || authed(req)); return send(res, 200, await display.info()); }
     if (p === '/api/display' && m === 'POST') { need(req, local || authed(req)); const b = await readJson(req, 1e3); return send(res, 200, await display.tryMode(String(b.mode || ''))); }
-    if (p === '/api/display/report' && m === 'POST') { need(req, local); display.report = { ...(await readJson(req, 2e3)), at: Date.now() }; return send(res, 200, { ok: true }); }
+    if (p === '/api/display/report' && m === 'POST') { need(req, local); display.report = { ...(await readJson(req, 2e3)), at: Date.now() }; display.fit().catch(() => {}); return send(res, 200, { ok: true }); }
     if (p === '/api/display/diag' && m === 'GET') { need(req, local || authed(req)); return send(res, 200, await display.diag()); }
     if (p === '/api/display/keep' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.keep()); }
     if (p === '/api/display/revert' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.revert()); }

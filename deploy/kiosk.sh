@@ -13,11 +13,6 @@ esac
 # Wer selbst etwas ändern muss: zusätzliche Schalter in /etc/kinderbox/chromium-flags (eine Zeile)
 [ -r /etc/kinderbox/chromium-flags ] && FLAGS="$FLAGS $(cat /etc/kinderbox/chromium-flags)"
 rm -f /var/lib/kinderbox/display-scale 2>/dev/null  # Vergrößerung vom 15.12. wieder entfernt
-# Bildschirm sofort auf die richtige Größe stellen (falls der Pi eine zu große Auflösung gewählt hat)
-MODE=1024x600; [ -r /etc/kinderbox/display ] && MODE="$(tr -d ' \n' < /etc/kinderbox/display)"
-if [ "$MODE" != "auto" ] && command -v wlr-randr >/dev/null 2>&1; then
-  for O in $(wlr-randr 2>/dev/null | awk '/^[A-Z]/{print $1}'); do wlr-randr --output "$O" --mode "$MODE" 2>/dev/null || wlr-randr --output "$O" --custom-mode "$MODE" 2>/dev/null || true; done
-fi
 # Chromium soll nie „Übersetzen?“ anbieten
 P="$HOME/.config/chromium/Default"; mkdir -p "$P"
 [ -f "$P/Preferences" ] || echo '{"translate":{"enabled":false},"intl":{"accept_languages":"de-DE,de"}}' > "$P/Preferences"

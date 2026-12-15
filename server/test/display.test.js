@@ -23,7 +23,7 @@ function setup({ wayland = true } = {}) {
 
 test('Bildschirm: Modi vom Display, sofort umstellen und behalten', async () => {
   const s = setup(); const i = await s.d.info();
-  assert.deepEqual(i.reported.sort(), ['1024x600', '1280x720', '1920x1080']); assert.ok(i.all.includes('800x480')); assert.equal(i.live, '1920x1080'); assert.equal(i.liveOk, true); assert.equal(i.saved, 'auto');
+  assert.deepEqual(i.reported.sort(), ['1024x600', '1280x720', '1920x1080']); assert.equal(i.best, '1024x600'); assert.ok(!i.all.includes('800x480')); assert.equal(i.live, '1920x1080'); assert.equal(i.liveOk, true); assert.equal(i.saved, 'auto');
   assert.deepEqual(await s.d.tryMode('1024x600'), { live: true, mode: '1024x600' }); assert.equal(s.live, '1024x600');
   await assert.rejects(s.d.tryMode('800x480'), /bestätigen/);
   await s.d.keep(); assert.equal(fs.readFileSync(s.saved, 'utf8').trim(), '1024x600'); assert.equal(s.d.pending(), null);
@@ -54,4 +54,14 @@ test('Bildschirm: Diagnose liefert Anschlüsse, Modi und Browser-Meldung', async
   const d = await s.d.diag();
   assert.equal(d.connectors[0].name, 'card1-HDMI-A-1'); assert.deepEqual(d.connectors[0].modes, ['1920x1080', '1280x720', '1024x600']);
   assert.match(d.wlr, /HDMI-A-1/); assert.deepEqual(d.browser.win, [1024, 600]);
+});
+
+test('Bildschirm: passende Auflösung aus dem Angebot des Displays wählen und in der Sitzung setzen', async () => {
+  assert.equal(Display.best(['1920x1080', '1600x900', '1280x720', '1152x648', '1024x576', '800x450']), '1024x576');
+  assert.equal(Display.best(['1920x1080', '1024x600', '800x480']), '1024x600');
+  const s = setup(); // Display bietet 1920x1080 und 1024x600, läuft mit 1920x1080, nichts gespeichert
+  fs.writeFileSync(s.saved, 'auto\n'); assert.deepEqual(await s.d.fit(), { skip: 'auto' }); assert.equal(s.live, '1920x1080');
+  fs.writeFileSync(s.saved, '1024x600\n'); assert.equal((await s.d.fit()).changed, true); assert.equal(s.live, '1024x600');
+  assert.equal((await s.d.fit()).changed, undefined); // schon richtig: nichts tun
+  fs.writeFileSync(s.saved, '1366x768\n'); await s.d.fit(); assert.equal(s.live, '1024x600'); // nicht angeboten → bestes Angebot, nie etwas Erfundenes
 });

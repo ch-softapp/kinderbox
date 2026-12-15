@@ -25,7 +25,7 @@ export class Display {
     } } catch {}
     const reported = [...out];
     for (const m of COMMON) out.add(m);
-    const all = [...out].sort((a, b) => { const [aw, ah] = a.split('x').map(Number), [bw, bh] = b.split('x').map(Number); return aw * ah - bw * bh || aw - bw; });
+    const all = (reported.length ? reported : [...out]).slice().sort((a, b) => { const [aw, ah] = a.split('x').map(Number), [bw, bh] = b.split('x').map(Number); return aw * ah - bw * bh || aw - bw; });
     return { all, reported };
   }
   waylandEnv() {
@@ -36,11 +36,12 @@ export class Display {
   async outputs() {
     const env = this.waylandEnv(); if (!env) return null;
     try { const out = await this.run('wlr-randr', [], { env }); const o = []; let cur = null;
-      for (const l of out.split('\n')) { const m = l.match(/^(\S+)/); if (m && !l.startsWith(' ')) { cur = { name: m[1], mode: '' }; o.push(cur); }
+      for (const l of out.split('\n')) { const m = l.match(/^(\S+)/); if (m && !l.startsWith(' ')) { cur = { name: m[1], mode: '', modes: [] }; o.push(cur); }
+        const md = l.match(/^\s+(\d+x\d+) px/); if (md && cur && !cur.modes.includes(md[1])) cur.modes.push(md[1]);
         const c = l.match(/^\s+(\d+x\d+) px.*current/); if (c && cur) cur.mode = c[1]; }
       return o.length ? o : null; } catch { return null; }
   }
-  async info() { const o = await this.outputs(); return { ...this.modes(), saved: this.saved(), live: o ? (o[0]?.mode || '') : '', liveOk: !!o, pending: this.pending() }; }
+  async info() { const o = await this.outputs(); const md = this.modes(); return { ...md, best: Display.best(md.reported.length ? md.reported : md.all), saved: this.saved(), live: o ? (o[0]?.mode || '') : '', liveOk: !!o, pending: this.pending() }; }
   pending() { try { return JSON.parse(fs.readFileSync(this.pendFile, 'utf8')); } catch { return null; } }
   setPending(p) { if (p) fs.writeFileSync(this.pendFile, JSON.stringify(p)); else fs.rmSync(this.pendFile, { force: true }); }
   async liveSet(mode) {
@@ -80,6 +81,24 @@ export class Display {
     await this.persist(p.prev).catch(() => {}); this.log('Bildschirm zurückgestellt – Neustart');
     setTimeout(() => this.reboot && this.reboot(), 800); return { ok: true, reverted: true, reboot: true };
   }
+  /** Die angebotene Auflösung, die am besten zur Kinderbox-Oberfläche (1024×600) passt. */
+  static best(modes) {
+    const sc = m => { const [w, h] = m.split('x').map(Number); return Math.abs(w - 1024) / 1024 + Math.abs(h - 600) / 600; };
+    return [...modes].sort((a, b) => sc(a) - sc(b))[0] || '';
+  }
+  /** Auflösung in der laufenden Bildschirm-Sitzung setzen – nur Modi, die das Display selbst anbietet.
+      Gespeichert „auto“ = so lassen, wie das Display es will. */
+  async fit() {
+    if (this.pending()) return { skip: 'pending' };
+    const o = await this.outputs(); if (!o || !o.length) return { skip: 'keine Sitzung' };
+    const saved = this.saved(); if (saved === 'auto') return { skip: 'auto' };
+    const out = o.find(x => x.modes.length) || o[0];
+    const want = out.modes.includes(saved) ? saved : Display.best(out.modes);
+    if (!want || want === out.mode) return { ok: true, mode: out.mode };
+    const env = this.waylandEnv();
+    try { await this.run('wlr-randr', ['--output', out.name, '--mode', want], { env }); this.log(`Bildschirm: ${out.mode} → ${want}`); return { ok: true, mode: want, changed: true }; }
+    catch (e) { this.log('Bildschirm umstellen fehlgeschlagen: ' + e.message); return { ok: false }; }
+  }
   /** Alles, was zur Bildschirm-Frage gehört – für die Anzeige auf der Eltern-Seite. */
   async diag() {
     const rd = f => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
@@ -93,6 +112,7 @@ export class Display {
   }
   /** Beim Start: wartet eine Änderung von vor dem Neustart auf Bestätigung? Dann Sicherheits-Zeitschalter. */
   boot() {
+    try { const mk = path.join(this.dataDir, 'display-v2'); if (!fs.existsSync(mk)) { fs.writeFileSync(mk, '1'); if (this.saved() !== 'auto' && this.saved() !== '1024x600') this.persist('1024x600').catch(() => {}); } } catch {}
     try { if (fs.existsSync(path.join(this.dataDir, 'display-scale'))) { fs.rmSync(path.join(this.dataDir, 'display-scale'), { force: true }); setTimeout(() => this.run('pkill', ['-x', 'chromium']).catch(() => {}), 4000); this.log('Bildschirm-Vergrößerung entfernt'); } } catch {}
     const p = this.pending(); if (!p) return;
     if (p.live) { this.setPending(null); return; } // Sofort-Test war nicht bestätigt, Box wurde neu gestartet: alte Einstellung gilt noch
