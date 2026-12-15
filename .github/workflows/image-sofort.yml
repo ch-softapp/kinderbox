@@ -1,0 +1,34 @@
+name: Abbild sofort aktualisieren
+# Schnellweg (ca. 10 Minuten): neuestes fertiges Abbild nehmen, auf den aktuellen Stand bringen, prüfen, veröffentlichen.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['image/sofort.sh', '.github/workflows/image-sofort.yml']
+permissions:
+  contents: write
+jobs:
+  sofort:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: release }
+      - name: Neuestes Abbild holen
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          sudo apt-get install -y -qq mtools xz-utils >/dev/null
+          TAG=$(gh release list --exclude-pre-releases -L 20 --json tagName,isDraft -q '[.[]|select(.isDraft|not)|.tagName|select(test("^v0\\.1\\.[0-9]+$"))][0]')
+          echo "Quelle: $TAG"; gh release download "$TAG" -p '*.img.xz' -O alt.img.xz
+          xz -d -T0 alt.img.xz
+      - name: Auf aktuellen Stand bringen
+        run: bash image/sofort.sh alt.img "$PWD" "$(git rev-parse HEAD)"
+      - name: Prüfen
+        run: bash image/pruefen.sh alt.img
+      - name: Packen und veröffentlichen
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          NAME=kinderbox-$(date +%Y-%m-%d-%H%M).img.xz; xz -T0 -1 -c alt.img > "$NAME"
+          TAG=v0.1.${{ github.run_number }}-sofort
+          gh release create "$TAG" "$NAME" --target "$(git rev-parse HEAD)" --title "Kinderbox – aktueller Stand ($(date +%d.%m.%Y))" \
+            --notes "Startet ohne Benutzer-Abfrage, Bildschirm fest auf 1024x600, Programmstand $(git rev-parse --short HEAD). Mit dem Raspberry Pi Imager ohne weitere Einstellungen schreiben."
