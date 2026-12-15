@@ -3103,7 +3103,13 @@ $('profB').onclick=()=>{const ov=document.createElement('div');ov.className='pro
   clearTimeout(boxSaveT);k.classList.add('on');try{await fetch('api/profiles/switch',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:k.dataset.p})})}catch(x){}};document.body.append(ov)};
 async function boxPower(a){if(!window.confirm(a==='poweroff'?'Box jetzt ausschalten?':'Box jetzt neu starten?'))return;try{const r=await fetch('api/system/'+a,{method:'POST'});const j=await r.json();if(!r.ok)alertShow('😕','Geht nicht',j.error||'')}catch(e){}}
 $('pOff').onclick=()=>boxPower('poweroff');$('pReboot').onclick=()=>boxPower('reboot');
-async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname))document.documentElement.classList.add('kiosk');S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
+/* Die Oberfläche ist für 1024×600 gebaut. Läuft der Bildschirm mit mehr Pixeln (z. B. 1280×800 oder Full-HD),
+   wird alles passend vergrößert – egal, welche Auflösung der Pi gewählt hat. */
+function kioskFit(){clearTimeout(kioskFit.t);kioskFit.t=setTimeout(()=>{const z=Math.min(innerWidth/1024,innerHeight/600),want=Math.round(devicePixelRatio*z*100)/100;
+ try{fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`Bildschirm ${screen.width}x${screen.height}, Fenster ${innerWidth}x${innerHeight}, DPR ${devicePixelRatio}`})}).catch(()=>{})}catch(e){}
+ // Fläche weicht deutlich von 1024×600 ab → Chromium mit passendem Faktor neu starten lassen (die Box merkt sich den Wert)
+ if(Math.abs(z-1)>0.04)fetch('api/display/scale',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scale:want,w:innerWidth,h:innerHeight,dpr:devicePixelRatio})}).catch(()=>{})},1500)}
+async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){document.documentElement.classList.add('kiosk');kioskFit();addEventListener('resize',kioskFit)}S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);S.__lv=LVDEF;
  try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st)}catch(e){}
  wifiCheck();normalizeS();S.__mods=MODS.map(m=>[m[0],m[1],m[2]]);S.__games=GAMES.map(g=>[g.id,g.t,g.ico]);profLoad();scratchLoad();fetch('api/bt/status').then(r=>r.json()).then(j=>{$('btChip').hidden=!j.connected}).catch(()=>{});$('pOff').hidden=$('pReboot').hidden=false;$('sleepB').hidden=false;S.__lv=LVDEF;S.__world=WORLD.map(w=>[w.id,w.t,w.ico]);save();await boxLibrary();await boxRecs();boxWs();applyMods();renderVol();aiState();
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}

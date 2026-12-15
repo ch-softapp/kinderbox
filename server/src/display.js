@@ -80,6 +80,19 @@ export class Display {
     await this.persist(p.prev).catch(() => {}); this.log('Bildschirm zurückgestellt – Neustart');
     setTimeout(() => this.reboot && this.reboot(), 800); return { ok: true, reverted: true, reboot: true };
   }
+  /** Vergrößerung für Chromium: die Oberfläche soll immer eine 1024×600-Fläche sehen. Höchstens 3 Neustarts je Start der Box. */
+  scaleFile() { return path.join(this.dataDir, 'display-scale'); }
+  async setScale(scale) {
+    if (!(scale >= 0.5 && scale <= 4)) throw Object.assign(new Error('Ungültiger Faktor'), { status: 400 });
+    const old = Number((() => { try { return fs.readFileSync(this.scaleFile(), 'utf8'); } catch { return '1'; } })()) || 1;
+    if (Math.abs(old - scale) < 0.03) return { ok: true, scale: old, restart: false };
+    this.scaleRestarts = (this.scaleRestarts || 0) + 1;
+    if (this.scaleRestarts > 3) { this.log('Bildschirm-Vergrößerung: zu viele Neustarts, lasse es so'); return { ok: false, scale: old, restart: false }; }
+    fs.writeFileSync(this.scaleFile(), scale.toFixed(2));
+    this.log(`Bildschirm-Vergrößerung ${old} → ${scale.toFixed(2)}, Oberfläche startet neu`);
+    setTimeout(() => this.run('pkill', ['-x', 'chromium']).catch(() => this.run('pkill', ['-f', 'chromium']).catch(() => {})), 500);
+    return { ok: true, scale, restart: true };
+  }
   /** Beim Start: wartet eine Änderung von vor dem Neustart auf Bestätigung? Dann Sicherheits-Zeitschalter. */
   boot() {
     const p = this.pending(); if (!p) return;

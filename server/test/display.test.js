@@ -48,3 +48,12 @@ test('Bildschirm: ohne Sofort-Umstellung → speichern, Neustart, nach dem Start
   await s.d.tryMode('1280x720'); s.d.boot(); await s.d.keep(); await new Promise(r => setTimeout(r, 300));
   assert.equal(fs.readFileSync(s.saved, 'utf8').trim(), '1280x720'); assert.equal(s.d.pending(), null);
 });
+
+test('Bildschirm: Vergrößerung wird gespeichert, Chromium neu gestartet, höchstens 3-mal', async () => {
+  const s = setup(); const f = path.join(s.d.dataDir, 'display-scale');
+  assert.deepEqual(await s.d.setScale(1.8), { ok: true, scale: 1.8, restart: true }); assert.equal(fs.readFileSync(f, 'utf8'), '1.80');
+  await new Promise(r => setTimeout(r, 700)); assert.ok(s.calls.some(c => c.startsWith('pkill')));
+  assert.equal((await s.d.setScale(1.81)).restart, false); // kleine Abweichung: nichts tun
+  await assert.rejects(s.d.setScale(9), /Ungültig/);
+  await s.d.setScale(1.25); await s.d.setScale(1.5); assert.equal((await s.d.setScale(2)).restart, false); // Schutz vor Endlosschleife
+});
