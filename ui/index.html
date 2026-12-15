@@ -887,11 +887,14 @@ function pickVoice(lang){try{const vs=speechSynthesis.getVoices().filter(v=>v.la
  const bad=/whisper|bad news|bells|boing|bubbles|cellos|zarvox|trinoids|organ|superstar|jester|wobble|albert|grandpa|grandma|rocko|eddy|reed|flo|sandy|shelley|junior|ralph|fred|kathy/i;
  const ok=vs.filter(v=>!bad.test(v.name));const pref=/anna|helena|petra|katja|vicki|marlene|hedda|female|premium|enhanced|natural/i;
  return ok.find(v=>pref.test(v.name)&&/premium|enhanced|natural/i.test(v.name))||ok.find(v=>pref.test(v.name))||ok[0]||vs[0]}catch(e){return null}}
-function speakLocal(t,lang){try{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'de-DE';const v=pickVoice(lang);if(v)u.voice=v;u.rate=.9;u.pitch=1;u.volume=Math.min(1,S.vol/10);speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-function speak(t,lang='de',explicit=false){if(!t)return;const sm=S.speech||'wenig';if(sm==='aus')return;if(sm==='wenig'&&!explicit)return;if(!TTS){if(BOX&&BOX.tts){sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return}speakLocal(t,lang);return}
+function speakLocal(t,lang){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'de-DE';const v=pickVoice(lang);if(v)u.voice=v;u.rate=.9;u.pitch=1;u.volume=Math.min(1,S.vol/10);u.onend=u.onerror=()=>res();speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}})}
+function speak(t,lang='de',explicit=false){if(!t)return Promise.resolve();if(window.__speakHook)return window.__speakHook(t);const sm=S.speech||'wenig';if(sm==='aus')return Promise.resolve();if(sm==='wenig'&&!explicit)return Promise.resolve();if(!TTS){if(BOX&&BOX.tts)return sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return speakLocal(t,lang)}
  const parts=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean),v=(S.ai&&S.ai.voice)||'rounded';
- let pr;try{pr=parts.length>1?TTS.speak(parts.map(x=>({text:x.slice(0,1900),voice:v,language:lang}))):TTS.speak(parts[0].slice(0,1900),{voice:v,language:lang})}catch(e){speakLocal(t,lang);return}
- pr.catch(err=>{const c=err&&err.code;if(c==='not_granted'){TTS=null;speakLocal(t,lang)}else if(c==='rate_limited')speakLocal(t,lang)})}
+ let pr;try{pr=parts.length>1?TTS.speak(parts.map(x=>({text:x.slice(0,1900),voice:v,language:lang}))):TTS.speak(parts[0].slice(0,1900),{voice:v,language:lang})}catch(e){return speakLocal(t,lang)}
+ return pr.then(()=>{},err=>{const c=err&&err.code;if(c==='not_granted'){TTS=null;return speakLocal(t,lang)}else if(c==='rate_limited')return speakLocal(t,lang)})}
+/* Erst weitermachen, wenn fertig gesprochen ist (mind. minMs) – und nur, wenn das Kind noch auf derselben Seite ist */
+function afterSpeech(p,minMs,el,fn){const t0=Date.now();let done=false;const go=()=>{if(done)return;done=true;if(el&&!el.isConnected)return;fn()};
+ Promise.resolve(p).then(()=>setTimeout(go,Math.max(700,minMs-(Date.now()-t0))),()=>setTimeout(go,700));setTimeout(go,Math.max(minMs,45000))}
 
 /* ---------- Navigation ---------- */
 const TABV={tabDay:['vDay','vHub','vPet'],tabLib:['vLib','vPlayer','vRec'],tabGames:['vGames','vGame'],tabWorld:['vWorld','vW']};
@@ -1452,7 +1455,7 @@ function dinoGo(){const l=lvl('dino'),F=fun('dino');const A=arena('Dino-Lauf',`<
    if(inv<=0&&Math.abs(o.x-90)<30&&Math.abs(oy-y)<34){obs.splice(i,1);if(shield>0){shield=0;banner('🛡️ Schild!',700);inv=.5}else{lives--;inv=1.2;tone(140,.3,'square')}$('dL').textContent='❤️'.repeat(Math.max(0,lives))+(shield?'🛡️':'')}}
   for(let i=col.length-1;i>=0;i--){const o=col[i];o.x-=spd*dt;if(o.x<-30){col.splice(i,1);continue}drawE(x,o.e,o.x,o.y,o.e==='⭐'?30:38);
    if(Math.abs(o.x-90)<30&&Math.abs(o.y-y)<38){col.splice(i,1);if(o.e==='⭐'){stars++;tone(1000+stars%5*100,.06,'triangle')}else if(o.e==='🥚'){eggs++;F.eggs=(F.eggs||0)+1;banner('🥚 Dino-Ei!',800);fanfare()}else{shield=1;banner('🛡️ Schild!',800)}$('dS').textContent=`⭐ ${stars}  🥚 ${eggs}`;$('dL').textContent='❤️'.repeat(Math.max(0,lives))+(shield?'🛡️':'')}}
-  if(!(inv>0&&Math.floor(inv*10)%2))drawE(x,F.skin||'🦖',90,y-6,58);
+  if(!(inv>0&&Math.floor(inv*10)%2)){x.save();x.translate(90,0);x.scale(-1,1);drawE(x,F.skin||'🦖',0,y-6,58);x.restore()}
   x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText(Math.floor(dist)+' m',w-90,28);
   if(lives<=0){over=true;const sc=Math.floor(dist/10)+stars+eggs*10;save();funEnd('dino',sc,[40,90,160],DINOS.filter(u=>u[3]>0&&(F.eggs||0)>=u[3]&&(F.eggs||0)-eggs<u[3]).map(u=>`Neu freigeschaltet: ${u[0]} ${u[1]}!`).join(' '));return false}})}
 
@@ -2063,9 +2066,9 @@ function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt
  $('vGame').innerHTML=head(title,extra+`<span class="score">✔ ${cnt[id]}</span>`)+`<div class="prompt"><span class="pt">${promptHtml}</span> <button class="pill" id="say" aria-label="Nochmal vorlesen">🔊 Nochmal</button></div><div class="opts">${opts.map((o,i)=>`<button class="op" data-i="${i}"${o.s?` data-s="${esc(o.s)}" aria-label="${esc(o.s)}"`:''}>${o.h}</button>`).join('')}</div>`;
  if(say)G.to(()=>readRound(say,lang),250);$('say').onclick=()=>readRound(say,lang);
  $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.op');if(!b||b.disabled)return;const o=opts[b.dataset.i];stopRead();
-  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');speak(o.yes||fresh('lob',PRAISE),lang,!!o.yes);cnt[id]++;const bs=id.split('-')[0],up=gain(bs);
+  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');const sp=speak(o.yes||fresh('lob',PRAISE),lang,!!o.yes);cnt[id]++;const bs=id.split('-')[0],up=gain(bs);
    $('vGame').querySelectorAll('.op').forEach(x=>x.disabled=true);
-   if(o.yes&&o.yes.length>60)whyShow(o.yes);G.to(()=>{if(up)levelUp(bs,next);else if(cnt[id]%8===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()},o.yes?Math.max(2400,o.yes.length*70):1000)}
+   if(o.yes&&o.yes.length>60)whyShow(o.yes);afterSpeech(sp,o.yes?2400:1000,b,()=>{if(up)levelUp(bs,next);else if(cnt[id]%8===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()})}
   else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss(id.split('-')[0]);if(o.w){whyShow(o.w);speak(o.w,lang,true)}}}}
 function whyShow(t){let w=$('vGame').querySelector('.why');if(!w){w=document.createElement('div');w.className='why';const pr=$('vGame').querySelector('.prompt');(pr||$('vGame')).after(w)}w.textContent='💡 '+t;w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop')}
 
@@ -3304,7 +3307,7 @@ function duoTap(who,id){const r=duo.r;if(!r||r.id!==id||r.done)return;r.done=tru
 function duoScore(){const el=$('duoS');if(el)el.textContent=Object.entries(duo.scores).map(([n,s])=>`${n}: ${s}`).join('   ·   ')}
 function duoAnswer(who,i,btn){const q=duo.q;if(!q||q.done)return;if(btn)stopRead();
  if(i===q.c){q.done=true;duo.scores[who]=(duo.scores[who]||0)+1;if(btn)btn.classList.add('ok');else{const b=$('duoO')&&$('duoO').children[q.c];if(b)b.classList.add('ok')}
-  tone(880,.25,'triangle');speak(who+' war schneller!'+(q.why?' '+q.why:''),'de',true);duoSend({act:'result',id:q.id,correct:q.c,winner:who,text:q.why?who+' war schneller! '+q.why:''});duoScore();setTimeout(duoNext,q.why?Math.max(3500,q.why.length*70):2200)}
+  tone(880,.25,'triangle');const sp=speak(who+' war schneller!'+(q.why?' '+q.why:''),'de',true);duoSend({act:'result',id:q.id,correct:q.c,winner:who,text:q.why?who+' war schneller! '+q.why:''});duoScore();const qid=q.id;afterSpeech(sp,q.why?3500:2200,null,()=>{if(duo.q&&duo.q.id===qid)duoNext()})}
  else if(btn){btn.classList.remove('no');void btn.offsetWidth;btn.classList.add('no');tone(180,.3,'square')}}
 function duoMsg(m){if(m.act==='hello'&&m.name){duo.players[String(m.name).slice(0,20)]=Date.now();duoPlayers();if(duo.mode)duoSend({act:'mode',mode:duo.mode})}
  else if(m.act==='jam'&&duo.mode==='jam'){if(m.inst==='drum')[kick,snare,hat,tom][m.k|0]?.();else{tone(XF[m.k|0]||440,.6,'triangle');const b=$('jamXy')&&$('jamXy').children[m.k|0];if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
@@ -3426,7 +3429,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
+window.__kb={robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
 window.__kb.zgen=zGen;window.__kb.zsim=zSim;window.__kb.zs=()=>ZS;window.__kb.ws=()=>WS;window.__kb.wimgen=wimGen;
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
