@@ -40,6 +40,8 @@ jobs:
           compression: xz
           increase-runner-disk-size: true
           verbose-output: true
+      - name: Abbild prüfen (erster Start ohne Tastatur, Dienste, Einrichtung)
+        run: bash image/pruefen.sh "${{ steps.build.outputs.image-path }}"
       - uses: actions/upload-artifact@v4
         with:
           name: kinderbox-image
