@@ -12,9 +12,7 @@ case "$MODEL" in
 esac
 # Wer selbst etwas ändern muss: zusätzliche Schalter in /etc/kinderbox/chromium-flags (eine Zeile)
 [ -r /etc/kinderbox/chromium-flags ] && FLAGS="$FLAGS $(cat /etc/kinderbox/chromium-flags)"
-# Vergrößerung, damit die Oberfläche auf jedem Display (auch 1280x800 oder Full-HD) bildschirmfüllend ist – ermittelt die Box selbst
-SC="$(cat /var/lib/kinderbox/display-scale 2>/dev/null | tr -cd '0-9.')"
-[ -n "$SC" ] && [ "$SC" != "1" ] && [ "$SC" != "1.00" ] && FLAGS="$FLAGS --force-device-scale-factor=$SC"
+rm -f /var/lib/kinderbox/display-scale 2>/dev/null  # Vergrößerung vom 15.12. wieder entfernt
 # Bildschirm sofort auf die richtige Größe stellen (falls der Pi eine zu große Auflösung gewählt hat)
 MODE=1024x600; [ -r /etc/kinderbox/display ] && MODE="$(tr -d ' \n' < /etc/kinderbox/display)"
 if [ "$MODE" != "auto" ] && command -v wlr-randr >/dev/null 2>&1; then

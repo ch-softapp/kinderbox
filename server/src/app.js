@@ -253,7 +253,8 @@ export function createApp(cfg, deps = {}) {
     // ---- Bildschirm ----
     if (p === '/api/display' && m === 'GET') { need(req, local || authed(req)); return send(res, 200, await display.info()); }
     if (p === '/api/display' && m === 'POST') { need(req, local || authed(req)); const b = await readJson(req, 1e3); return send(res, 200, await display.tryMode(String(b.mode || ''))); }
-    if (p === '/api/display/scale' && m === 'POST') { need(req, local); const b = await readJson(req, 1e3); return send(res, 200, await display.setScale(Number(b.scale))); }
+    if (p === '/api/display/report' && m === 'POST') { need(req, local); display.report = { ...(await readJson(req, 2e3)), at: Date.now() }; return send(res, 200, { ok: true }); }
+    if (p === '/api/display/diag' && m === 'GET') { need(req, local || authed(req)); return send(res, 200, await display.diag()); }
     if (p === '/api/display/keep' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.keep()); }
     if (p === '/api/display/revert' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.revert()); }
     if (p === '/api/update') {

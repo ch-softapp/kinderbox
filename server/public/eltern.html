@@ -181,6 +181,8 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
 </section>
 
 <section id="t-sys">
+  <div class="card"><h2>🖥️ Bildschirm-Diagnose</h2><p class="note">Was Display, Raspberry Pi und Browser über die Bildschirmgröße melden. Bei Problemen bitte davon ein Bildschirmfoto schicken.</p>
+    <button class="b s" id="diagGo">Anzeigen</button><pre id="diagOut" style="white-space:pre-wrap;font-size:13px;background:#f3eefc;border-radius:10px;padding:10px;margin-top:8px" hidden></pre></div>
   <div class="card"><h2>🧩 Scratch-Werkstatt</h2><p class="note">Das richtige Scratch (TurboWarp, frei und kostenlos) auf der Box – für später, ab ca. 8 Jahren. Am PC geht es noch bequemer: <b>http://kinderbox.local/scratch/</b> – Projekte werden auf der Box gespeichert. Empfohlen ab Pi 4.</p>
     <div id="scInfo" class="note"></div><div class="row"><button class="b s" id="scInst">Installieren / aktualisieren</button></div><div id="scProj"></div></div>
   <div class="card"><h2>⏻ Ausschalten</h2><p class="note">Vor dem Stecker-Ziehen bitte ausschalten, das schont die SD-Karte. Nach etwa 20 Sekunden ist die Box aus.</p>
@@ -415,6 +417,9 @@ function huntPrint(){const e=huntOk();if(e)return msg(e);const w=window.open('',
 async function huntSave(start){const e=huntOk();if(e)return msg(e);huntFill();const plan=JSON.parse(JSON.stringify(HP));
  await saveState(start?{huntPlan:plan,huntRun:{id:plan.id,step:0,started:Date.now()}}:{huntPlan:plan});msg(start?'Die Schatzsuche wartet auf der Box! 🏴‍☠️':'Gespeichert')}
 $('hVor').onchange=e=>{if(e.target.value){huntNew(e.target.value);e.target.value=''}};$('hPrint').onclick=huntPrint;$('hSave').onclick=()=>huntSave(false).catch(e=>msg(e.message));$('hStart').onclick=()=>huntSave(true).catch(e=>msg(e.message));
+$('diagGo').onclick=async()=>{const o=$('diagOut');o.hidden=false;o.textContent='…';try{const d=await api('api/display/diag');const b=d.browser;
+ o.textContent=[`Gerät: ${d.model}`,`Vorgabe beim Start: ${d.cmdline} (gespeichert: ${d.saved})`,...d.connectors.map(c=>`${c.name}: ${c.status}  Modi: ${c.modes.join(', ')||'–'}`),`Bildschirm-Sitzung (wlr-randr):\n${d.wlr}`,`Chromium: ${d.chromium||'–'} · ${d.cage||''}`,
+  b?`Browser sieht: Bildschirm ${b.screen.join('×')}, Fenster ${b.win.join('×')}, außen ${b.outer.join('×')}, Pixelfaktor ${b.dpr} (vor ${Math.round((Date.now()-b.at)/60000)} Min.)`:'Browser hat noch nichts gemeldet'].join('\n')}catch(e){o.textContent=e.message}};
 $('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null}).catch(e=>msg(e.message));
 
 /* ---------- Stimmen ---------- */

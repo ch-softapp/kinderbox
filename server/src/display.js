@@ -80,21 +80,20 @@ export class Display {
     await this.persist(p.prev).catch(() => {}); this.log('Bildschirm zurückgestellt – Neustart');
     setTimeout(() => this.reboot && this.reboot(), 800); return { ok: true, reverted: true, reboot: true };
   }
-  /** Vergrößerung für Chromium: die Oberfläche soll immer eine 1024×600-Fläche sehen. Höchstens 3 Neustarts je Start der Box. */
-  scaleFile() { return path.join(this.dataDir, 'display-scale'); }
-  async setScale(scale) {
-    if (!(scale >= 0.5 && scale <= 4)) throw Object.assign(new Error('Ungültiger Faktor'), { status: 400 });
-    const old = Number((() => { try { return fs.readFileSync(this.scaleFile(), 'utf8'); } catch { return '1'; } })()) || 1;
-    if (Math.abs(old - scale) < 0.03) return { ok: true, scale: old, restart: false };
-    this.scaleRestarts = (this.scaleRestarts || 0) + 1;
-    if (this.scaleRestarts > 3) { this.log('Bildschirm-Vergrößerung: zu viele Neustarts, lasse es so'); return { ok: false, scale: old, restart: false }; }
-    fs.writeFileSync(this.scaleFile(), scale.toFixed(2));
-    this.log(`Bildschirm-Vergrößerung ${old} → ${scale.toFixed(2)}, Oberfläche startet neu`);
-    setTimeout(() => this.run('pkill', ['-x', 'chromium']).catch(() => this.run('pkill', ['-f', 'chromium']).catch(() => {})), 500);
-    return { ok: true, scale, restart: true };
+  /** Alles, was zur Bildschirm-Frage gehört – für die Anzeige auf der Eltern-Seite. */
+  async diag() {
+    const rd = f => { try { return fs.readFileSync(f, 'utf8').trim(); } catch { return ''; } };
+    const con = [];
+    try { for (const d of fs.readdirSync(this.drmDir)) { if (!/-(HDMI|DSI|DPI|Composite)/.test(d)) continue; const b = path.join(this.drmDir, d);
+      con.push({ name: d, status: rd(path.join(b, 'status')), modes: [...new Set(rd(path.join(b, 'modes')).split('\n').filter(Boolean))].slice(0, 12) }); } } catch {}
+    let wlr = ''; const env = this.waylandEnv(); if (env) { try { wlr = (await this.run('wlr-randr', [], { env })).trim(); } catch (e) { wlr = 'wlr-randr: ' + e.message.split('\n')[0]; } } else wlr = '(keine Bildschirm-Sitzung gefunden)';
+    let chrome = ''; try { chrome = (await this.run('pgrep', ['-a', 'chromium'])).split('\n').find(l => l.includes('--kiosk')) || ''; chrome = (chrome.match(/--(force-device-scale-factor|window-size|ozone-platform)[^ ]*/g) || []).join(' '); } catch {}
+    let cage = ''; try { cage = (await this.run('cage', ['-v'])).trim(); } catch (e) { cage = String(e.stderr || '').trim().split('\n')[0]; }
+    return { cmdline: rd('/proc/cmdline').split(' ').filter(x => /^video=|^vc4|^drm/.test(x)).join(' ') || '(keine Vorgabe)', saved: this.saved(), connectors: con, wlr, chromium: chrome, cage, browser: this.report || null, model: rd('/proc/device-tree/model').replace(/\0/g, '') };
   }
   /** Beim Start: wartet eine Änderung von vor dem Neustart auf Bestätigung? Dann Sicherheits-Zeitschalter. */
   boot() {
+    try { if (fs.existsSync(path.join(this.dataDir, 'display-scale'))) { fs.rmSync(path.join(this.dataDir, 'display-scale'), { force: true }); setTimeout(() => this.run('pkill', ['-x', 'chromium']).catch(() => {}), 4000); this.log('Bildschirm-Vergrößerung entfernt'); } } catch {}
     const p = this.pending(); if (!p) return;
     if (p.live) { this.setPending(null); return; } // Sofort-Test war nicht bestätigt, Box wurde neu gestartet: alte Einstellung gilt noch
     clearTimeout(this.timer); this.timer = setTimeout(() => this.revert().catch(() => {}), this.bootMs);

@@ -49,11 +49,9 @@ test('Bildschirm: ohne Sofort-Umstellung → speichern, Neustart, nach dem Start
   assert.equal(fs.readFileSync(s.saved, 'utf8').trim(), '1280x720'); assert.equal(s.d.pending(), null);
 });
 
-test('Bildschirm: Vergrößerung wird gespeichert, Chromium neu gestartet, höchstens 3-mal', async () => {
-  const s = setup(); const f = path.join(s.d.dataDir, 'display-scale');
-  assert.deepEqual(await s.d.setScale(1.8), { ok: true, scale: 1.8, restart: true }); assert.equal(fs.readFileSync(f, 'utf8'), '1.80');
-  await new Promise(r => setTimeout(r, 700)); assert.ok(s.calls.some(c => c.startsWith('pkill')));
-  assert.equal((await s.d.setScale(1.81)).restart, false); // kleine Abweichung: nichts tun
-  await assert.rejects(s.d.setScale(9), /Ungültig/);
-  await s.d.setScale(1.25); await s.d.setScale(1.5); assert.equal((await s.d.setScale(2)).restart, false); // Schutz vor Endlosschleife
+test('Bildschirm: Diagnose liefert Anschlüsse, Modi und Browser-Meldung', async () => {
+  const s = setup(); s.d.report = { screen: [1280, 800], win: [1024, 600], outer: [1024, 600], avail: [1280, 800], dpr: 1, at: Date.now() };
+  const d = await s.d.diag();
+  assert.equal(d.connectors[0].name, 'card1-HDMI-A-1'); assert.deepEqual(d.connectors[0].modes, ['1920x1080', '1280x720', '1024x600']);
+  assert.match(d.wlr, /HDMI-A-1/); assert.deepEqual(d.browser.win, [1024, 600]);
 });
