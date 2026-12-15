@@ -50,3 +50,13 @@ test('Scratch-Aufgaben: Startprojekte werden ausgeliefert und sind gültige sb3'
   assert.equal((await globalThis.fetch(`${B}/scratch-aufgaben/gibtsnicht.sb3`)).status, 404);
   assert.equal((await globalThis.fetch(`${B}/scratch-aufgaben/..%2Fmitspielen.sb3`)).status, 404);
 });
+
+test('Hör-Detektiv: Geräusche werden ausgeliefert, nur gültige Namen', async t => {
+  const app = createApp(testConfig(tmpDir()), { mpv: new FakeMpv() });
+  const { port } = await app.start(); t.after(() => app.stop());
+  const B = `http://127.0.0.1:${port}`;
+  const r = await globalThis.fetch(`${B}/tiere/cow-1.ogg`); assert.equal(r.status, 200); assert.match(r.headers.get('content-type'), /audio\/ogg/);
+  assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 4).toString(), 'OggS');
+  assert.equal((await globalThis.fetch(`${B}/tiere/cow-99.ogg`)).status, 404);
+  assert.equal((await globalThis.fetch(`${B}/tiere/..%2Fapp-1.ogg`)).status, 404);
+});

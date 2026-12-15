@@ -671,6 +671,18 @@ html.kiosk,html.kiosk *{cursor:none!important}
 .ztk b{font-size:20px}.ztk.empty{opacity:.35}
 .ztray .pill{font-size:14px;padding:6px 8px}.zsw{background:#ff5a4e;color:#fff;font-weight:900;font-size:19px;border-radius:16px;padding:14px 6px;box-shadow:0 4px 0 rgba(0,0,0,.3)}.zsw.on{background:#2e9e6a}
 .zghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%)}
+.hbox{text-align:center}.hfips{display:inline-block;position:relative;width:110px;height:110px;font-size:70px;font-style:normal}.hfips svg{width:110px;height:110px}.hfips b{position:absolute;top:-14px;right:-14px;font-size:44px}
+.hmap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;margin:8px 0;background:#f3dfb4;border-radius:18px;padding:10px;box-shadow:inset 0 0 0 3px #c49a5a}
+.hx{font-size:34px;width:52px;height:52px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.4)}.hx.cur{background:#ffc93c;animation:wig 1.4s infinite}.hx.ok{background:#a5d6a7}
+.hdot{width:22px;border-top:4px dotted #8d5b2a}
+.hrid{font-size:clamp(20px,3vw,28px);font-weight:800;line-height:1.35;margin:10px auto;max-width:820px;background:#2f2a3a;border-radius:18px;padding:12px 18px}
+.hsyms{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;max-width:560px;margin:0 auto}.hsy{font-size:52px;border-radius:18px;background:#3a3245;padding:8px}.hsy.ok{background:#2e7d32}.hsy.no{animation:wimno .4s;opacity:.5}
+.hwd{display:flex;justify-content:center;gap:10px;margin:8px 0}.hl{font-size:36px;font-weight:900;min-width:58px;padding:6px 10px;border-radius:12px;background:#3a3245;color:#fff}.hl.ok{background:#2e7d32}.hl.b{background:#5b3fa6}.hl.b:disabled{opacity:.25}
+.sndbig{font-size:84px;width:190px;height:150px;border-radius:30px;background:linear-gradient(135deg,#b388ff,#5b3fa6);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 6px 0 rgba(0,0,0,.3);margin:4px 0 12px}
+.sndbig small{font-size:15px;font-weight:800}.sndbig.playing{animation:sndp .6s infinite alternate}.sndbig.rec{background:linear-gradient(135deg,#ff8a80,#c62828)}
+@keyframes sndp{to{transform:scale(1.07);box-shadow:0 0 0 10px rgba(179,136,255,.35)}}
+.sndgrid{grid-template-columns:repeat(8,1fr)!important;max-height:260px;overflow:auto;gap:6px!important}.sndgrid .sop{min-height:0;padding:4px 2px}.sndgrid .sop .emo{font-size:34px}.sndgrid .sop span{font-size:11px;line-height:1.1}
+.ch.me{display:inline-flex;flex-direction:column;align-items:center;background:#5b3fa6}.ch.me small{font-size:11px;font-weight:800}.stw{margin-top:10px}
 .scrtask{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#2a2440;border-top:2px solid #ffab19}
 .scrtask[hidden]{display:none}.scrti{font-size:30px}.scrtx{flex:1;font-size:16px;line-height:1.3}.scrtx b{color:#ffd180;margin-right:4px}.scrtx div{margin-top:4px}
 .sbk{display:inline-block;padding:4px 10px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;margin:2px 4px 2px 0;box-shadow:inset 0 -3px rgba(0,0,0,.18)}
@@ -754,6 +766,7 @@ const GAMES=[
  {id:'malen',cat:'Kreativ',t:'Malen & Stempeln',ico:'🖍️',c:['#3ddc97','#118a6a']},
  {id:'wissen',cat:'Lernen',t:'Kinderwissen',ico:'🧠',c:['#ff8fb1','#b83a75']},
  {id:'wiegen',cat:'Lernen',t:'Was wiegt mehr?',ico:'⚖️',c:['#ffc93c','#b77a12']},
+ {id:'hoeren',cat:'Lernen',t:'Hör-Detektiv',ico:'👂',c:['#b388ff','#5b3fa6']},
  {id:'wimmel',cat:'Knobeln',t:'Wimmel-Suche',ico:'🖼️',c:['#8fd16a','#3f8a2a']},
  {id:'zahnrad',cat:'Technik',t:'Zahnräder-Werkstatt',ico:'⚙️',c:['#ffb74d','#a5561b']},
  {id:'robo',cat:'Technik',t:'Roboter programmieren',ico:'🤖',c:['#4cb6ff','#1b5fa6']},
@@ -1713,6 +1726,52 @@ function wiegenAsk(A,B,x,why,trick,light){cnt.wiegen=cnt.wiegen||0;const q=light
    G.to(()=>{if(up)levelUp('wiegen',wiegen);else if(cnt.wiegen%8===0){addStar();win('Klasse!',`${cnt.wiegen} richtig gewogen.`,wiegen,'Weiter')}else wiegen()},Math.max(3200,why.length*75))}
   else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('wiegen');whyShow('Nicht ganz. '+why);speak('Nicht ganz. '+why,'de',true)}}}
 
+/* ---------- Hör-Detektiv: echte Geräusche (ESC-50) erraten ---------- */
+// [Datei, Name, Emoji, Gruppe, Erklärung]
+const SND=[['dog','Hund','🐕','hof','Wau wau! So bellt ein Hund.'],['cat','Katze','🐈','hof','Miau! So miaut eine Katze.'],['cow','Kuh','🐄','hof','Muuuh! So muht eine Kuh.'],['pig','Schwein','🐖','hof','Oink oink! So grunzt ein Schwein.'],['sheep','Schaf','🐑','hof','Mäh! So blökt ein Schaf.'],['rooster','Hahn','🐓','hof','Kikeriki! So kräht ein Hahn, meistens am Morgen.'],['hen','Huhn','🐔','hof','Gack gack! So gackert ein Huhn.'],
+ ['frog','Frosch','🐸','natur','Quak quak! So quakt ein Frosch.'],['insects','Fliege','🪰','natur','Bsss! So summt eine Fliege, wenn sie herumfliegt.'],['crickets','Grille','🦗','natur','Zirp zirp! Grillen zirpen an warmen Abenden.'],['chirping_birds','Vögel','🐦','natur','Piep piep! Die Vögel zwitschern.'],['crow','Krähe','🐦‍⬛','natur','Krah krah! So ruft eine Krähe.'],
+ ['crying_baby','Baby weint','👶','haus','Da weint ein kleines Baby. Vielleicht hat es Hunger.'],['sneezing','Niesen','🤧','haus','Hatschi! Da niest jemand. Gesundheit!'],['clapping','Klatschen','👏','haus','Klatsch klatsch! Da klatschen Leute Beifall.'],['laughing','Lachen','😂','haus','Hahaha! Da lacht jemand.'],['snoring','Schnarchen','😴','haus','Chrrr! Da schnarcht jemand im Schlaf.'],['brushing_teeth','Zähneputzen','🪥','haus','Schrubb schrubb! Da putzt jemand die Zähne.'],['toilet_flush','Klospülung','🚽','haus','Wuuusch! Das ist die Klospülung.'],['door_wood_knock','Klopfen an der Tür','🚪','haus','Klopf klopf! Da klopft jemand an die Tür.'],['clock_alarm','Wecker','⏰','haus','Rrrring! Der Wecker klingelt. Aufstehen!'],['clock_tick','Uhr tickt','🕰️','haus','Tick tack! So tickt eine Uhr.'],['vacuum_cleaner','Staubsauger','🧹','haus','Brrrr! Der Staubsauger saugt den Staub weg.'],['washing_machine','Waschmaschine','🧺','haus','Die Waschmaschine dreht sich und rumpelt.'],['pouring_water','Wasser eingießen','🥛','haus','Gluck gluck! Da wird Wasser in ein Glas gegossen.'],['can_opening','Dose öffnen','🥫','haus','Zisch! Da wird eine Dose aufgemacht.'],['keyboard_typing','Tastatur','⌨️','haus','Klack klack! Da tippt jemand auf einer Tastatur.'],['drinking_sipping','Trinken','🥤','haus','Schlürf! Da trinkt jemand.'],['footsteps','Schritte','👣','haus','Tapp tapp! Da läuft jemand.'],
+ ['train','Zug','🚂','draussen','Ratter ratter! Ein Zug fährt über die Schienen.'],['airplane','Flugzeug','✈️','draussen','Wuuusch! Ein Flugzeug fliegt vorbei.'],['helicopter','Hubschrauber','🚁','draussen','Flapp flapp flapp! Das sind die Rotoren vom Hubschrauber.'],['siren','Sirene','🚨','draussen','Tatü tata! Ein Einsatzfahrzeug mit Sirene.'],['car_horn','Hupe','🚗','draussen','Tuut! Ein Auto hupt.'],['church_bells','Kirchenglocken','🔔','draussen','Ding dong! Die Kirchenglocken läuten.'],['fireworks','Feuerwerk','🎆','draussen','Peng! Das ist Feuerwerk, wie an Silvester.'],['chainsaw','Kettensäge','🪚','draussen','Brrrrm! Eine Kettensäge sägt Holz.'],
+ ['rain','Regen','🌧️','wetter','Plitsch platsch! Es regnet.'],['thunderstorm','Gewitter','⛈️','wetter','Grummel! Ein Gewitter mit Donner.'],['sea_waves','Meeresrauschen','🌊','wetter','Rauschhh! Das sind die Wellen am Meer.'],['wind','Wind','💨','wetter','Huiii! Der Wind pfeift.'],['crackling_fire','Lagerfeuer','🔥','wetter','Knister knister! Ein Feuer knistert.'],['water_drops','Wassertropfen','💧','wetter','Plopp plopp! Wassertropfen tropfen.']];
+const SNDN={crickets:5,water_drops:5};
+// leicht verwechselbar: nicht zusammen anbieten (außer Profi)
+const SNDX=[['rain','water_drops'],['rain','thunderstorm'],['crow','chirping_birds'],['vacuum_cleaner','washing_machine'],['airplane','wind'],['pouring_water','drinking_sipping'],['hen','rooster'],['chainsaw','vacuum_cleaner'],['sea_waves','wind'],['clapping','footsteps'],['siren','car_horn']];
+const sndPool=l=>SND.filter(x=>[['hof'],['hof','natur'],['haus'],['draussen','wetter'],null,null][l]?.includes(x[3])??true);
+let SA=null;
+function sndPlay(x,cut){try{if(SA)SA.pause()}catch(e){}stopRead();const n=SNDN[x[0]]||6,k=x.k||(x.k=1+(Math.random()*n|0));SA=new Audio(`/tiere/${x[0]}-${k}.ogg`);SA.play().catch(()=>{});
+ const ic=$('sndBig');if(ic){ic.classList.add('playing');SA.onended=SA.onpause=()=>ic.classList.remove('playing')}if(cut)G.to(()=>{try{SA.pause()}catch(e){}},cut)}
+function hoeren(){const l=lvl('hoeren'),pool=sndPool(l);const goal={...fresh('hoeren'+Math.min(l,4),pool,x=>x[0])};goal.k=0;
+ const bad=new Set(l>=5?[]:SNDX.filter(p=>p.includes(goal[0])).flat());
+ const others=shuffle((l>=4?SND:pool).filter(x=>x[0]!==goal[0]&&!bad.has(x[0]))).slice(0,l<=1?2:3);const opts=shuffle([goal,...others]);
+ cnt.hoeren=cnt.hoeren||0;const cut=l>=5?1300:0;
+ $('vGame').innerHTML=head('Hör-Detektiv',`<span class="score">✔ ${cnt.hoeren}</span><button class="pill" id="sndMy" aria-label="Rätsel für Papa">🎤 Rätsel für Papa</button>`)+
+ `<div class="prompt"><span class="pt">Was hörst du?</span></div><div style="text-align:center"><button class="sndbig" id="sndBig" aria-label="Nochmal hören">👂<small>🔊 Nochmal hören</small></button></div>
+ <div class="opts" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(o=>`<button class="op sop" data-k="${o[0]}" aria-label="${o[1]}"><b class="emo">${o[2]}</b><span>${o[1]}</span></button>`).join('')}</div>`;
+ $('sndMy').onclick=sndMine;
+ G.to(()=>{speak('Hör genau hin! Was ist das?','de',true);G.to(()=>sndPlay(goal,cut),1700)},250);$('sndBig').onclick=()=>sndPlay(goal,cut);
+ $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.sop');if(!b||b.disabled)return;
+  if(b.dataset.k===goal[0]){try{SA.pause()}catch(x){}b.classList.add('ok');tone(880,.2,'triangle');cnt.hoeren++;const up=gain('hoeren');whyShow(goal[4]);speak('Richtig! '+goal[4],'de',true);$('vGame').querySelectorAll('.sop').forEach(x=>x.disabled=true);
+   G.to(()=>{if(up)levelUp('hoeren',hoeren);else if(cnt.hoeren%8===0){addStar();win('Super Ohren!',`${cnt.hoeren} Geräusche erkannt.`,hoeren,'Weiter')}else hoeren()},Math.max(3000,goal[4].length*80))}
+  else{const o=SND.find(x=>x[0]===b.dataset.k);b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss('hoeren');
+   const t=`Nicht ganz. Hör nochmal hin! ${o[1]} klingt anders.`;whyShow(t);speak(t,'de',true);G.to(()=>sndPlay(goal,cut),2600)}}}
+/* Eigenes Geräusch aufnehmen – Papa muss raten */
+async function sndMine(){let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){alertShow('🎤','Kein Mikrofon','Die Box findet gerade kein Mikrofon.');return}
+ $('vGame').innerHTML=head('Rätsel für Papa')+`<p class="prompt"><span class="pt">Mach ein Geräusch! Papa muss raten, was es ist.</span></p><div style="text-align:center"><button class="sndbig rec" id="mRec" aria-label="Aufnehmen">🎤<small>Drück und mach ein Geräusch</small></button></div><div id="mOut"></div>`;
+ speak('Mach ein Geräusch! Drück auf das Mikrofon. Papa muss dann raten, was es ist.','de',true);
+ $('mRec').onclick=()=>{const r=new MediaRecorder(st),ch=[];r.ondataavailable=e=>ch.push(e.data);$('mRec').classList.add('playing');$('mRec').querySelector('small').textContent='Ich höre zu …';
+  r.onstop=()=>{st.getTracks().forEach(t=>t.stop());const url=URL.createObjectURL(new Blob(ch,{type:r.mimeType}));$('mRec').classList.remove('playing');
+   $('mRec').outerHTML='';const grid=SND.map(x=>`<button class="op sop" data-k="${x[0]}" aria-label="${x[1]}"><b class="emo">${x[2]}</b><span>${x[1]}</span></button>`).join('');
+   $('mOut').innerHTML=`<div class="ctl"><button class="pill" id="mPlay">🔊 Anhören</button><button class="pill" id="mNew">🎤 Nochmal</button></div><p class="prompt"><span class="pt">Was war dein Geräusch?</span></p><div class="opts sndgrid">${grid}</div>`;
+   const play=()=>{const a=new Audio(url);a.play().catch(()=>{})};play();$('mPlay').onclick=play;$('mNew').onclick=sndMine;speak('Was war dein Geräusch? Tipp es an!','de',true);
+   $('mOut').querySelector('.opts').onclick=e=>{const b=e.target.closest('.sop');if(!b)return;const goal=SND.find(x=>x[0]===b.dataset.k);
+    const opts=shuffle([goal,...shuffle(SND.filter(x=>x!==goal)).slice(0,3)]);
+    $('vGame').innerHTML=head('Rätsel für Papa')+`<p class="prompt"><span class="pt">Jetzt gib die Box Papa! 👨</span></p><div style="text-align:center"><button class="sndbig" id="pPlay">👂<small>Papa: Anhören!</small></button></div><div class="opts" style="grid-template-columns:repeat(4,1fr)">${opts.map(o=>`<button class="op sop" data-k="${o[0]}" aria-label="${o[1]}"><b class="emo">${o[2]}</b><span>${o[1]}</span></button>`).join('')}</div><div class="ctl"><button class="pill" id="pAgain" hidden>🎤 Noch ein Rätsel</button><button class="pill" id="pBack" hidden>👂 Zum Hör-Detektiv</button></div>`;
+    speak('Jetzt gib die Box Papa! Papa, hör gut zu und rate!','de',true);$('pPlay').onclick=play;
+    $('vGame').querySelector('.opts').onclick=ev=>{const c=ev.target.closest('.sop');if(!c||c.disabled)return;$('vGame').querySelectorAll('.opts .sop').forEach(x=>x.disabled=true);
+     if(c.dataset.k===goal[0]){c.classList.add('ok');fanfare();speak(`Papa hat es erraten! Es war ${goal[1]}. Gut gemacht, ihr zwei!`,'de',true)}
+     else{c.classList.add('no');$('vGame').querySelector(`.sop[data-k="${goal[0]}"]`).classList.add('ok');burst(innerWidth/2,innerHeight/2,24);speak(`Haha, reingelegt! Es war ${goal[1]}. Ein Punkt für dich!`,'de',true);addStar()}
+     $('pAgain').hidden=$('pBack').hidden=false;$('pAgain').onclick=sndMine;$('pBack').onclick=hoeren}}};
+  r.start();G.to(()=>{if(r.state==='recording')r.stop()},4000)}}
 /* ---------- Wimmel-Suche: 8 Welten, jedes Bild zufällig neu, Fips versteckt sich ---------- */
 // Einträge: [Emoji, Einzahl, Mehrzahl, Geschlecht f/m/n]
 const WIM={
@@ -1945,7 +2004,7 @@ function zHint(){const need=ZS.sol.filter(s=>!ZS.placed.some(p=>p.x===s.x&&p.y==
 function wissen(){const l=lvl('wissen'),q=fresh('wissen',WISSEN,x=>x[1]),n=l>=1?3:2,opts=[q[2][0],...shuffle(q[2].slice(1)).slice(0,n-1)];
  round('wissen','Kinderwissen',`<span class="big">${q[0]}</span>${esc(q[1])}`,q[1],shuffle(opts).map(o=>({h:`<span style="font-size:clamp(18px,2.6vw,24px);line-height:1.25">${esc(o)}</span>`,s:o,ok:o===q[2][0],w:o===q[2][0]?'':'Nicht ganz. '+q[3],yes:'Richtig! '+q[3]})),wissen)}
 
-const RUN={wimmel,zahnrad:()=>zahnrad(),scratch:scratchOpen,robo,trickfilm,wissen,wiegen,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+const RUN={hoeren,wimmel,zahnrad:()=>zahnrad(),scratch:scratchOpen,robo,trickfilm,wissen,wiegen,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
 
 /* Beim Öffnen: weiter auf der erreichten Stufe – oder eine leichtere nochmal spielen (Fortschritt bleibt erhalten) */
@@ -2268,6 +2327,7 @@ function starFly(x=tapX,y=tapY){const t=$('stars');if(!t)return;const r=t.getBou
 const LVDEF={
  wissen:['2 Antworten','3 Antworten','Profi'],
  wiegen:['Ganz klar','Gut schätzen','Leichter oder schwerer','Knifflig'],
+ hoeren:['Bauernhof-Tiere','Alle Tiere','Zuhause','Draußen & Wetter','Alles gemischt','Profi: nur ganz kurz'],
  wimmel:['Finde 3 Dinge','Zwei Sachen suchen','Großes Bild','Genau hinschauen','Rätsel-Detektiv'],
  zahnrad:['Verbinden','Längere Wege','Richtig herum drehen','Schnell oder langsam','Zwei Maschinen','Profi-Werkstatt'],
  robo:['Kurze Wege','Um Hindernisse','Diamanten sammeln','Mit Wiederholen','Profi','Zauberblock','Kurven-Labyrinth (ab 8)','Echtes Labyrinth (ab 8)'],
@@ -2338,13 +2398,6 @@ const PLACES=[['🏰','in einer Burg'],['🌊','am Meer'],['🚀','im Weltall'],
 PLACES.push(['🏝️','auf einer Insel'],['🎪','im Zirkus'],['🌋','bei einem Vulkan'],['🏜️','in der Wüste'],['🌌','zwischen den Sternen'],['🚂','in einem Zug']);
 const FRIENDS=[['🐱','eine Katze','die Katze'],['🐢','eine Schildkröte','die Schildkröte'],['🦉','eine Eule','die Eule'],['🐶','ein Hund','der Hund'],['🦄','ein Einhorn','das Einhorn'],['🐝','eine Biene','die Biene']];
 FRIENDS.push(['🐸','ein Frosch','der Frosch'],['🦔','ein Igel','der Igel'],['🐙','ein Tintenfisch','der Tintenfisch'],['🦜','ein Papagei','der Papagei'],['🐿️','ein Eichhörnchen','das Eichhörnchen'],['🐼','ein Panda','der Panda']);
-let stSel=[0,0,0],stCur=null;
-function wStory(){const rows=[['Wer?',HEROES],['Wo?',PLACES],['Mit wem?',FRIENDS]];
- $('vW').innerHTML=headW('Geschichten-Erfinder')+rows.map((r,k)=>`<div class="chs"><span>${r[0]}</span>${r[1].map((o,i)=>`<button class="ch" data-k="${k}" data-i="${i}" aria-pressed="${stSel[k]===i}" aria-label="${o[1]}">${o[0]}</button>`).join('')}</div>`).join('')+
-  `<div class="ctl" style="justify-content:flex-start"><button class="pill" id="stGo" style="background:var(--red)">🪄 Geschichte erfinden</button><button class="pill" id="stRead" hidden>🔊 Vorlesen</button><button class="pill" id="stSave" hidden>In meine Hörspiele legen</button></div><div class="story" id="stOut" hidden></div>`;
- $('vW').querySelectorAll('.ch').forEach(b=>b.onclick=()=>{stSel[+b.dataset.k]=+b.dataset.i;$('vW').querySelectorAll(`.ch[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));tone(600+120*b.dataset.i,.1,'triangle')});
- $('stGo').onclick=makeStory;$('stRead').onclick=()=>stCur&&speak(stCur.t+'.\n'+stCur.body,'de',true);
- $('stSave').onclick=()=>{if(!stCur)return;S.ai.saved.unshift(stCur);S.ai.saved=S.ai.saved.slice(0,30);save();addStar();renderLib();$('stSave').hidden=true;tone(880,.2,'triangle')}}
 function fallbackStory(h,p,f){const H=cap(h[2]),F=f[2];
  return `${H} und der kleine Stern\n`+[`Es war einmal ${h[1]}. ${H} wohnte ${p[1]} und liebte es, Neues zu entdecken.`,
  `Eines Morgens kam ${F} vorbei und rief: „Komm mit! Ich habe etwas Glitzerndes gesehen.“`,
@@ -2352,18 +2405,44 @@ function fallbackStory(h,p,f){const H=cap(h[2]),F=f[2];
  `Hinter einem großen Busch fanden sie einen kleinen Stern, der vom Himmel gefallen war. „Ich möchte nach Hause“, flüsterte der Stern.`,
  `${H} und ${F} überlegten lange. Dann hatten sie eine Idee: Aus Blättern und Zweigen bauten sie eine Schaukel und schwangen den Stern ganz sanft zurück in den Himmel.`,
  S.ai.tone==='ruhig'?`Am Abend funkelte der Stern über ihnen, als wollte er Danke sagen. Müde und glücklich kuschelten sich die beiden zusammen und schliefen ein. Gute Nacht.`:`Der Stern funkelte vor Freude so hell, dass alle staunten. Und seitdem winken die beiden jeden Abend nach oben.`].join('\n')}
-async function makeStory(){const h=HEROES[stSel[0]],p=PLACES[stSel[1]],f=FRIENDS[stSel[2]],out=$('stOut');out.hidden=false;$('stGo').disabled=true;$('stRead').hidden=$('stSave').hidden=true;let text='';
- if(hasAI()){out.textContent='Die Box denkt sich eine Geschichte aus …';
-  const len={kurz:'etwa 250 Wörter',mittel:'etwa 450 Wörter',lang:'etwa 700 Wörter'}[S.ai.len]||'etwa 250 Wörter';
-  const mood={ruhig:'ruhig und gemütlich, ideal zum Einschlafen, mit einem schläfrigen Ende',lustig:'lustig und ein bisschen albern',spannend:'spannend, aber niemals gruselig oder bedrohlich'}[S.ai.tone]||'ruhig';
-  const prompt=`Schreibe eine Vorlesegeschichte auf Deutsch für ein sechsjähriges Kind.\nHauptfigur: ${h[1]}\nOrt: ${p[1]}\nBegleiter: ${f[1]}\nLänge: ${len}\nStimmung: ${mood}\nRegeln: kurze, einfache Sätze; keine Gewalt, keine Angst, keine Verletzungen; Freundschaft und Mut; ein gutes Ende.${S.ai.tabu?'\nDiese Themen dürfen nicht vorkommen: '+S.ai.tabu:''}\nFormat: erste Zeile nur der Titel, danach die Geschichte in kurzen Absätzen. Kein Markdown, keine Emojis.`;
-  try{text=await aiText(prompt,t=>{out.textContent=t})}catch(e){text=fallbackStory(h,p,f)}}
+const PROBLEMS=[['🗝️','ein verlorener Schlüssel muss gefunden werden'],['🎂','eine Geburtstagsüberraschung wird heimlich vorbereitet'],['🏁','es gibt ein großes Wettrennen'],['🌈','plötzlich verschwinden alle Farben aus der Welt'],['🥚','jemand findet ein geheimnisvolles Ei'],['🗺️','eine alte Schatzkarte taucht auf'],['🐾','ein kleines Tier hat sich verlaufen und will nach Hause'],['☁️','eine kleine Wolke ist traurig und will nicht mehr regnen'],['🎲','etwas ganz Überraschendes (denk dir selbst etwas aus)']];
+let stSel=[0,0,0,0],stCur=null,stWahl=null;
+const stMe=()=>{try{const me=PROF.list.find(x=>x.id===PROF.cur);return me&&me.name?me.name:''}catch(e){return ''}};
+const stHeroes=()=>{const n=stMe();return n?[['🌟',n,n,1],...HEROES]:HEROES};
+function wStory(){const H=stHeroes();if(stSel[0]>=H.length)stSel[0]=0;const rows=[['Wer?',H],['Wo?',PLACES],['Mit wem?',FRIENDS],['Was passiert?',PROBLEMS]];
+ $('vW').innerHTML=headW('Geschichten-Erfinder')+rows.map((r,k)=>`<div class="chs"><span>${r[0]}</span>${r[1].map((o,i)=>`<button class="ch${o[3]?' me':''}" data-k="${k}" data-i="${i}" aria-pressed="${stSel[k]===i}" aria-label="${o[3]?'Ich selbst: '+o[1]:o[1]}">${o[0]}${o[3]?`<small>${esc(o[1])}</small>`:''}</button>`).join('')}</div>`).join('')+
+  `<div class="ctl" style="justify-content:flex-start;flex-wrap:wrap"><button class="pill" id="stGo" style="background:var(--red)">🪄 Geschichte erfinden</button>${hasAI()?`<button class="pill" id="stMit" aria-pressed="${!!S.ai.mit}">🔀 Du entscheidest mit${S.ai.mit?' ✓':''}</button>`:''}<button class="pill" id="stRead" hidden>🔊 Vorlesen</button><button class="pill" id="stSave" hidden>In meine Hörspiele legen</button><button class="pill" id="stMore" hidden>📖 Wie geht es weiter?</button></div><div class="story" id="stOut" hidden></div><div class="stw" id="stW"></div>`;
+ $('vW').querySelectorAll('.ch').forEach(b=>b.onclick=()=>{stSel[+b.dataset.k]=+b.dataset.i;$('vW').querySelectorAll(`.ch[data-k="${b.dataset.k}"]`).forEach(x=>x.setAttribute('aria-pressed',x===b));tone(600+120*b.dataset.i,.1,'triangle')});
+ if($('stMit'))$('stMit').onclick=()=>{S.ai.mit=!S.ai.mit;save();$('stMit').setAttribute('aria-pressed',S.ai.mit);$('stMit').textContent='🔀 Du entscheidest mit'+(S.ai.mit?' ✓':'');speak(S.ai.mit?'Du entscheidest mit! Mitten in der Geschichte darfst du bestimmen, wie es weitergeht.':'Die Box erzählt die Geschichte allein.','de',true)};
+ $('stGo').onclick=()=>makeStory();$('stRead').onclick=()=>stCur&&speak(stCur.t+'.\n'+stCur.body,'de',true);$('stMore').onclick=()=>makeStory(stCur);
+ $('stSave').onclick=()=>{if(!stCur)return;S.ai.saved.unshift(stCur);S.ai.saved=S.ai.saved.slice(0,30);save();addStar();renderLib();$('stSave').hidden=true;tone(880,.2,'triangle')}}
+function storyRules(h){return `Regeln: kurze, einfache Sätze; keine Gewalt, keine Angst, keine Verletzungen; Freundschaft und Mut; ein gutes Ende.${h&&h[3]?`\n${h[1]} ist das Kind, dem die Geschichte vorgelesen wird. Erzähle von ${h[1]} in der dritten Person und mach ${h[1]} zur mutigen, klugen Heldin oder zum Helden.`:''}${S.ai.tabu?'\nDiese Themen dürfen nicht vorkommen: '+S.ai.tabu:''}`}
+function storyShow(text){const lines=text.trim().split('\n'),t=lines[0].replace(/^[#*\s"„]+|[*\s"“]+$/g,'')||'Meine Geschichte',body=lines.slice(1).join('\n').trim();return{t,body}}
+async function makeStory(prev){const H=stHeroes(),h=H[stSel[0]]||H[0],p=PLACES[stSel[1]],f=FRIENDS[stSel[2]],pr=PROBLEMS[stSel[3]],out=$('stOut');out.hidden=false;$('stW').innerHTML='';
+ ['stGo','stMore'].forEach(id=>$(id).disabled=true);$('stRead').hidden=$('stSave').hidden=$('stMore').hidden=true;let text='';
+ const len={kurz:'etwa 250 Wörter',mittel:'etwa 450 Wörter',lang:'etwa 700 Wörter'}[S.ai.len]||'etwa 250 Wörter';
+ const mood={ruhig:'ruhig und gemütlich, ideal zum Einschlafen, mit einem schläfrigen Ende',lustig:'lustig und ein bisschen albern',spannend:'spannend, aber niemals gruselig oder bedrohlich'}[S.ai.tone]||'ruhig';
+ const mit=!prev&&S.ai.mit&&hasAI();
+ if(hasAI()){out.textContent=prev?'Die Box überlegt, wie es weitergeht …':'Die Box denkt sich eine Geschichte aus …';
+  const prompt=prev?`Hier ist eine Vorlesegeschichte für ein sechsjähriges Kind:\n\n${prev.t}\n${prev.body.slice(-2500)}\n\nSchreibe das nächste Kapitel auf Deutsch mit denselben Figuren: ein neues kleines Abenteuer, das an die Geschichte anknüpft.\nLänge: ${len}\nStimmung: ${mood}\n${storyRules(h)}\nFormat: erste Zeile nur der Titel des neuen Kapitels, danach die Geschichte. Keine Überschriften, kein Markdown.`
+   :`Schreibe eine Vorlesegeschichte auf Deutsch für ein sechsjähriges Kind.\nHauptfigur: ${h[1]}\nOrt: ${p[1]}\nBegleiter: ${f[1]}\nWas passiert: ${pr[1]}\nLänge: ${len}\nStimmung: ${mood}\n${storyRules(h)}\n`+
+    (mit?`Schreibe nur den ERSTEN Teil der Geschichte, ungefähr die Hälfte. Hör an einer Stelle auf, an der sich die Hauptfigur entscheiden muss, wie es weitergeht. Beide Möglichkeiten müssen gut und harmlos sein.\nFormat: erste Zeile nur der Titel, danach der erste Teil. Die letzte Zeile genau so: WAHL: <ein Emoji> <Möglichkeit A in höchstens 6 Wörtern> | <ein Emoji> <Möglichkeit B in höchstens 6 Wörtern>`:`Format: erste Zeile nur der Titel, danach die Geschichte. Keine Überschriften, kein Markdown.`);
+  try{text=await aiText(prompt,t=>{out.textContent=t.replace(/\n?WAHL:.*$/s,'')})}catch(e){text=prev?'':fallbackStory(h,p,f)}}
  else text=fallbackStory(h,p,f);
- if(!$('stOut'))return;
- const lines=text.trim().split('\n'),t=lines[0].replace(/^[#*\s"„]+|[*\s"“]+$/g,'')||'Meine Geschichte',body=lines.slice(1).join('\n').trim();
- stCur={t,body,ico:h[0],c:[pick(['#7c6cf0','#ff8fb1','#3ddc97','#4cb6ff']),'#2e2477']};
- out.innerHTML='';const h3=document.createElement('h3');h3.textContent=t;out.append(h3,document.createTextNode(body));
- $('stGo').disabled=false;$('stGo').textContent='🪄 Noch eine';$('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');speak(t+'.\n'+body,'de',true)}
+ if(!$('stOut'))return;['stGo','stMore'].forEach(id=>$(id).disabled=false);
+ if(!text){out.textContent='Gerade fällt der Box keine Fortsetzung ein. Probier es gleich nochmal!';return}
+ let wahl=null;const m=text.match(/\n\s*WAHL:\s*(.+?)\s*\|\s*(.+?)\s*$/s);if(m){wahl=[m[1].trim(),m[2].trim()];text=text.slice(0,m.index)}
+ const {t,body}=storyShow(text);
+ stCur={t:prev?prev.t.replace(/ – Teil \d+$/,'')+' – '+t:t,body,ico:prev?prev.ico:h[0],c:prev?prev.c:[pick(['#7c6cf0','#ff8fb1','#3ddc97','#4cb6ff']),'#2e2477']};
+ out.innerHTML='';const h3=document.createElement('h3');h3.textContent=stCur.t;out.append(h3,document.createTextNode(body));$('stGo').textContent='🪄 Noch eine';setTimeout(()=>{(wahl?$('stW'):out).scrollIntoView({behavior:'smooth',block:wahl?'end':'start'})},200);
+ if(wahl){stWahl=wahl;$('stW').innerHTML=`<p class="prompt"><span class="pt">Was soll passieren? Du entscheidest!</span></p><div class="opts" style="grid-template-columns:1fr 1fr">${wahl.map((w,i)=>`<button class="op stwb" data-i="${i}" aria-label="${esc(w)}"><span style="font-size:clamp(18px,2.6vw,24px)">${esc(w)}</span></button>`).join('')}</div>`;
+  speak(stCur.t+'.\n'+body+'\nWas soll passieren? '+wahl[0].replace(/^\S+\s/,'')+', oder '+wahl[1].replace(/^\S+\s/,'')+'? Du entscheidest!','de',true);
+  $('stW').querySelectorAll('.stwb').forEach(b=>b.onclick=()=>storyGoOn(h,wahl[+b.dataset.i],len,mood));return}
+ $('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');$('stMore').hidden=!hasAI();speak(stCur.t+'.\n'+body,'de',true)}
+async function storyGoOn(h,choice,len,mood){const out=$('stOut');$('stW').innerHTML=`<p class="note" style="text-align:center">Du hast entschieden: ${esc(choice)}</p>`;tone(880,.15,'triangle');speak('Gute Wahl! Mal sehen, wie es weitergeht …','de',true);
+ const part1=stCur.body;let text='';const prompt=`Hier ist der erste Teil einer Vorlesegeschichte für ein sechsjähriges Kind:\n\n${stCur.t}\n${part1}\n\nDas Kind hat entschieden, wie es weitergeht: ${choice}\nSchreibe jetzt den zweiten Teil auf Deutsch, der genau so weitergeht und gut endet. Etwa so lang wie der erste Teil.\nStimmung: ${mood}\n${storyRules(h)}\nFormat: nur der zweite Teil, ohne Titel, ohne Überschrift, kein Markdown.`;
+ try{text=await aiText(prompt,t=>{out.lastChild.textContent=part1+'\n\n'+t})}catch(e){text='Und so geschah es. Am Ende waren alle froh und stolz aufeinander, und sie feierten den Tag mit einem großen Fest. Ende.'}
+ if(!$('stOut'))return;stCur.body=part1+'\n\n'+text.trim();out.lastChild.textContent=stCur.body;$('stRead').hidden=false;$('stSave').hidden=!on('lib.ai');$('stMore').hidden=!hasAI();speak(text.trim(),'de',true)}
 
 /* Frag die Box */
 const PRESET=[['🌈','Warum gibt es einen Regenbogen?','🌈 Wenn die Sonne scheint und es gleichzeitig regnet, zerlegen die Regentropfen das Sonnenlicht in seine Farben. So entsteht ein bunter Bogen.'],
@@ -2420,7 +2499,35 @@ function wJourney(){const is=ISL.filter(i=>on('game.'+i[0]));
 
 /* Schatzsuche */
 const DEF_HUNT='Wo es kalt ist und die Milch wohnt.\nWo du jeden Abend deine Zähne putzt.\nWo die Schuhe schlafen.\nUnter etwas Weichem, auf dem man gemütlich sitzt.\nWo die Bücher wohnen.';
-function wHunt(){const hints=S.hunt?S.hunt.split('\n').map(x=>x.trim()).filter(Boolean):freshN('hunt',HUNT_ALL,5);let i=-1;
+/* Schatzsuche: Karten im Haus, Rätsel von der Box, Bild antippen = gefunden */
+const HSYM_ALL=['🦊','🚀','🍄','🐢','🌈','🎈','⭐','🐙','🦄','🍉','🚂','🐝','🐸','🍓','🎸','🦖'];
+function wHunt(){const P=S.huntPlan,R=S.huntRun;if(!P||!R||R.id!==P.id)return wHuntQuick();
+ const n=P.st.length,step=Math.min(R.step,n+1),word=P.word&&P.word.length?P.word:'';
+ const fips=on('pet')?`<i class="hfips">${petSvg({mood:'froh'})}<b>🏴‍☠️</b></i>`:'<b class="hfips">🏴‍☠️</b>';
+ const map=`<div class="hmap">${P.st.map((s,i)=>`<span class="hx${i<step?' ok':i===step?' cur':''}">${i<step?s.sym:i===step?'❓':'✖️'}</span>`).join('<i class="hdot"></i>')}<i class="hdot"></i><span class="hx tr${step>n?' ok':step===n?' cur':''}">💰</span></div>`;
+ if(R.done){$('vW').innerHTML=headW('Schatzsuche')+`<div class="hbox">${fips}<h2>Du hast den Schatz gefunden! 🎉</h2>${map}<p class="note">Mama oder Papa können auf der Eltern-Seite eine neue Schatzsuche verstecken.</p><button class="pill" id="hAgain">🔁 Schnelle Schatzsuche ohne Karten</button></div>`;$('hAgain').onclick=wHuntQuick;return}
+ const cur=step<n?P.st[step]:P.tr;const wordStep=word&&step===n&&!R.wordOk;
+ const intro=step===0&&!R.seen?`Ahoi, Matrose! Im Haus ist ein Schatz versteckt. Du musst ${n} Schatzkarten finden. Hier ist dein erstes Rätsel: `:'';
+ $('vW').innerHTML=headW('Schatzsuche')+`<div class="hbox">${fips}${map}
+  <div class="hrid" id="hRid">${wordStep?'🔤 Bring deine Buchstaben in die richtige Reihenfolge!':(step===n?'💰 ':`🗺️ Rätsel ${step+1}: `)+esc(cur.r)}</div>
+  <div id="hWord"></div>
+  <div class="ctl"><button class="pill" id="hSay">🔊 Nochmal</button>${!wordStep?`<button class="pill" id="hTip">💡 Tipp</button>`:''}${wordStep?'':step<n?`<button class="pill go" id="hFound">🗺️ Ich hab die Karte!</button>`:`<button class="pill go" id="hFound">💰 Ich hab den Schatz!</button>`}</div></div>`;
+ const say=()=>speak(wordStep?'Du hast Buchstaben gesammelt. Bring sie in die richtige Reihenfolge! Dann bekommst du das letzte Rätsel.':(step===n?'Letztes Rätsel! Hier ist der Schatz versteckt: ':'')+cur.r,'de',true);
+ if(!R.seen){R.seen=1;save();speak(intro+cur.r,'de',true)}else G.to(say,300);
+ $('hSay').onclick=say;if($('hTip'))$('hTip').onclick=()=>speak(cur.tip?'Tipp: '+cur.tip:'Tipp: Frag Mama oder Papa nach einem kleinen Hinweis!','de',true);
+ if(wordStep){const L=[...P.st.slice(0,P.word.length).map(s=>s.l)],pool=shuffle(L.map((l,i)=>({l,i})));let got='';
+  const draw=()=>{$('hWord').innerHTML=`<div class="hwd">${[...P.word].map((c,i)=>`<span class="hl${i<got.length?' ok':''}">${i<got.length?got[i]:'_'}</span>`).join('')}</div><div class="hwd">${pool.map((x,k)=>`<button class="hl b" data-k="${k}"${x.used?' disabled':''}>${x.l}</button>`).join('')}</div>`;
+   $('hWord').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const x=pool[+b.dataset.k];if(x.l===P.word[got.length]){x.used=1;got+=x.l;tone(660+got.length*80,.12,'triangle');
+    if(got===P.word){fanfare();burst(innerWidth/2,innerHeight/2,24);R.wordOk=1;save();speak('Das Lösungswort heißt '+P.word.split('').join(' ')+'! '+P.word+'! Super! Jetzt das letzte Rätsel.','de',true);G.to(wHunt,4200);return}draw()}else{tone(200,.2,'square');speak('Nicht dieser Buchstabe. Welcher kommt als Nächstes?','de',true)}})};draw();return}
+ $('hFound').onclick=()=>{if(step===n){R.step=n+1;R.done=Date.now();save();addStar(5);fanfare();burst(innerWidth/2,innerHeight/2,40);
+   speak(`Juhu! Du hast den Schatz gefunden! Du bist ein echter Schatzsucher! ${on('pet')&&S.pet.name?S.pet.name+' ist ganz stolz auf dich!':''}`,'de',true);win('Schatz gefunden!','Du bist ein echter Schatzsucher. 5 Sterne für dich!',wHunt,'Zur Karte');return}
+  const opts=shuffle([cur.sym,...shuffle(HSYM_ALL.filter(x=>x!==cur.sym)).slice(0,7)]);
+  $('hWord').innerHTML=`<p class="prompt"><span class="pt">Welches Bild ist auf deiner Karte?</span></p><div class="hsyms">${opts.map(o=>`<button class="hsy" data-s="${o}" aria-label="${o}">${o}</button>`).join('')}</div>`;
+  speak('Welches Bild ist auf deiner Karte? Tipp es an!','de',true);
+  $('hWord').querySelectorAll('.hsy').forEach(b=>b.onclick=()=>{if(b.dataset.s===cur.sym){b.classList.add('ok');R.step=step+1;save();addStar();fanfare();burst(innerWidth/2,innerHeight/2,20);
+    speak(pick(['Richtig! Das ist die richtige Karte!','Super, gefunden!','Volltreffer, Matrose!'])+(cur.l?` Auf deiner Karte steht der Buchstabe ${cur.l}. Merk ihn dir!`:''),'de',true);G.to(wHunt,cur.l?4200:2600)}
+   else{b.classList.add('no');tone(200,.2,'square');speak('Hmm, dieses Bild ist nicht auf der Karte. Schau nochmal genau hin!','de',true)}})}}
+function wHuntQuick(){const hints=S.hunt?S.hunt.split('\n').map(x=>x.trim()).filter(Boolean):freshN('hunt',HUNT_ALL,5);let i=-1;
  $('vW').innerHTML=headW('Schatzsuche')+`<div class="chest" id="hChest">🧰</div><p class="prompt" id="hTxt">Bereit für die Schatzsuche?</p><div class="hprog" id="hProg">${hints.map(()=>'<i></i>').join('')}</div><div class="ctl"><button class="pill" id="hGo" style="background:var(--red)">Los geht’s!</button><button class="pill" id="hSay" hidden>🔊 Hinweis nochmal</button><button class="pill" id="hFound" hidden style="background:var(--mint);color:#06301e">📡 Gefunden! (Anhänger scannen)</button></div><p class="note" style="text-align:center;margin-top:12px">Auf der Box hält er den gefundenen NFC-Anhänger ans Lesegerät. Im Prototyp tippst du auf „Gefunden“.</p>`;
  if(!hints.length){$('hTxt').textContent='Im Elternbereich sind noch keine Hinweise eingetragen.';$('hGo').hidden=true;return}
  const nxt=()=>{i++;$('hProg').querySelectorAll('i').forEach((x,k)=>x.classList.toggle('on',k<i));
@@ -2715,7 +2822,9 @@ async function boxLibrary(){try{const j=await (await fetch('api/library')).json(
 async function boxRecs(){try{const a=await (await fetch('api/rec')).json(),b=await (await fetch('api/family')).json();
  RECS.length=0;a.items.forEach((r,i)=>RECS.push({id:r.id,t:r.t,url:r.url,fx:r.fx,ico:['🦖','🐢','🦄','🐙'][i%4],c:['#7c6cf0','#2e2477']}));
  FAM.length=0;b.items.forEach(r=>FAM.push({t:r.t,url:r.url}));renderLib()}catch(e){}}
-async function boxReloadState(){try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st);normalizeS();applyMods();renderVol();renderPlayer()}catch(e){}}
+async function boxReloadState(){try{const st=await (await fetch('api/state')).json();if(st.__prof&&S.__prof&&st.__prof!==S.__prof){clearTimeout(boxSaveT);try{localStorage.removeItem('kinderbox')}catch(x){}location.reload();return}Object.assign(S,st);normalizeS();applyMods();renderVol();renderPlayer();huntNotify()}catch(e){}}
+function huntNotify(){const P=S.huntPlan,R=S.huntRun;if(!P||!R||R.id!==P.id||R.done||R.seen||S.huntSeenId===P.id)return;S.huntSeenId=P.id;save();
+ alertShow('🏴‍☠️','Ahoi! Eine Schatzsuche!','Im Haus ist ein Schatz versteckt. Bist du bereit?');$('alOk').textContent='Los geht’s!';const ok=$('alOk'),f=()=>{ok.removeEventListener('click',f);ok.textContent='OK';openWorld('hunt')};ok.addEventListener('click',f);fanfare();speak('Ahoi! Im Haus ist ein Schatz versteckt! Bist du bereit für die Schatzsuche?','de',true)}
 function onBoxPlayer(e){if(!e||!e.id)return;const o=STORIES.find(s=>s.id===e.id);if(!o)return;cur=o;playing=!!e.playing;if(e.chapters&&e.chapters.length)o.ch=e.chapters.map(x=>x||0);
  const p=pos(o.id);p.ci=e.chapter||0;p.t=e.pos||0;if(view==='vPlayer'||view==='vLib'||$('mini').classList.contains('on')||cur)renderPlayer()}
 window.onBoxPlayer=onBoxPlayer;

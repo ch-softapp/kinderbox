@@ -113,6 +113,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <label class="sw"><span>Zweimal tippen zum Starten</span><input type="checkbox" id="tap2"></label>
     <label class="sw"><span>Antworten in Spielen vorlesen und markieren</span><input type="checkbox" id="readAl"></label></div>
   <button class="b" id="saveFun" style="width:100%">Speichern</button>
+  <p class="note" style="margin-top:10px">Geräusche im Hör-Detektiv: <a href="https://github.com/karolpiczak/ESC-50" target="_blank" rel="noopener">ESC-50</a> von K. J. Piczak (Aufnahmen von freesound.org), Lizenz CC BY-NC 3.0, für die private Nutzung. Gekürzt und in der Lautstärke angeglichen.</p>
 </section>
 
 <section id="t-fam">
@@ -121,8 +122,12 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Familie liest vor</h2><div class="row"><input id="famN" placeholder="Oma"><input id="famF" type="file" accept="audio/*"></div><div id="famL"></div></div>
   <div class="card"><h2>Seine Aufnahmen</h2><div id="recL"></div></div>
   <div class="card"><h2>Kalender</h2><label for="cal">Eine Zeile pro Termin: Datum Emoji Text, z. B. <code>2026-12-24 🎄 Heiligabend</code></label><textarea id="cal"></textarea>
-    <label for="hunt">Schatzsuche – ein Hinweis pro Zeile</label><textarea id="hunt"></textarea>
     <button class="b" id="saveFam" style="margin-top:10px">Speichern</button></div>
+  <div class="card"><h2>🏴‍☠️ Schatzsuche</h2><p class="note">Du versteckst ausgedruckte Karten im Haus, die Box liest die Rätsel vor. Er findet eine Karte, tippt ihr Bild auf der Box an und bekommt das nächste Rätsel, bis zum echten Schatz.</p>
+    <div class="row"><select id="hVor"><option value="">Vorlage wählen …</option><option value="regen">Regentag (4 Stationen)</option><option value="geb">Geburtstag (5 Stationen)</option><option value="ostern">Ostern (4 Stationen)</option><option value="kurz">Kurz & schnell (2 Stationen)</option><option value="leer">Selbst zusammenstellen</option></select></div>
+    <div id="huntBox" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="b s" id="hPrint">🖨️ Karten drucken</button><button class="b s" id="hSave">Speichern</button><button class="b" id="hStart">▶ Auf der Box starten</button></div>
+    <p class="note" id="hRunInfo"></p></div>
   <div class="card"><h2>🎒 Schule</h2><label class="sw" style="border:0"><span>Er geht zur Schule (Kachel „Schule“ in Mein Tag)</span><input type="checkbox" id="schOn"></label>
     <p class="note">Stundenplan: Fächer mit Komma trennen. Die Box zeigt passende Bilder und liest alles vor. Abends sieht er schon den nächsten Schultag.</p>
     <div id="schPlan"></div>
@@ -273,7 +278,7 @@ async function loadState(quiet){S=await api('api/state');loadWx();loadKids();loa
  for(const k of F){const e=$(k);if(e&&document.activeElement!==e)e.value=S[k]??''}
  $('vol').value=S.vol??5;$('max').value=S.max??8;$('volO').textContent=$('vol').value;$('maxO').textContent=$('max').value;
  $('tap2').checked=!!S.tap2;$('readAl').checked=S.readAlong!==false;$('weekAuto').checked=S.weekAuto!==false;$('weekOnly').checked=!!S.weekOnly;
- $('cal').value=S.cal||'';$('hunt').value=S.hunt||'';const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';$('speech').value=S.speech||'wenig';$('multi').checked=S.multiVoice!==false;
+ $('cal').value=S.cal||'';HP=S.huntPlan?JSON.parse(JSON.stringify(S.huntPlan)):null;huntRender();{const r=S.huntRun,p=S.huntPlan;$('hRunInfo').textContent=r&&p&&r.id===p.id?(r.done?'✅ Zuletzt geschafft am '+new Date(r.done).toLocaleDateString('de-DE')+'.':'🏴‍☠️ Läuft gerade: Station '+Math.min(r.step+1,p.st.length+1)+' von '+(p.st.length+1)+'.'):''}const ai=S.ai||{};$('aiLen').value=ai.len||'kurz';$('aiTone').value=ai.tone||'ruhig';$('aiTabu').value=ai.tabu||'';$('speech').value=S.speech||'wenig';$('multi').checked=S.multiVoice!==false;
  renderMods();renderWeek();renderLog();if(!quiet)$('night').value=S.nightStory||'';
  const sc=S.school||{};$('schOn').checked=!!sc.on;if(document.activeElement!==$('schBag'))$('schBag').value=sc.bag??'Federmäppchen ✏️\nHausaufgabenheft 📒\nTrinkflasche 🚰\nBrotdose 🥪\nSportbeutel 👟 (Di)';
  $('schPlan').innerHTML='';['Montag','Dienstag','Mittwoch','Donnerstag','Freitag'].forEach((d,i)=>{const id='schP'+(i+1);$('schPlan').append(el('label',{htmlFor:id,textContent:d}),el('input',{id,value:(sc.plan||{})[i+1]||'',placeholder:'Deutsch, Mathe, Sport'}))});
@@ -354,7 +359,63 @@ async function loadRecs(){for(const [route,box] of [['api/family','famL'],['api/
  if(!j.items.length)b.append(el('p',{className:'note',textContent:'Noch nichts da.'}));
  j.items.forEach(r=>{const a=el('audio',{controls:true,src:r.url,preload:'none'});a.style.maxWidth='220px';const del=el('button',{textContent:'🗑'});del.setAttribute('aria-label','Löschen');del.onclick=()=>api(route+'/'+r.id,{method:'DELETE'}).then(()=>msg('Gelöscht'));
   b.append(el('div',{className:'item'},el('div',{className:'t',textContent:r.t}),a,del))})}}
-$('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null,hunt:$('hunt').value.trim()||null}).catch(e=>msg(e.message));
+/* ---------- Schatzsuche planen ---------- */
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+// [Schlüssel, Ort, Rätsel leicht, Rätsel schwer (ab 8), Tipp]
+const HORTE=[['kuehl','Kühlschrank','Hier drin ist es immer kalt, und die Milch wohnt hier.','Ich brumme leise in der Küche. Wenn du meine Tür aufmachst, geht innen ein Licht an.','Es ist in der Küche.'],
+ ['zahn','Zahnputzbecher','Hierher kommst du jeden Morgen und jeden Abend, um deine Zähne sauber zu machen.','Ich halte Bürsten fest, die jeden Tag in deinen Mund wollen.','Es ist im Badezimmer.'],
+ ['wanne','Badewanne','Hier planschst du, bis deine Finger ganz schrumpelig sind.','Ich bin groß und weiß, und wenn man mich füllt, wird es nass und warm.','Es ist im Badezimmer.'],
+ ['kissen','Unter deinem Kopfkissen','Hier liegt jede Nacht dein Kopf, wenn du träumst.','Ich bin weich und fluffig und höre jede Nacht deine Träume.','Es ist in deinem Bett.'],
+ ['schuhe','Schuhregal','Hier warten deine Schuhe, bis ihr rausgeht.','Hier stehen viele Paare, aber keins davon tanzt.','Es ist bei der Haustür.'],
+ ['jacke','Garderobe','Hier hängen eure Jacken, wenn ihr nach Hause kommt.','Ich habe Haken, aber ich bin kein Pirat.','Es ist bei der Haustür.'],
+ ['sofa','Sofa','Hier kuschelt ihr euch zusammen hin.','Ich habe Kissen und Lehnen, und auf mir wird gelesen und gekuschelt.','Es ist im Wohnzimmer.'],
+ ['buecher','Bücherregal','Hier wohnen ganz viele Geschichten.','In mir stehen viele Seiten, aber umblättern musst du selbst.','Schau, wo die Bücher sind.'],
+ ['spielzeug','Spielzeugkiste','Hier schläft dein Spielzeug, wenn ihr aufräumt.','Ich bin voller Spaß, aber nur, wenn man mich ausräumt.','Es ist in deinem Zimmer.'],
+ ['tisch','Unter dem Esstisch','Hier esst ihr zusammen. Schau mal darunter!','Auf mir stehen jeden Tag Teller. Unter mir ist es dunkel.','Es ist dort, wo ihr esst.'],
+ ['schrank','Kleiderschrank','Hier wohnen deine Pullis und Hosen.','Ich habe Türen und Fächer und rieche nach frischer Wäsche.','Es ist in deinem Zimmer.'],
+ ['wasch','Waschmaschine','Ich drehe mich im Kreis und mache schmutzige Socken wieder sauber.','Ich habe ein rundes Fenster, aber hinaus schaut man nicht.','Es ist dort, wo die Wäsche gewaschen wird.'],
+ ['blume','Blumentopf','Ich brauche Wasser und Sonne, damit ich wachse.','Ich bin grün und durstig und stehe meistens am Fenster.','Schau bei den Pflanzen.'],
+ ['treppe','Treppe','Auf mir geht es rauf und runter.','Ich habe viele Stufen, aber keine Schule.','Wo man nach oben geht.'],
+ ['briefkasten','Briefkasten','Der Briefträger bringt mir jeden Tag Post.','Ich habe einen Schlitz und esse nur Papier.','Es ist draußen an der Tür.'],
+ ['kuscheltier','Bei deinem Lieblingskuscheltier','Schau bei deinem allerliebsten Kuscheltier nach.','Wer schläft jede Nacht in deinem Arm?','Es ist in deinem Zimmer.'],
+ ['auto','Im Auto','Hiermit fahrt ihr in den Urlaub.','Ich habe vier Räder und ein Lenkrad.','Frag Mama oder Papa nach dem Schlüssel.'],
+ ['ofen','Neben dem Backofen (nicht drin!)','Neben mir wird Kuchen gebacken. Schau neben mich, nicht in mich!','Wenn ich an bin, duftet es nach Pizza. Schau neben mich!','Es ist in der Küche.']];
+const HSYM=['🦊','🚀','🍄','🐢','🌈','🎈','⭐','🐙','🦄','🍉','🚂','🐝'];
+const HVOR={regen:['Regentag',['sofa','buecher','kissen','schrank'],'spielzeug'],geb:['Geburtstag',['kuehl','schuhe','jacke','kuscheltier','tisch'],'sofa'],kurz:['Kurz & schnell',['zahn','kissen'],'spielzeug'],ostern:['Ostern',['blume','schuhe','wanne','buecher'],'tisch']};
+let HP=null;
+function huntNew(v){const t=HVOR[v]||[null,['kuehl','zahn','sofa'],'spielzeug'];HP={id:Date.now(),lvl:'leicht',word:'',st:t[1].map(k=>({k})),tr:{k:t[2]}};huntFill();huntRender()}
+function huntFill(){const syms=[...HSYM].sort(()=>Math.random()-.5);HP.st.forEach((s,i)=>{const o=HORTE.find(x=>x[0]===s.k);if(o){s.place=o[1];s.r=HP.lvl==='schwer'?o[3]:o[2];s.tip=o[4]}s.sym=s.sym||syms[i]});
+ const o=HORTE.find(x=>x[0]===HP.tr.k);if(o){HP.tr.place=o[1];HP.tr.r=HP.lvl==='schwer'?o[3]:o[2];HP.tr.tip=o[4]}
+ const w=(HP.word||'').toUpperCase().replace(/[^A-ZÄÖÜ]/g,'');HP.word=w;HP.st.forEach((s,i)=>s.l=w[i]||'')}
+function huntRow(s,i,tr){const opts=HORTE.map(o=>`<option value="${o[0]}"${s.k===o[0]?' selected':''}>${o[1]}</option>`).join('')+`<option value=""${!s.k?' selected':''}>✏️ Eigener Ort …</option>`;
+ return `<div class="hst" data-i="${tr?'t':i}"><div class="row"><b style="font-size:26px;min-width:34px">${tr?'💰':s.sym}</b><select class="hk">${opts}</select>${tr?'':`<button class="b s hdel" title="Station entfernen">✕</button>`}</div>
+  ${!s.k?`<input class="hpl" placeholder="Ort, z. B. hinter dem Vorhang" value="${esc(s.place||'')}"><textarea class="hr" placeholder="Rätsel, das die Box vorliest">${esc(s.r||'')}</textarea>`:`<p class="note">„${esc(s.r||'')}“</p>`}${!tr&&s.l?`<p class="note">Buchstabe auf der Karte: <b>${s.l}</b></p>`:''}</div>`}
+function huntRender(){const box=$('huntBox');if(!HP){box.innerHTML='<p class="note">Noch keine Schatzsuche geplant.</p>';return}
+ box.innerHTML=`<div class="row"><label style="flex:1">Rätsel<select id="hLvl"><option value="leicht">Leicht (ab 5)</option><option value="schwer"${HP.lvl==='schwer'?' selected':''}>Knifflig (ab 8)</option></select></label>
+  <label style="flex:1">Lösungswort (optional, ab 8)<input id="hWord" maxlength="8" placeholder="z. B. EIS" value="${esc(HP.word)}"></label></div>
+  <p class="note">Stationen: Dort versteckst du jeweils eine ausgedruckte Karte. Die Box liest das Rätsel vor, er sucht, kommt zurück und tippt das Bild von der Karte an.</p>
+  ${HP.st.map((s,i)=>huntRow(s,i)).join('')}
+  <button class="b s" id="hAdd"${HP.st.length>=8?' disabled':''}>+ Station</button>
+  <p class="note" style="margin-top:10px">Und zum Schluss der echte Schatz (z. B. ein Überraschungsei):</p>${huntRow(HP.tr,0,true)}
+  ${HP.word&&HP.word.length>HP.st.length?`<p class="note">⚠️ Das Lösungswort hat mehr Buchstaben als Stationen.</p>`:''}`;
+ $('hLvl').onchange=e=>{HP.lvl=e.target.value;huntFill();huntRender()};$('hWord').onchange=e=>{HP.word=e.target.value;huntFill();huntRender()};
+ $('hAdd').onclick=()=>{const used=new Set(HP.st.map(s=>s.k));HP.st.push({k:(HORTE.find(o=>!used.has(o[0]))||HORTE[0])[0]});huntFill();huntRender()};
+ box.querySelectorAll('.hst').forEach(d=>{const i=d.dataset.i,s=i==='t'?HP.tr:HP.st[+i];
+  d.querySelector('.hk').onchange=e=>{s.k=e.target.value;if(!s.k){s.place='';s.r='';s.tip=''}huntFill();huntRender()};
+  const pl=d.querySelector('.hpl'),r=d.querySelector('.hr');if(pl)pl.oninput=()=>{s.place=pl.value};if(r)r.oninput=()=>{s.r=r.value;s.tip=''};
+  const del=d.querySelector('.hdel');if(del)del.onclick=()=>{HP.st.splice(+i,1);huntFill();huntRender()}})}
+function huntOk(){if(!HP)return 'Bitte zuerst eine Schatzsuche anlegen.';if(!HP.st.length)return 'Mindestens eine Station.';for(const s of [...HP.st,HP.tr])if(!(s.r||'').trim()||!(s.place||'').trim())return 'Bitte bei jedem eigenen Ort den Ort und ein Rätsel eintragen.';return ''}
+function huntPrint(){const e=huntOk();if(e)return msg(e);const w=window.open('','_blank');if(!w)return msg('Bitte Pop-ups erlauben.');
+ w.document.write(`<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Schatzkarten</title><style>body{font-family:system-ui,sans-serif;margin:0}.p{display:grid;grid-template-columns:1fr 1fr;gap:8mm;padding:8mm}
+ .c{border:3px dashed #a0522d;border-radius:8mm;height:120mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#fff8e7;break-inside:avoid}
+ .c b{font-size:110px;line-height:1}.c h2{margin:2mm 0;font-size:22px;color:#6d3b12}.c p{margin:2mm 6mm;font-size:16px}.c .l{font-size:44px;font-weight:900;color:#c62828;border:3px solid #c62828;border-radius:4mm;padding:0 5mm;margin-top:2mm}
+ .k{padding:6mm 8mm;font-size:13px;color:#555}@media print{.k button{display:none}}</style></head><body><div class="k">Karten ausschneiden und verstecken. <button onclick="print()">🖨️ Drucken</button><br>
+ ${HP.st.map((s,i)=>`Karte ${i+1} ${s.sym}${s.l?' ('+s.l+')':''} → ${esc(s.place)}`).join(' · ')} · Schatz → ${esc(HP.tr.place)}</div><div class="p">
+ ${HP.st.map((s,i)=>`<div class="c"><h2>🏴‍☠️ Schatzkarte ${i+1} von ${HP.st.length}</h2><b>${s.sym}</b>${s.l?`<span class="l">${s.l}</span>`:''}<p>Super gefunden! Lauf zurück zur Kinderbox und tippe dieses Bild an.</p></div>`).join('')}</div></body></html>`);w.document.close()}
+async function huntSave(start){const e=huntOk();if(e)return msg(e);huntFill();const plan=JSON.parse(JSON.stringify(HP));
+ await saveState(start?{huntPlan:plan,huntRun:{id:plan.id,step:0,started:Date.now()}}:{huntPlan:plan});msg(start?'Die Schatzsuche wartet auf der Box! 🏴‍☠️':'Gespeichert')}
+$('hVor').onchange=e=>{if(e.target.value){huntNew(e.target.value);e.target.value=''}};$('hPrint').onclick=huntPrint;$('hSave').onclick=()=>huntSave(false).catch(e=>msg(e.message));$('hStart').onclick=()=>huntSave(true).catch(e=>msg(e.message));
+$('saveFam').onclick=()=>saveState({cal:$('cal').value.trim()||null}).catch(e=>msg(e.message));
 
 /* ---------- Stimmen ---------- */
 const ROLES=[['erzaehler','Erzähler (liest vor, Ansagen)','Hallo! Ich lese dir heute eine Geschichte vor. Mach es dir gemütlich.'],['held','Held in der Serie (gern die Kinderstimme)','Komm, wir schauen mal, was hinter dem Hügel ist!'],['freund','Freund / Box-Wesen','Hihi, das kitzelt! Spielst du mit mir?'],['andere','Andere Figuren','Herzlich willkommen, ihr kleinen Entdecker.']];

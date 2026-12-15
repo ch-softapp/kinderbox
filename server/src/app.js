@@ -39,7 +39,7 @@ export function createApp(cfg, deps = {}) {
   const recStore = deps.recStore || new JsonStore(path.join(dataDir, 'recordings.json'), { rec: [], family: [], drawings: [] });
   if (!Array.isArray(recStore.data.drawings)) recStore.data.drawings = [];
   // Mehrere Kinder: jedes hat seinen eigenen Stand (Sterne, Wesen, Album, Stufen …); Haus-Einstellungen sind gemeinsam
-  const SHARED = ['pin', 'lat', 'lon', 'wxPlace', 'frame', 'boxVoices', 'vol', 'max', 'nightStory'];
+  const SHARED = ['pin', 'lat', 'lon', 'wxPlace', 'frame', 'boxVoices', 'vol', 'max', 'nightStory', 'huntPlan', 'huntRun'];
   const profStore = deps.profStore || new JsonStore(path.join(dataDir, 'profiles.json'), null);
   if (!profStore.data || !Array.isArray(profStore.data.list) || !profStore.data.list.length) { profStore.data = { cur: 'p1', list: [{ id: 'p1', name: stateStore.data.kidName || 'Kind 1', ico: '🦊' }], saved: {} }; profStore.save(true); }
   profStore.data.saved = profStore.data.saved || {};
@@ -191,6 +191,8 @@ export function createApp(cfg, deps = {}) {
     { const mw = p.match(/^\/api\/wifi\/([0-9a-f-]{36})$/i);
       if (mw && m === 'DELETE') { need(req, authed(req)); return send(res, 200, await wifi.remove(mw[1])); }
       if (mw && m === 'PATCH') { need(req, authed(req)); const b = await readJson(req, 1e3); return send(res, 200, await wifi.setPrio(mw[1], b.prio)); } }
+    { const ti = m === 'GET' && /^\/tiere\/([a-z_]+-[0-9]+)\.ogg$/.exec(p);
+      if (ti) { const f = path.join(path.dirname(cfg.elternFile), 'tiere', ti[1] + '.ogg'); if (fs.existsSync(f)) return sendFile(req, res, f); return send(res, 404, { error: 'Nicht gefunden' }); } }
     { const sa = m === 'GET' && /^\/scratch-aufgaben\/([a-z0-9-]+)\.sb3$/.exec(p);
       if (sa) { const f = path.join(path.dirname(cfg.elternFile), 'scratch-aufgaben', sa[1] + '.sb3'); if (fs.existsSync(f)) return sendFile(req, res, f); return send(res, 404, { error: 'Nicht gefunden' }); } }
     if (m === 'GET' && (p === '/mitspielen' || p === '/mitspielen/')) return sendFile(req, res, path.join(path.dirname(cfg.elternFile), 'mitspielen.html'));
