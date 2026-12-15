@@ -3,6 +3,8 @@
 # Hier wird der fertige Mix an das gewählte Ziel gereicht: Display (HDMI), Klinke, USB oder Bluetooth-Kopfhörer.
 # Das Ziel schreibt die Kinderbox nach /var/lib/kinderbox/audio-target.conf (Eltern-Seite → System → Ton).
 # Ändert es sich (z. B. Kopfhörer verbunden), startet die Brücke mit dem neuen Ziel neu.
+# Wartung (läuft als root, kommt mit jedem Update): im Hintergrund, damit der Ton nicht wartet
+[ "$(id -u)" = 0 ] && [ -f "$(dirname "$0")/wartung.sh" ] && sh "$(dirname "$0")/wartung.sh" &
 DATA="${KB_DATA:-/var/lib/kinderbox}"
 TARGET="$DATA/audio-target.conf"
 [ -d /proc/asound/Loopback ] || modprobe snd-aloop index=7 pcm_substreams=1 2>/dev/null || true

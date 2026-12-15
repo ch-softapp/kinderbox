@@ -49,6 +49,7 @@ command -v wlr-randr >/dev/null 2>&1 || apt-get install -y -qq wlr-randr >/dev/n
 #    Er war in den Abbildern eingeschaltet und lief versteckt hinter der Kinderbox – je nach Startreihenfolge kam er nach vorn.
 systemctl disable --now userconfig.service >/dev/null 2>&1 || true
 rm -f /etc/systemd/system/multi-user.target.wants/userconfig.service
+sh "$DIR/wartung.sh" || true
 # 4) Mauszeiger ausblenden
 sh "$DIR/hide-cursor.sh" --no-restart
 [ "${1:-}" = "--no-restart" ] || systemctl restart kinderbox-hdmiton kinderbox kinderbox-kiosk 2>/dev/null || true

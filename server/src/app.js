@@ -554,7 +554,8 @@ export function createApp(cfg, deps = {}) {
     // Warnungen zum Betriebssystem, die nur mit Admin-Rechten zu beheben sind
     async function osWarnings() {
       const w = [];
-      try { if ((await run('systemctl', ['is-enabled', 'userconfig.service'], { timeout: 5000 })).trim() === 'enabled') w.push('Der Benutzer-Assistent von Raspberry Pi OS ist noch eingeschaltet und kann nach einem Neustart die Kinderbox verdecken. Einmal per SSH ausführen: sudo systemctl disable userconfig'); } catch {}
+      try { if ((await run('systemctl', ['is-enabled', 'userconfig.service'], { timeout: 5000 })).trim() === 'enabled') { let auto = false; try { auto = (await run('systemctl', ['is-active', 'kinderbox-hdmiton.service'], { timeout: 5000 })).trim() === 'active'; } catch {}
+          w.push(auto ? 'Eine Systemeinstellung wird beim nächsten Neustart automatisch korrigiert (Benutzer-Assistent von Raspberry Pi OS). Am besten die Box einmal neu starten.' : 'Der Benutzer-Assistent von Raspberry Pi OS ist noch eingeschaltet und kann nach einem Neustart die Kinderbox verdecken. Einmal per SSH ausführen: sudo systemctl mask userconfig'); } } catch {}
       return w;
     }
     if (m === 'GET' && p === '/api/system') {
