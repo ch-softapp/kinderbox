@@ -645,6 +645,32 @@ html.kiosk,html.kiosk *{cursor:none!important}
 .card{-webkit-touch-callout:none;user-select:none}.card.lp{transform:scale(.94);transition:transform .6s}
 .favpop{position:fixed;z-index:95;font-size:70px;pointer-events:none;transform:translate(-50%,-50%);animation:favpop .9s ease-out forwards}
 @keyframes favpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}30%{opacity:1;transform:translate(-50%,-60%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-160%) scale(.8)}}
+.wimpick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:6px}
+.wimk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:92px;border-radius:18px;color:#fff;text-shadow:0 2px 4px rgba(0,0,0,.6);font-size:16px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+.wimk span{font-size:38px;text-shadow:none}.wimk b{background:rgba(0,0,0,.42);border-radius:999px;padding:1px 12px}.wimk small{font-size:13px;min-height:16px}
+.wimbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 8px}.wimt{background:#2f2a3a;border-radius:999px;padding:5px 14px;font-weight:800;font-size:18px}
+.wimt b{font-size:24px;vertical-align:middle}.wimt.ok{background:#2e7d32}.wimt.cur{background:#5b3fa6;font-size:16px;max-width:70vw}
+.wimvp{overflow-x:auto;overflow-y:hidden;border-radius:16px;touch-action:pan-x;-webkit-overflow-scrolling:touch;box-shadow:inset 0 0 0 3px rgba(255,255,255,.15)}
+.wimin{position:relative;border-radius:16px;overflow:hidden}
+.wimit{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));line-height:1;padding:2px;cursor:pointer;user-select:none;transition:transform .2s}
+.wimit i{display:block}.wimit i svg{width:100%;height:100%}
+.wimit.got{animation:wimgot .6s forwards}.wimit.nope{animation:wimno .4s}
+@keyframes wimgot{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.6);filter:drop-shadow(0 0 10px #ffe066)}100%{transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 0 6px #3ddc97);opacity:.55}}
+@keyframes wimno{0%,100%{transform:translate(-50%,-50%) rotate(var(--r))}30%{transform:translate(-56%,-50%) rotate(var(--r))}70%{transform:translate(-44%,-50%) rotate(var(--r))}}
+.wimcv{position:absolute;transform:translate(-50%,-50%);line-height:1;pointer-events:none;z-index:2;filter:drop-shadow(0 4px 3px rgba(0,0,0,.25))}
+.wimring{position:absolute;transform:translate(-50%,-50%);border:5px solid #ffe066;border-radius:50%;z-index:3;pointer-events:none;animation:wimring .8s 3}
+@keyframes wimring{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}50%{opacity:1}100%{opacity:.2;transform:translate(-50%,-50%) scale(.9)}}
+.wimswipe{text-align:center;margin-top:4px}.pill.wiggle{animation:wig 1s infinite}@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.zgoal{background:#2f2a3a;border-radius:14px;padding:4px 10px;font-size:15px;line-height:1.3;margin:0 0 6px}.zgoal .pill{padding:2px 8px}.zgoal b{font-size:24px;vertical-align:middle;margin-right:4px}
+.zmsg{display:block;color:#ffd180;margin-top:3px}
+.zrow{display:flex;gap:10px}.zbrd{position:relative;flex:1;min-width:0}.zbrd svg{width:100%;height:100%;display:block}
+.zg[data-p]{cursor:pointer}.zjam{animation:zjam .12s infinite}@keyframes zjam{50%{transform:translate(2px,0)}}
+.zhint{animation:wimring 1s infinite}.zlab{fill:#5d4037;font-weight:800}
+.ztray{display:flex;flex-direction:column;gap:8px;align-items:stretch;justify-content:center;width:118px}
+.ztk{display:flex;align-items:center;justify-content:space-between;gap:4px;background:#2f2a3a;border-radius:16px;padding:4px 12px;touch-action:none;cursor:grab;min-height:64px}
+.ztk b{font-size:20px}.ztk.empty{opacity:.35}
+.ztray .pill{font-size:14px;padding:6px 8px}.zsw{background:#ff5a4e;color:#fff;font-weight:900;font-size:19px;border-radius:16px;padding:14px 6px;box-shadow:0 4px 0 rgba(0,0,0,.3)}.zsw.on{background:#2e9e6a}
+.zghost{position:fixed;z-index:90;pointer-events:none;transform:translate(-50%,-50%)}
 .scrtask{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#2a2440;border-top:2px solid #ffab19}
 .scrtask[hidden]{display:none}.scrti{font-size:30px}.scrtx{flex:1;font-size:16px;line-height:1.3}.scrtx b{color:#ffd180;margin-right:4px}.scrtx div{margin-top:4px}
 .sbk{display:inline-block;padding:4px 10px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;margin:2px 4px 2px 0;box-shadow:inset 0 -3px rgba(0,0,0,.18)}
@@ -728,6 +754,8 @@ const GAMES=[
  {id:'malen',cat:'Kreativ',t:'Malen & Stempeln',ico:'🖍️',c:['#3ddc97','#118a6a']},
  {id:'wissen',cat:'Lernen',t:'Kinderwissen',ico:'🧠',c:['#ff8fb1','#b83a75']},
  {id:'wiegen',cat:'Lernen',t:'Was wiegt mehr?',ico:'⚖️',c:['#ffc93c','#b77a12']},
+ {id:'wimmel',cat:'Knobeln',t:'Wimmel-Suche',ico:'🖼️',c:['#8fd16a','#3f8a2a']},
+ {id:'zahnrad',cat:'Technik',t:'Zahnräder-Werkstatt',ico:'⚙️',c:['#ffb74d','#a5561b']},
  {id:'robo',cat:'Technik',t:'Roboter programmieren',ico:'🤖',c:['#4cb6ff','#1b5fa6']},
  {id:'scratch',cat:'Technik',t:'Scratch-Werkstatt',ico:'🧩',c:['#ffab19','#cf6b00']},
  {id:'trickfilm',cat:'Technik',t:'Trickfilm-Bühne',ico:'🎬',c:['#b388ff','#5e35b1']}];
@@ -1685,11 +1713,239 @@ function wiegenAsk(A,B,x,why,trick,light){cnt.wiegen=cnt.wiegen||0;const q=light
    G.to(()=>{if(up)levelUp('wiegen',wiegen);else if(cnt.wiegen%8===0){addStar();win('Klasse!',`${cnt.wiegen} richtig gewogen.`,wiegen,'Weiter')}else wiegen()},Math.max(3200,why.length*75))}
   else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('wiegen');whyShow('Nicht ganz. '+why);speak('Nicht ganz. '+why,'de',true)}}}
 
+/* ---------- Wimmel-Suche: 8 Welten, jedes Bild zufällig neu, Fips versteckt sich ---------- */
+// Einträge: [Emoji, Einzahl, Mehrzahl, Geschlecht f/m/n]
+const WIM={
+ hof:{t:'Bauernhof',ico:'🚜',bg:'linear-gradient(#bfe6ff 0 34%,#a8dd7a 34% 38%,#8fd16a 38% 100%)',cov:['🌳','🌾','🌿','🪵','🌳','🏡'],
+  it:[['🐄','Kuh','Kühe','f'],['🐖','Schwein','Schweine','n'],['🐑','Schaf','Schafe','n'],['🐓','Hahn','Hähne','m'],['🐤','Küken','Küken','n'],['🐴','Pferd','Pferde','n'],['🐈','Katze','Katzen','f'],['🐕','Hund','Hunde','m'],['🦆','Ente','Enten','f'],['🐇','Hase','Hasen','m'],['🚜','Traktor','Traktoren','m'],['🥕','Karotte','Karotten','f'],['🌽','Maiskolben','Maiskolben','m'],['🍎','Apfel','Äpfel','m'],['🥚','Ei','Eier','n'],['🌻','Sonnenblume','Sonnenblumen','f'],['🐝','Biene','Bienen','f'],['🐭','Maus','Mäuse','f']],
+  sim:{'🐄':['🐂','Ochse','Ochsen','m'],'🐖':['🐗','Wildschwein','Wildschweine','n'],'🐓':['🦃','Truthahn','Truthähne','m'],'🐕':['🐺','Wolf','Wölfe','m'],'🦆':['🦢','Schwan','Schwäne','m'],'🍎':['🍅','Tomate','Tomaten','f'],'🐤':['🐦','Vogel','Vögel','m'],'🐭':['🐹','Hamster','Hamster','m']},
+  rid:[['🐄','das Tier, das Milch gibt'],['🐓','das Tier, das morgens kräht'],['🥚','das, was die Henne legt'],['🚜','das Fahrzeug, mit dem der Bauer aufs Feld fährt'],['🐑','das Tier, aus dessen Wolle man Pullis macht'],['🐝','das Tier, das Honig macht'],['🥕','das Gemüse, das Hasen so gern mögen'],['🐖','das Tier, das sich gern im Schlamm wälzt'],['🐴','das Tier, auf dem man reiten kann'],['🌻','die Blume, die immer zur Sonne schaut']]},
+ stadt:{t:'Stadt & Feuerwehr',ico:'🚒',bg:'linear-gradient(#cfeaff 0 40%,#bdbdbd 40% 43%,#8d9399 43% 78%,#c7c7c7 78% 100%)',cov:['🏢','🏠','🌳','🚧','🏬','🌳'],
+  it:[['🚒','Feuerwehrauto','Feuerwehrautos','n'],['🚓','Polizeiauto','Polizeiautos','n'],['🚑','Krankenwagen','Krankenwagen','m'],['🚌','Bus','Busse','m'],['🚕','Taxi','Taxis','n'],['🚲','Fahrrad','Fahrräder','n'],['🛴','Roller','Roller','m'],['🚦','Ampel','Ampeln','f'],['🧯','Feuerlöscher','Feuerlöscher','m'],['🎈','Luftballon','Luftballons','m'],['🕊️','Taube','Tauben','f'],['🐕','Hund','Hunde','m'],['🚚','Lastwagen','Lastwagen','m'],['🏀','Ball','Bälle','m'],['🍦','Eistüte','Eistüten','f'],['⛑️','Helm','Helme','m'],['🪜','Leiter','Leitern','f'],['🚜','Traktor','Traktoren','m']],
+  sim:{'🚒':['🚗','Auto','Autos','n'],'🚑':['🚐','Kleinbus','Kleinbusse','m'],'🚲':['🛵','Motorroller','Motorroller','m'],'🕊️':['🐦','Vogel','Vögel','m'],'🎈':['🍎','Apfel','Äpfel','m'],'🚌':['🚎','Oberleitungsbus','Oberleitungsbusse','m'],'🏀':['⚽','Fußball','Fußbälle','m']},
+  rid:[['🚒','das Auto, das Feuer löscht'],['🚑','das Auto, das Kranke ins Krankenhaus bringt'],['🚓','das Auto der Polizei'],['🚦','das, was dir sagt, wann du gehen darfst'],['🧯','das, womit man ein kleines Feuer löscht'],['🚌','das große Auto, mit dem viele Leute fahren'],['⛑️','das, was den Kopf schützt'],['🪜','das, womit man ganz hoch hinaufklettert'],['🍦','das, was im Sommer kalt und süß schmeckt']]},
+ meer:{t:'Unter Wasser',ico:'🐠',bg:'linear-gradient(#5cc8f5 0%,#1e88c9 55%,#0d5c94 82%,#f3d98b 82% 100%)',cov:['🌿','🪨','🌿','🪨','🌿'],
+  it:[['🐟','Fisch','Fische','m'],['🐠','Tropenfisch','Tropenfische','m'],['🐡','Kugelfisch','Kugelfische','m'],['🦀','Krabbe','Krabben','f'],['🐙','Krake','Kraken','m'],['🐬','Delfin','Delfine','m'],['🐳','Wal','Wale','m'],['🐢','Schildkröte','Schildkröten','f'],['🐚','Muschel','Muscheln','f'],['⚓','Anker','Anker','m'],['💎','Edelstein','Edelsteine','m'],['🦭','Robbe','Robben','f'],['🦈','Hai','Haie','m'],['🦐','Garnele','Garnelen','f'],['⭐','Seestern','Seesterne','m']],
+  sim:{'🐟':['🐠','Tropenfisch','Tropenfische','m'],'🐙':['🦑','Tintenfisch','Tintenfische','m'],'🐬':['🦈','Hai','Haie','m'],'🦀':['🦞','Hummer','Hummer','m'],'🐡':['🐟','Fisch','Fische','m'],'🐚':['🐌','Schnecke','Schnecken','f']},
+  rid:[['🐢','das Tier mit einem Panzer'],['🐙','das Tier mit acht Armen'],['🦀','das Tier, das seitwärts läuft'],['🐬','das schlaue Tier, das gern aus dem Wasser springt'],['⚓','das, was ein Schiff festhält'],['🦈','den Fisch mit den scharfen Zähnen'],['🐚','das, was man am Strand sammelt'],['🐡','den Fisch, der sich aufblasen kann'],['🐳','das größte Tier im Meer']]},
+ wald:{t:'Im Wald',ico:'🦊',bg:'linear-gradient(#d6f0c8 0 30%,#7fb069 30% 100%)',cov:['🌲','🌳','🌿','🪨','🌲','🌲'],
+  it:[['🦊','Fuchs','Füchse','m'],['🦔','Igel','Igel','m'],['🐿️','Eichhörnchen','Eichhörnchen','n'],['🦉','Eule','Eulen','f'],['🐻','Bär','Bären','m'],['🦌','Hirsch','Hirsche','m'],['🍄','Pilz','Pilze','m'],['🌰','Kastanie','Kastanien','f'],['🐞','Marienkäfer','Marienkäfer','m'],['🐌','Schnecke','Schnecken','f'],['🦋','Schmetterling','Schmetterlinge','m'],['🐸','Frosch','Frösche','m'],['🍂','Blatt','Blätter','n'],['🐗','Wildschwein','Wildschweine','n'],['🐛','Raupe','Raupen','f'],['🪶','Feder','Federn','f']],
+  sim:{'🦉':['🐦','Vogel','Vögel','m'],'🐗':['🐖','Schwein','Schweine','n'],'🍄':['🌰','Kastanie','Kastanien','f'],'🐌':['🐚','Muschel','Muscheln','f'],'🦊':['🐕','Hund','Hunde','m'],'🐻':['🧸','Teddy','Teddys','m']},
+  rid:[['🦔','das Tier mit Stacheln'],['🦉','den Vogel, der nachts wach ist'],['🐿️','das Tier, das Nüsse versteckt'],['🐸','das Tier, das quakt'],['🐛','das Tier, aus dem einmal ein Schmetterling wird'],['🍄','das, was nach dem Regen aus dem Boden wächst'],['🦌','das Tier mit einem Geweih'],['🐌','das Tier, das sein Haus mitträgt'],['🐞','den roten Käfer mit Punkten']]},
+ all:{t:'Im Weltall',ico:'🚀',bg:'radial-gradient(circle at 20% 30%,#fff 0 1px,transparent 2px) 0 0/90px 70px,radial-gradient(circle at 60% 70%,#fff 0 1px,transparent 2px) 0 0/130px 110px,linear-gradient(#0b0730,#2a1a5e)',cov:['🪨','🪨','🌑'],
+  it:[['🚀','Rakete','Raketen','f'],['🛸','Ufo','Ufos','n'],['👽','Außerirdischer','Außerirdische','m'],['🪐','Planet','Planeten','m'],['🌙','Mond','Monde','m'],['⭐','Stern','Sterne','m'],['☄️','Komet','Kometen','m'],['🛰️','Satellit','Satelliten','m'],['🌍','Erdkugel','Erdkugeln','f'],['🔭','Fernrohr','Fernrohre','n'],['🌞','Sonne','Sonnen','f'],['🤖','Roboter','Roboter','m'],['🧑‍🚀','Astronaut','Astronauten','m']],
+  sim:{'⭐':['🌟','Glitzerstern','Glitzersterne','m'],'🚀':['🛰️','Satellit','Satelliten','m'],'🪐':['🌍','Erdkugel','Erdkugeln','f'],'👽':['🤖','Roboter','Roboter','m'],'🌙':['🍌','Banane','Bananen','f']},
+  rid:[['🌍','den Planeten, auf dem wir wohnen'],['🚀','das, womit Astronauten ins All fliegen'],['🌙','das, was nachts am Himmel leuchtet'],['🪐','den Planeten mit einem Ring'],['🔭','das, womit man die Sterne anschaut'],['👽','den kleinen grünen Besucher'],['☄️','den Stein mit dem leuchtenden Schweif'],['🌞','den Stern, der uns am Tag wärmt']]},
+ zimmer:{t:'Kinderzimmer',ico:'🧸',bg:'linear-gradient(#ffe9c7 0 55%,#c8915c 55% 100%)',cov:['🛏️','🪑','🪴','📦','🛋️'],
+  it:[['🧸','Teddy','Teddys','m'],['🪀','Jo-Jo','Jo-Jos','n'],['🪁','Drachen','Drachen','m'],['⚽','Fußball','Fußbälle','m'],['🎈','Luftballon','Luftballons','m'],['🧩','Puzzleteil','Puzzleteile','n'],['🎲','Würfel','Würfel','m'],['🚂','Lok','Loks','f'],['🦖','Dino','Dinos','m'],['🖍️','Wachsmalstift','Wachsmalstifte','m'],['📕','Buch','Bücher','n'],['🎨','Malkasten','Malkästen','m'],['🎸','Gitarre','Gitarren','f'],['🥁','Trommel','Trommeln','f'],['🧦','Socke','Socken','f'],['👟','Schuh','Schuhe','m'],['🍪','Keks','Kekse','m']],
+  sim:{'⚽':['🏀','Basketball','Basketbälle','m'],'🧦':['🧤','Handschuh','Handschuhe','m'],'🦖':['🦕','Langhals-Dino','Langhals-Dinos','m'],'🎲':['🧊','Eiswürfel','Eiswürfel','m'],'📕':['📘','blaues Buch','blaue Bücher','n'],'🍪':['🥯','Brezel','Brezeln','f']},
+  rid:[['🧸','den, mit dem man gut kuscheln kann'],['🎲','das, was man für „Mensch ärgere dich nicht“ braucht'],['🪁','das, was im Herbst im Wind fliegt'],['🎸','das Instrument mit Saiten'],['🥁','das Instrument, auf das man haut'],['🧦','das, was man an die Füße zieht'],['📕','das, aus dem Papa abends vorliest'],['🚂','das, was auf Schienen fährt']]},
+ winter:{t:'Winterzauber',ico:'⛄',bg:'linear-gradient(#cfe6ff 0 40%,#f5faff 40% 100%)',cov:['🌲','🌲','🏔️','🌲','🏠'],
+  it:[['⛄','Schneemann','Schneemänner','m'],['❄️','Schneeflocke','Schneeflocken','f'],['🎿','Ski','Skier','m'],['🛷','Schlitten','Schlitten','m'],['🧤','Handschuh','Handschuhe','m'],['🧣','Schal','Schals','m'],['🎄','Tannenbaum','Tannenbäume','m'],['🎁','Geschenk','Geschenke','n'],['🦌','Rentier','Rentiere','n'],['🐧','Pinguin','Pinguine','m'],['☕','Tasse','Tassen','f'],['🍪','Plätzchen','Plätzchen','n'],['🔔','Glocke','Glocken','f'],['🕯️','Kerze','Kerzen','f'],['⛸️','Schlittschuh','Schlittschuhe','m'],['🦊','Fuchs','Füchse','m']],
+  sim:{'🧤':['🧦','Socke','Socken','f'],'🎄':['🌲','Fichte','Fichten','f'],'❄️':['⭐','Stern','Sterne','m'],'🐧':['🐦','Vogel','Vögel','m'],'🎁':['📦','Paket','Pakete','n']},
+  rid:[['⛄','den Mann aus Schnee'],['🛷','das, womit man den Berg hinuntersaust'],['🐧','den Vogel, der nicht fliegen kann'],['🦌','das Tier, das den Schlitten vom Nikolaus zieht'],['🧣','das, was den Hals warm hält'],['🕯️','das, was am Adventskranz brennt'],['⛸️','das, womit man übers Eis gleitet'],['🎁','das, was unter dem Christbaum liegt']]},
+ dschungel:{t:'Dschungel',ico:'🐒',bg:'linear-gradient(#b8e994 0 25%,#4caf50 25% 70%,#33691e 70% 100%)',cov:['🌴','🌿','🌳','🌴','🌿'],
+  it:[['🐒','Affe','Affen','m'],['🦜','Papagei','Papageien','m'],['🐘','Elefant','Elefanten','m'],['🦒','Giraffe','Giraffen','f'],['🐍','Schlange','Schlangen','f'],['🐊','Krokodil','Krokodile','n'],['🦓','Zebra','Zebras','n'],['🐅','Tiger','Tiger','m'],['🍌','Banane','Bananen','f'],['🥥','Kokosnuss','Kokosnüsse','f'],['🦋','Schmetterling','Schmetterlinge','m'],['🌺','Blüte','Blüten','f'],['🦥','Faultier','Faultiere','n'],['🦛','Nilpferd','Nilpferde','n'],['🦎','Eidechse','Eidechsen','f']],
+  sim:{'🐅':['🐆','Leopard','Leoparden','m'],'🐊':['🦎','Eidechse','Eidechsen','f'],'🐒':['🦍','Gorilla','Gorillas','m'],'🦓':['🐴','Pferd','Pferde','n'],'🐘':['🦏','Nashorn','Nashörner','n'],'🦜':['🐦','Vogel','Vögel','m']},
+  rid:[['🦒','das Tier mit dem längsten Hals'],['🐘','das Tier mit einem Rüssel'],['🦥','das langsamste Tier'],['🦜','den bunten Vogel, der sprechen lernen kann'],['🐍','das Tier ohne Beine'],['🦓','das Tier mit schwarz-weißen Streifen'],['🍌','die krumme gelbe Frucht'],['🐊','das Tier mit dem riesigen Maul voller Zähne']]},
+};
+const WIMK=Object.keys(WIM);
+const wimEin=x=>(x[3]==='f'?'eine ':'ein ')+x[1];
+let WS=null; // aktueller Zustand
+function wimmel(){const l=lvl('wimmel');S.wimFips=S.wimFips||{};S.wimDone=S.wimDone||{};
+ $('vGame').innerHTML=head('Wimmel-Suche')+`<p class="prompt"><span class="pt">Welches Bild willst du durchsuchen?</span></p>
+ <div class="wimpick">${WIMK.map(k=>`<button class="wimk" data-w="${k}" aria-label="${WIM[k].t}" style="background:${WIM[k].bg}"><span>${WIM[k].ico}</span><b>${WIM[k].t}</b><small>${S.wimDone[k]?'🖼️ '+S.wimDone[k]:''}${on('pet')&&S.wimFips[k]?' · '+fipsName()+' '+S.wimFips[k]+'×':''}</small></button>`).join('')}
+ <button class="wimk" data-w="?" aria-label="Überrasch mich" style="background:linear-gradient(135deg,#ff8fb1,#b388ff)"><span>🎲</span><b>Überrasch mich!</b></button></div>`;
+ G.to(()=>speak('Welches Bild willst du durchsuchen?','de',true),250);
+ $('vGame').querySelector('.wimpick').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;wimPlay(b.dataset.w==='?'?pick(WIMK):b.dataset.w)}}
+const fipsName=()=>(S.pet&&S.pet.name)||'Fips';
+function wimGen(k,l,vw=Math.min(innerWidth-24,1000),vh=Math.max(260,innerHeight-260)){const th=WIM[k];
+ const W=l>=2?Math.round(vw*1.9):vw,H=vh,SZ=[[54,66],[46,58],[40,52],[38,48],[40,50]][l],nDec=[9,16,38,42,36][l],nCov=[0,3,9,11,9][l];
+ const items=[],tasks=[];const kinds=shuffle(th.it);
+ if(l<=3){const nk=[1,2,3,3][l];for(const x of kinds.slice(0,nk))tasks.push({x,n:l===0?3:2+(Math.random()*(l>=2?3:2)|0),f:0})}
+ else{for(const r of shuffle(th.rid).slice(0,4)){const x=th.it.find(i=>i[0]===r[0]);if(x)tasks.push({x,n:1,f:0,rid:r[1]})}}
+ const tk=new Set(tasks.map(t=>t.x[0]));const dec=kinds.filter(x=>!tk.has(x[0])&&!(l===4&&th.rid.some(r=>r[0]===x[0])));
+ const place=(emo,size,extra)=>{for(let tries=0;tries<400;tries++){const x=size/2+8+Math.random()*(W-size-16),y=size/2+8+Math.random()*(H-size-16);
+   if(items.every(o=>Math.hypot(o.x-x,o.y-y)>(o.s+size)/2*1.02)){const o={e:emo,x,y,s:size,r:(Math.random()*30-15)|0,...extra};items.push(o);return o}}return null};
+ const sz=()=>SZ[0]+Math.random()*(SZ[1]-SZ[0]);
+ tasks.forEach((t,i)=>{for(let j=0;j<t.n;j++)place(t.x[0],sz(),{t:i,x_:t.x})});
+ if(l===3)tasks.forEach(t=>{const s=th.sim[t.x[0]];if(s)for(let j=0;j<2+(Math.random()*2|0);j++)place(s[0],sz(),{x_:s})});
+ for(let i=0;i<nDec&&dec.length;i++)place(pick(dec)[0],sz(),{});
+ items.forEach(o=>{if(!o.x_){o.x_=th.it.find(i=>i[0]===o.e)||Object.values(th.sim).find(s=>s[0]===o.e)}});
+ let fips=null;if(on('pet')&&l>=1&&Math.random()<.85)fips=place('fips',l>=3?40:46,{fips:1});
+ const covers=[];const imp=items.filter(o=>o.t!=null||o.fips);
+ for(let i=0;i<nCov;i++){for(let tries=0;tries<200;tries++){const s=90+Math.random()*70,x=Math.random()*W,y=s*.3+Math.random()*(H-s*.3);
+  // Ziel-Dinge höchstens zur Hälfte verdecken
+  if(imp.every(o=>Math.hypot(o.x-x,o.y-y)>s*.42+o.s*.1)&&covers.every(c=>Math.hypot(c.x-x,c.y-y)>(c.s+s)*.45)){covers.push({e:pick(th.cov),x,y,s});break}}}
+ return{k,l,W,H,items,tasks,covers,fips,found:0,hintAt:Date.now()}}
+function wimPlay(k){const l=lvl('wimmel');const th=WIM[k];
+ $('vGame').innerHTML=head(th.ico+' '+th.t)+'<div class="wimbar"><span class="wimt">…</span></div><div class="wimvp" id="wimVp"></div>';const vp=$('wimVp'),vh=Math.max(240,innerHeight-vp.getBoundingClientRect().top-8);WS=wimGen(k,l,vp.clientWidth,vh);
+ $('vGame').innerHTML=head(th.ico+' '+th.t,`<button class="pill" id="wimHint" aria-label="Tipp">💡 Tipp</button><button class="pill" id="wimBack" aria-label="Andere Bilder">🖼️ Bilder</button>`)+
+ `<div class="wimbar" id="wimBar"></div><div class="wimvp" id="wimVp"><div class="wimin" style="width:${WS.W}px;height:${WS.H}px;background:${th.bg}">
+  ${WS.items.map((o,i)=>`<span class="wimit${o.fips?' wfips':''}" data-i="${i}" style="left:${o.x}px;top:${o.y}px;font-size:${o.s}px;--r:${o.r}deg">${o.fips?`<i style="width:${o.s}px;height:${o.s}px">${petSvg({mood:'froh'})}</i>`:o.e}</span>`).join('')}
+  ${WS.covers.map(c=>`<span class="wimcv" style="left:${c.x}px;top:${c.y}px;font-size:${c.s}px">${c.e}</span>`).join('')}
+ </div></div>`;
+ wimBar();wimSayTask(true);
+ $('wimBack').onclick=wimmel;$('wimHint').onclick=wimHint;
+ $('wimVp').onclick=e=>{const R=$('wimVp').querySelector('.wimin').getBoundingClientRect(),px=e.clientX-R.left,py=e.clientY-R.top;
+  // nächstes Ding zum Finger (Ränder dürfen sich überlappen)
+  let bi=-1,bd=1e9;WS.items.forEach((o,i)=>{const d=Math.hypot(o.x-px,o.y-py)/o.s;if(d<.8&&d<bd&&!document.querySelector(`.wimit[data-i="${i}"]`).classList.contains('got')){bd=d;bi=i}});
+  if(bi<0)return;const sp=document.querySelector(`.wimit[data-i="${bi}"]`),o=WS.items[bi];stopRead();
+  if(o.fips){sp.classList.add('got','pop');burst(e.clientX,e.clientY,26);fanfare();S.wimFips[k]=(S.wimFips[k]||0)+1;addStar();save();speak(`Du hast ${fipsName()} gefunden! Ein Extra-Stern für dich!`,'de',true);return}
+  const t=WS.tasks.findIndex((t,i)=>o.t===i&&t.f<t.n);
+  const cur=WS.tasks.findIndex(t=>t.f<t.n);
+  // Rätsel (Stufe 5) und „ein Ding nach dem anderen“: nur die aktuelle Aufgabe zählt
+  if(t>=0&&(WS.l<4||t===cur)){const T=WS.tasks[t];T.f++;sp.classList.add('got','pop');burst(e.clientX,e.clientY,14);tone(660+T.f*110,.15,'triangle');gainSoft();
+   const rest=T.n-T.f;wimBar();
+   if(WS.tasks.every(t=>t.f>=t.n)){wimDone();return}
+   if(rest>0)speak(rest===1?`Gefunden! Noch ${T.x[3]==='f'?'eine':'ein'}${T.x[3]==='m'?'en':''}.`:`Gefunden! Noch ${rest}.`,'de',true);
+   else{speak(WS.l>=4?'Richtig! Nächstes Rätsel:':'Super, alle '+T.x[2]+'!','de',true);G.to(()=>wimSayTask(),1400)}}
+  else{tone(260,.12);sp.classList.remove('nope');void sp.offsetWidth;sp.classList.add('nope');if(o.x_)speak('Das ist '+wimEin(o.x_)+'.','de',true)}};
+ G.iv(()=>{if(WS&&Date.now()-WS.hintAt>25000&&$('wimHint'))$('wimHint').classList.add('wiggle')},3000)}
+function gainSoft(){buddy('yay')}
+function wimTaskText(T,short){return T.rid?`Finde ${T.rid}!`:T.n===1?`Finde ${wimEin(T.x)}!`:`Finde ${T.n} ${T.x[2]}!`}
+function wimSayTask(first){const T=WS.tasks.find(t=>t.f<t.n);if(!T)return;const all=WS.l>=1&&WS.l<=3&&first?'Finde '+WS.tasks.map(t=>`${t.n} ${t.n===1?t.x[1]:t.x[2]}`).join(' und ')+'!':wimTaskText(T);G.to(()=>readRound(all),first?300:0)}
+function wimBar(){const cur=WS.tasks.findIndex(t=>t.f<t.n);
+ $('wimBar').innerHTML=WS.tasks.map((T,i)=>T.rid?`<span class="wimt${T.f>=T.n?' ok':i===cur?' cur':''}">${T.f>=T.n?T.x[0]+' ✓':i===cur?'❓ '+esc(T.rid[0].toUpperCase()+T.rid.slice(1)):'❓'}</span>`:
+  `<span class="wimt${T.f>=T.n?' ok':''}"><b>${T.x[0]}</b> ${T.f}/${T.n}${T.f>=T.n?' ✓':''}</span>`).join('')+`<button class="pill" id="wimSay" aria-label="Nochmal vorlesen">🔊</button>${WS.W>innerWidth?'<span class="note">👆 Wisch zur Seite – das Bild ist größer!</span>':''}`;
+ $('wimSay').onclick=()=>wimSayTask(true)}
+function wimHint(){const T=WS.tasks.find(t=>t.f<t.n);if(!T)return;const ti=WS.tasks.indexOf(T);WS.hintAt=Date.now();$('wimHint').classList.remove('wiggle');
+ const sp=[...document.querySelectorAll('#wimVp .wimit')].find(s=>{const o=WS.items[+s.dataset.i];return o.t===ti&&!s.classList.contains('got')});if(!sp)return;
+ const vp=$('wimVp');vp.scrollTo({left:Math.max(0,sp.offsetLeft-vp.clientWidth/2),behavior:'smooth'});
+ const r=document.createElement('i');r.className='wimring';r.style.left=sp.style.left;r.style.top=sp.style.top;r.style.width=r.style.height=(parseFloat(sp.style.fontSize)*2.2)+'px';sp.parentNode.append(r);setTimeout(()=>r.remove(),2600);
+ speak(T.rid?'Schau mal hier!':`Schau mal hier – da ist ${wimEin(T.x)}!`,'de',true)}
+function wimDone(){const k=WS.k;S.wimDone[k]=(S.wimDone[k]||0)+1;const up=gain('wimmel',2);addStar();save();
+ const missed=WS.fips&&!document.querySelector('.wfips.got');
+ G.to(()=>{if(up)levelUp('wimmel',()=>wimPlay(k));else win('Alles gefunden!',missed?`Psst … ${fipsName()} hat sich auch noch versteckt. Findest du ${fipsName()} beim nächsten Mal?`:'Das Bild ist geschafft. Ein Stern für dich!',()=>wimPlay(k),'Neues Bild')},700);
+ speak(missed?`Toll! Alles gefunden! Aber ${fipsName()} hat sich auch versteckt. Hast du ${fipsName()} gesehen?`:'Toll! Du hast alles gefunden!','de',true)}
+
+/* ---------- Zahnräder-Werkstatt: Rätsel aus dem Generator (immer lösbar) + freie Bastelkiste ---------- */
+// Einheiten: Radien S=2, M=3, L=4. Zwei Räder greifen, wenn der Abstand der Achsen r1+r2 ist.
+const ZR=[2,3,4],ZRN={2:'klein',3:'mittel',4:'groß'},ZCOL={2:'#4cb6ff',3:'#ffc93c',4:'#ff7a59'};
+const ZMACH=[['🎡','das Riesenrad','das Riesenrad'],['🎠','das Karussell','das Karussell'],['🌀','der Ventilator','den Ventilator'],['🌸','der Blumen-Kreisel','den Blumen-Kreisel'],['🌍','die Erdkugel','die Erdkugel'],['🍭','die Lutscher-Maschine','die Lutscher-Maschine'],['🎪','das Zirkuszelt','das Zirkuszelt'],['🐟','das Fisch-Karussell','das Fisch-Karussell']];
+
+const ZW=46,ZH=17; // Brett in Einheiten
+const zMesh=(a,b)=>Math.abs(Math.hypot(a.x-b.x,a.y-b.y)-(a.r+b.r))<.25;
+const zClash=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<a.r+b.r-.25;
+const zIn=g=>g.x-g.r>=0&&g.x+g.r<=ZW&&g.y-g.r>=0&&g.y+g.r<=ZH;
+// Simulation: Motor dreht rechtsherum (dir 1, Tempo 1). Liefert je Rad dir/w/ph oder jam.
+function zSim(gs){const mot=gs.find(g=>g.mot);gs.forEach(g=>{g.dir=0;g.w=0;g.ph=g.ph0||0;g.jam=false});if(!mot)return{jam:false};
+ mot.dir=1;mot.w=1;mot.ph=mot.ph0||0;const q=[mot],seen=new Set([mot]);let jam=false;
+ while(q.length){const a=q.shift();for(const b of gs){if(b===a||!zMesh(a,b))continue;
+  if(seen.has(b)){if(b.dir===a.dir)jam=true;continue}
+  b.dir=-a.dir;b.w=a.w*a.r/b.r;const th=Math.atan2(b.y-a.y,b.x-a.x),na=a.r*4,nb=b.r*4,ta=(((th-a.ph)*na/(2*Math.PI))%1+1)%1;b.ph=th+Math.PI-(2*Math.PI/nb)*(0.5-ta);
+  seen.add(b);q.push(b)}}
+ if(jam)seen.forEach(g=>{g.jam=true;g.dir=0});return{jam}}
+// Generator: baut eine Kette vom Motor zur Maschine und nimmt die Zwischenräder wieder weg.
+const ZOFF={4:[[4,0],[0,4]],5:[[5,0],[0,5],[3,4],[4,3]],6:[[6,0],[0,6]],7:[[7,0],[0,7]],8:[[8,0],[0,8]]};
+function zGen(l,tries=0){const P=[{k:[1,2],dec:2,ex:1},{k:[3,4],dec:4,ex:2},{k:[2,4],dec:4,ex:2,dirReq:1},{k:[2,3],dec:4,ex:2,spd:1},{k:[1,3],dec:5,ex:2,two:1},{k:[2,4],dec:6,ex:0,two:1,dirReq:1}][l];
+ const ri=a=>a[0]+(Math.random()*(a[1]-a[0]+1)|0);const mot={x:5,y:4+(Math.random()*(ZH-8)|0),r:3,mot:1,fix:1};
+ const all=[mot];const sol=[];const tg=[];
+ function chain(from,steps,endFix){let cur=from;const path=[];
+  for(let i=0;i<=steps;i++){const last=i===steps;let ok=null;
+   for(let t=0;t<60&&!ok;t++){const r=pick(ZR),d=cur.r+r,off=pick(ZOFF[d]),sx=Math.random()<.8?1:-1,sy=Math.random()<.5?1:-1;
+    // meist nach rechts arbeiten, damit Wege entstehen
+    const g={x:cur.x+off[0]*sx,y:cur.y+off[1]*sy,r};
+    if(!zIn(g))continue;if(all.some(o=>o!==cur&&Math.hypot(o.x-g.x,o.y-g.y)<o.r+g.r+1.2))continue;if(zClash(g,cur))continue;ok=g}
+   if(!ok)return null;all.push(ok);path.push(ok);cur=ok}return path}
+ const p1=chain(mot,ri(P.k)-0,true);if(!p1){return tries<200?zGen(l,tries+1):null}
+ const t1=p1.pop();t1.tg=1;t1.fix=!P.spd;t1.m=pick(ZMACH);sol.push(...p1);tg.push(t1);
+ if(P.two){const base=pick([mot,...p1]);const p2=chain(base,1+(Math.random()*2|0));if(!p2){return tries<200?zGen(l,tries+1):null}const t2=p2.pop();t2.tg=1;t2.fix=1;t2.m=pick(ZMACH.filter(m=>m!==t1.m));sol.push(...p2);tg.push(t2)}
+ if(tg.some(t=>t.x<mot.x+6))return tries<200?zGen(l,tries+1):null;
+ // Lösung prüfen und Bedingungen ablesen
+ const test=[mot,...sol,...tg].map(g=>({...g}));const sim=zSim(test);if(sim.jam)return tries<200?zGen(l,tries+1):null;
+ tg.forEach((t,i)=>{const s=test[1+sol.length+i];if(P.dirReq&&(i===0||!P.two||Math.random()<.5))t.dir=s.dir;if(P.spd)t.spd=s.w>1.01?'schneller':s.w<.99?'langsamer':'gleich'});
+ if(P.spd){sol.push({...t1,tg:0,m:null});} // auf die Maschine kommt selbst ein Rad
+ // Achsen: Lösung + Ablenkung
+ const pegs=[...sol.map(g=>({x:g.x,y:g.y})),...(P.spd?[]:[])];
+ for(let i=0;i<P.dec;i++)for(let t=0;t<80;t++){const p={x:2+(Math.random()*(ZW-4)|0),y:2+(Math.random()*(ZH-4)|0)};
+  if([mot,...tg,...pegs].every(o=>Math.hypot(o.x-p.x,o.y-p.y)>=4)){pegs.push(p);break}}
+ if(P.spd&&!pegs.some(p=>p.x===t1.x&&p.y===t1.y))pegs.push({x:t1.x,y:t1.y});
+ const inv={2:0,3:0,4:0};sol.forEach(g=>inv[g.r]++);for(let i=0;i<P.ex;i++)inv[pick(ZR)]++;
+ return{l,mot:{...mot},tg:tg.map(t=>({x:t.x,y:t.y,r:t.r,fix:t.fix,m:t.m,dir:t.dir,spd:t.spd})),pegs:shuffle(pegs),inv,sol:sol.map(g=>({x:g.x,y:g.y,r:g.r}))}}
+
+let ZS=null;
+function zahnrad(free){const l=lvl('zahnrad');const pz=free?zFree():zGen(l)||zGen(0);ZS={...pz,free:!!free,placed:[],on:false,t0:0,said:{},winT:null};
+ $('vGame').innerHTML=head(free?'🧰 Bastelkiste':'⚙️ Zahnräder-Werkstatt',free?`<button class="pill" id="zMode" aria-label="Zu den Rätseln">🧩 Rätsel</button>`:`<button class="pill" id="zHint" aria-label="Tipp">💡 Tipp</button><button class="pill" id="zMode" aria-label="Bastelkiste">🧰 Bastelkiste</button>`)+
+ `<div class="zgoal" id="zGoal"></div><div class="zrow" id="zRow"><div class="zbrd" id="zBrd"><svg id="zSvg"></svg></div><div class="ztray" id="zTray"></div></div>`;
+ $('zMode').onclick=()=>zahnrad(!free);if($('zHint'))$('zHint').onclick=zHint;
+ zGoal(true);zTray();zFit();zDraw();
+ $('zSvg').onclick=e=>{const gEl=e.target.closest('[data-p]');if(!gEl)return;const g=ZS.placed[+gEl.dataset.p];if(!g)return;ZS.placed.splice(+gEl.dataset.p,1);tone(300,.08);zChanged()};
+ cancelAnimationFrame(ZS.raf);const loop=t=>{if(!$('zSvg')){return}zAnim(t);ZS.raf=requestAnimationFrame(loop)};ZS.raf=requestAnimationFrame(loop)}
+function zFree(){const mot={x:5,y:10,r:3,mot:1,fix:1};const tg=[];const spots=[[20,4],[36,5],[25,12],[39,12]],ms=shuffle(ZMACH);
+ spots.forEach(([x,y],i)=>tg.push({x,y,r:pick(ZR),fix:1,m:ms[i]}));return{l:-1,mot,tg,pegs:[],inv:{2:99,3:99,4:99},sol:[]}}
+function zFit(){const r=$('zRow');r.style.height=Math.max(220,innerHeight-r.getBoundingClientRect().top-8)+'px';zLayout()}
+function zLayout(){const b=$('zBrd'),w=b.clientWidth,h=b.clientHeight;ZS.u=Math.min(w/ZW,h/ZH);ZS.ox=(w-ZS.u*ZW)/2;ZS.oy=(h-ZS.u*ZH)/2}
+const zGears=()=>[{...ZS.mot,id:'m'},...ZS.tg.filter(t=>t.fix).map((t,i)=>({...t,tg:1,id:'t'+i})),...ZS.placed.map((g,i)=>({...g,id:'p'+i,pi:i}))];
+function gearPath(r,u){const n=r*4,R=r*u+u*.32,Ri=r*u-u*.32,pts=[];for(let i=0;i<n;i++){const a=i*2*Math.PI/n,w=Math.PI/n;
+ for(const [ang,rad] of [[a-w*.55,Ri],[a-w*.32,R],[a+w*.32,R],[a+w*.55,Ri]])pts.push((Math.cos(ang)*rad).toFixed(1)+','+(Math.sin(ang)*rad).toFixed(1))}return 'M'+pts.join('L')+'Z'}
+function zDraw(){const u=ZS.u,X=x=>ZS.ox+x*u,Y=y=>ZS.oy+y*u;const gs=zGears();const sim=zSim(gs);ZS.gs=gs;ZS.jam=sim.jam;
+ const peg=p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="${u*.45}" fill="#5d4037" stroke="#3e2723" stroke-width="2"/>`;
+ let s=`<rect x="${ZS.ox}" y="${ZS.oy}" width="${ZW*u}" height="${ZH*u}" rx="14" fill="#fdf3e1" stroke="#c8a97e" stroke-width="3"/>`;
+ if(ZS.free){for(let x=1;x<ZW;x++)for(let y=1;y<ZH;y++)s+=`<circle cx="${X(x)}" cy="${Y(y)}" r="1.3" fill="#d7c3a5"/>`}
+ ZS.pegs.forEach(p=>s+=peg(p));
+ ZS.tg.forEach(t=>{if(!t.fix)s+=`<circle cx="${X(t.x)}" cy="${Y(t.y)}" r="${u*1.6}" fill="none" stroke="#3ddc97" stroke-width="3" stroke-dasharray="6 5"/>`+peg(t)});
+ gs.forEach(g=>{const col=g.mot?'#90a4ae':g.tg?'#66bb6a':ZCOL[g.r];
+  s+=`<g class="zg${g.jam?' zjam':''}" ${g.pi!=null?`data-p="${g.pi}"`:''} transform="translate(${X(g.x)},${Y(g.y)})"><g id="zr-${g.id}"><path d="${gearPath(g.r,u)}" fill="${col}" stroke="rgba(0,0,0,.35)" stroke-width="2"/>
+   <circle r="${g.r*u*.55}" fill="rgba(255,255,255,.25)"/>${[0,1,2].map(i=>`<rect x="-2" y="${-g.r*u*.75}" width="4" height="${g.r*u*.45}" fill="rgba(0,0,0,.18)" transform="rotate(${i*120})"/>`).join('')}<circle r="${u*.45}" fill="#5d4037"/></g>
+   ${g.mot?`<text y="${u*.35}" font-size="${u*1.2}" text-anchor="middle">⚡</text>`:''}</g>`});
+ // Maschinen über den Zielrädern (drehen mit)
+ ZS.tg.forEach((t,i)=>{const g=gs.find(x=>x.x===t.x&&x.y===t.y);s+=`<g transform="translate(${X(t.x)},${Y(t.y)})"><g id="zm-${i}"><text y="${u*1.1}" font-size="${u*3}" text-anchor="middle" style="pointer-events:none">${t.m[0]}</text></g>
+  <text y="${t.y-(g?g.r:1.6)<2.2?((g?g.r:1.6)*u+u*1.6):-(g?g.r:1.6)*u-u*.7}" font-size="${u*1.15}" text-anchor="middle" class="zlab">${t.dir?(t.dir>0?'↻':'↺'):''}${t.spd==='schneller'?'⏩':t.spd==='langsamer'?'🐢':t.spd==='gleich'?'＝':''}</text></g>`});
+
+ if(ZS.hint)s+=`<circle cx="${X(ZS.hint.x)}" cy="${Y(ZS.hint.y)}" r="${ZS.hint.r*u}" fill="none" stroke="#ffc93c" stroke-width="5" stroke-dasharray="8 6" class="zhint"/>`;
+ $('zSvg').innerHTML=s;$('zSvg').setAttribute('viewBox',`0 0 ${$('zBrd').clientWidth} ${$('zBrd').clientHeight}`);
+ if(ZS.free&&ZS.on&&!ZS.jam){ZS.run=ZS.run||new Set();ZS.tg.forEach((t,i)=>{const g=gs.find(x=>x.x===t.x&&x.y===t.y);if(g&&g.dir&&!ZS.run.has(i)){ZS.run.add(i);tone(880,.1,'triangle');burst(innerWidth/2,innerHeight/2,10);speak(cap(t.m[1])+' dreht sich!','de',true)}})}
+ if(ZS.jam&&ZS.on&&!ZS.said.jam){ZS.said.jam=1;tone(140,.35,'square');speak('Krrrk! Die Zahnräder klemmen. Wenn drei Zahnräder im Kreis zusammenhängen, wollen sie in verschiedene Richtungen drehen. Nimm eins weg!','de',true)}}
+function zAnim(t){if(!ZS.gs)return;const dt=ZS.on&&!ZS.jam?(t-ZS.t0)/1000:0;
+ for(const g of ZS.gs){const el=document.getElementById('zr-'+g.id);if(!el)continue;const a=(g.ph+(g.dir||0)*(g.w||0)*1.3*dt)*180/Math.PI;el.setAttribute('transform',`rotate(${a.toFixed(2)})`)}
+ ZS.tg.forEach((tg,i)=>{const g=ZS.gs.find(x=>x.x===tg.x&&x.y===tg.y);const el=document.getElementById('zm-'+i);if(el&&g)el.setAttribute('transform',`rotate(${((g.dir||0)*(g.w||0)*1.3*dt*180/Math.PI).toFixed(2)})`)})}
+function zState(){return ZS.tg.map(t=>{const g=ZS.gs.find(x=>x.x===t.x&&x.y===t.y);if(!g||!g.dir)return{ok:false,why:'still'};
+ if(t.dir&&g.dir!==t.dir)return{ok:false,why:'dir',g};if(t.spd){const w=g.w;if(t.spd==='schneller'&&!(w>1.01)||t.spd==='langsamer'&&!(w<.99)||t.spd==='gleich'&&Math.abs(w-1)>.01)return{ok:false,why:'spd',g}}return{ok:true,g}})}
+function zCheck(){if(!ZS.on||ZS.free||!$('zSvg'))return;if(ZS.jam)return;const st=zState();
+ if(st.every(s=>s.ok)){if(ZS.winT)return;ZS.winT=1;burst(innerWidth/2,innerHeight/2,30);fanfare();const up=gain('zahnrad',2);addStar();save();
+  speak(pick(['Es dreht sich! Du bist ein echter Ingenieur!','Super gebaut! Alles läuft!','Klasse! Die Maschine funktioniert!']),'de',true);
+  G.to(()=>{if(up)levelUp('zahnrad',()=>zahnrad());else win('Es funktioniert!',ZS.tg.length>1?'Beide Maschinen laufen. Ein Stern für dich!':'Die Maschine läuft. Ein Stern für dich!',()=>zahnrad(),'Nächstes Rätsel')},2200);return}
+ const bad=st.findIndex(s=>!s.ok),s=st[bad],T=ZS.tg[bad],n=T.m[1],N=cap(n);if(ZS.said[s.why+bad])return;ZS.said[s.why+bad]=1;
+ const msg=s.why==='still'?(T.fix?`${N} dreht sich noch nicht. Verbinde es mit dem Motor!`:`An der grünen Stelle fehlt noch ein Zahnrad. Steck eins drauf und verbinde es mit dem Motor!`):
+  s.why==='dir'?`${N} dreht falsch herum. Es soll ${T.dir>0?'rechtsherum drehen, wie der Uhrzeiger':'linksherum drehen'}. Tipp: Mit einem Zahnrad mehr oder weniger dreht es andersherum!`:
+  T.spd==='schneller'?`${N} soll schneller drehen als der Motor. Tipp: Kleine Zahnräder drehen schneller als große!`:T.spd==='langsamer'?`${N} soll langsamer drehen als der Motor. Tipp: Große Zahnräder drehen langsamer!`:`${N} soll genauso schnell drehen wie der Motor. Tipp: Nimm ein Zahnrad, das so groß ist wie das am Motor!`;
+ speak(msg,'de',true);$('zGoal').querySelector('.zmsg')?.remove();$('zGoal').insertAdjacentHTML('beforeend',`<span class="zmsg">${esc(msg)}</span>`)}
+function zGoal(first){if(ZS.free){$('zGoal').innerHTML='<b>🧰 Bau, was du willst!</b> Zieh Zahnräder auf das Brett und drück ▶ Start. Antippen nimmt ein Rad wieder weg.';if(first)speak('Bastelkiste! Bau, was du willst, und drück auf Start.','de',true);return}
+ const conds=ZS.tg.map(t=>[t.dir?`${cap(t.m[1])} soll ${t.dir>0?'rechtsherum drehen, wie der Uhrzeiger':'linksherum drehen'}.`:'',t.spd?`${cap(t.m[1])} soll ${t.spd==='gleich'?'genauso schnell wie':t.spd+' als'} der Motor drehen.`:''].filter(Boolean).join(' ')).filter(Boolean);
+ const txt=`Bring ${ZS.tg.map(t=>t.m[2]).join(' und ')} zum Laufen!${conds.length?' '+conds.join(' '):''}`;
+ $('zGoal').innerHTML=`<b>${ZS.tg.map(t=>t.m[0]).join(' ')}</b> ${esc(txt)} <button class="pill" id="zSay" aria-label="Vorlesen">🔊</button>`;$('zSay').onclick=()=>speak(txt,'de',true);
+ if(first)G.to(()=>speak(txt+(lvl('zahnrad')===0&&!(S.zIntro)?' Zieh die Zahnräder von unten auf die braunen Punkte. Dann drück auf Start!':''),'de',true),300);S.zIntro=1}
+function zTray(){$('zTray').innerHTML=ZR.map(r=>{const n=ZS.inv[r]-ZS.placed.filter(g=>g.r===r).length;return `<div class="ztk${n<=0?' empty':''}" data-r="${r}" aria-label="Zahnrad ${ZRN[r]}"><svg viewBox="-50 -50 100 100" width="${30+r*10}" height="${30+r*10}"><path d="${gearPath(r,10)}" fill="${ZCOL[r]}" stroke="rgba(0,0,0,.35)" stroke-width="2"/><circle r="4" fill="#5d4037"/></svg><b>${ZS.free?'∞':n}</b></div>`}).join('')+
+ `<button class="pill" id="zReset" aria-label="Alles abräumen">🧹 Abräumen</button><button class="zsw${ZS.on?' on':''}" id="zSw" aria-label="${ZS.on?'Stopp':'Start'}">${ZS.on?'⏸ Stopp':'▶ Start'}</button>`;
+ $('zSw').onclick=()=>{ZS.on=!ZS.on;ZS.t0=performance.now();ZS.said={};ZS.run=new Set();tone(ZS.on?520:300,.1);zDraw();zTray();if(ZS.on)G.to(zCheck,1600)};
+ $('zReset').onclick=()=>{ZS.placed=[];zChanged()};
+ $('zTray').querySelectorAll('.ztk').forEach(el=>el.onpointerdown=e=>{const r=+el.dataset.r;if(!ZS.free&&ZS.inv[r]-ZS.placed.filter(g=>g.r===r).length<=0){tone(200,.1);return}zDrag(e,r)})}
+function zDrag(e,r){e.preventDefault();const u=ZS.u,gh=document.createElement('div');gh.className='zghost';gh.innerHTML=`<svg viewBox="${-r*u-u} ${-r*u-u} ${2*r*u+2*u} ${2*r*u+2*u}" width="${2*r*u+2*u}" height="${2*r*u+2*u}"><path d="${gearPath(r,u)}" fill="${ZCOL[r]}" opacity=".85" stroke="#333" stroke-width="2"/></svg>`;document.body.append(gh);
+ const mv=ev=>{gh.style.left=ev.clientX+'px';gh.style.top=ev.clientY+'px'};mv(e);
+ const up=ev=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);gh.remove();
+  const b=$('zBrd').getBoundingClientRect(),ux=(ev.clientX-b.left-ZS.ox)/u,uy=(ev.clientY-b.top-ZS.oy)/u;
+  let spot=null;if(ZS.free)spot={x:Math.round(ux),y:Math.round(uy)};else{let best=1.8;for(const p of ZS.pegs){const d=Math.hypot(p.x-ux,p.y-uy);if(d<best){best=d;spot=p}}}
+  if(!spot){if(ux>0&&uy>0&&ux<ZW&&uy<ZH){tone(220,.1);speak('Steck das Zahnrad auf einen braunen Punkt!','de',true)}return}
+  const g={x:spot.x,y:spot.y,r};const others=zGears();
+  if(others.some(o=>o.x===g.x&&o.y===g.y)){tone(220,.1);return}
+  if(!zIn(g)||others.some(o=>zClash(o,g))){tone(180,.2,'square');speak('Zu eng! Da stößt es an ein anderes Zahnrad.','de',true);return}
+  ZS.placed.push(g);tone(500+r*80,.08,'triangle');ZS.hint=null;zChanged();
+  const m=zGears().filter(o=>zMesh(o,g)).length;if(m&&ZS.on)tone(760,.06)};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up)}
+function zChanged(){ZS.t0=performance.now();ZS.said={};zDraw();zTray();if(ZS.on)G.to(zCheck,1600)}
+function zHint(){const need=ZS.sol.filter(s=>!ZS.placed.some(p=>p.x===s.x&&p.y===s.y&&p.r===s.r));
+ const wrong=ZS.placed.find(p=>!ZS.sol.some(s=>s.x===p.x&&s.y===p.y&&s.r===p.r));
+ if(!need.length&&!wrong){speak('Alles steckt richtig. Drück auf Start!','de',true);return}
+ const h=need.find(s=>!ZS.placed.some(p=>p.x===s.x&&p.y===s.y))||need[0];
+ if(h){ZS.hint=h;zDraw();speak(`Probier mal ein ${ZRN[h.r]}es Zahnrad an der gelben Stelle!`,'de',true)}
+ else if(wrong){speak('Ein Zahnrad steckt an einer falschen Stelle. Tipp es an, um es wegzunehmen.','de',true)}}
+
 /* ---------- Kinderwissen: 200 Fragen mit Erklärung ---------- */
 function wissen(){const l=lvl('wissen'),q=fresh('wissen',WISSEN,x=>x[1]),n=l>=1?3:2,opts=[q[2][0],...shuffle(q[2].slice(1)).slice(0,n-1)];
  round('wissen','Kinderwissen',`<span class="big">${q[0]}</span>${esc(q[1])}`,q[1],shuffle(opts).map(o=>({h:`<span style="font-size:clamp(18px,2.6vw,24px);line-height:1.25">${esc(o)}</span>`,s:o,ok:o===q[2][0],w:o===q[2][0]?'':'Nicht ganz. '+q[3],yes:'Richtig! '+q[3]})),wissen)}
 
-const RUN={scratch:scratchOpen,robo,trickfilm,wissen,wiegen,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
+const RUN={wimmel,zahnrad:()=>zahnrad(),scratch:scratchOpen,robo,trickfilm,wissen,wiegen,ballons,korb,dino,rakete,monster,anlauttabelle,schulweg,dirigent,reime,passtnicht,muster,mengen,raumlage,buchstabe,schreiben,memory,puzzle,maulwurf,simon,uhr,anlaute,zaehlen,silben,tiere,quiz,musik,hochtief,rhythmus,mixer,malen,englisch,notenlesen};
 let backTo=null;
 
 /* Beim Öffnen: weiter auf der erreichten Stufe – oder eine leichtere nochmal spielen (Fortschritt bleibt erhalten) */
@@ -1699,7 +1955,7 @@ function lvPick(id){if(!LVDEF[id])return false;const p=gp(id),top=Math.max(p.top
  setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))speak(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`,'de',true)},250);
  $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]()};return true}
 function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;if(!fromJ&&lvPick(id))return;game=id;setScene(id);act='spiel:'+id;RUN[id]()}
-const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm','scratch'].includes(game)?buddyHtml():''}`;
+const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm','scratch','wimmel','zahnrad'].includes(game)?buddyHtml():''}`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
 $('win').onclick=e=>{if(e.target.id==='winBtn'||e.target.id==='win'){$('win').classList.remove('on');if(winCb&&view==='vGame')winCb()}};
@@ -2012,6 +2268,8 @@ function starFly(x=tapX,y=tapY){const t=$('stars');if(!t)return;const r=t.getBou
 const LVDEF={
  wissen:['2 Antworten','3 Antworten','Profi'],
  wiegen:['Ganz klar','Gut schätzen','Leichter oder schwerer','Knifflig'],
+ wimmel:['Finde 3 Dinge','Zwei Sachen suchen','Großes Bild','Genau hinschauen','Rätsel-Detektiv'],
+ zahnrad:['Verbinden','Längere Wege','Richtig herum drehen','Schnell oder langsam','Zwei Maschinen','Profi-Werkstatt'],
  robo:['Kurze Wege','Um Hindernisse','Diamanten sammeln','Mit Wiederholen','Profi','Zauberblock','Kurven-Labyrinth (ab 8)','Echtes Labyrinth (ab 8)'],
  reime:['3 Bilder','4 Bilder','Reimt sich das?','Alles gemischt'],
  passtnicht:['Leicht','4 Sachen','Knifflig','Profi'],
@@ -2972,6 +3230,7 @@ if(window.claude&&typeof window.claude.use==='function'){
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
 window.__kb={robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ})}; // für Tests und Fehlersuche
+window.__kb.zgen=zGen;window.__kb.zsim=zSim;window.__kb.zs=()=>ZS;window.__kb.ws=()=>WS;window.__kb.wimgen=wimGen;
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
 fetch('api/info').then(r=>r.ok&&(r.headers.get('content-type')||'').includes('json')?r.json():null).then(j=>{if(j&&j.kinderbox)boxInit(j)}).catch(()=>{});
