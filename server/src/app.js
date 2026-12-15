@@ -257,7 +257,7 @@ export function createApp(cfg, deps = {}) {
     if (p === '/api/display/revert' && m === 'POST') { need(req, local || authed(req)); return send(res, 200, await display.revert()); }
     if (p === '/api/update') {
       need(req, authed(req));
-      if (m === 'GET') { let last = null, error = ''; try { last = await updater.check(); } catch (e) { error = e.message; } return send(res, 200, { current: updater.current, supported: updater.supported, branch: updater.cfg.branch, auto: !!updater.cfg.auto, last, error }); }
+      if (m === 'GET') { let last = null, error = ''; try { last = await updater.check(); } catch (e) { error = e.message; } return send(res, 200, { current: updater.current, supported: updater.supported, branch: updater.cfg.branch, auto: !!updater.cfg.auto, last, error, warn: await osWarnings() }); }
       if (m === 'POST') { const r = await updater.apply(); if (r.updated) broadcast({ type: 'update' }); return send(res, 200, r); }
     }
     if (m === 'PUT' && p === '/api/update/auto') {
@@ -551,11 +551,18 @@ export function createApp(cfg, deps = {}) {
     }
 
     // ---- System (nur Eltern) ----
+    // Warnungen zum Betriebssystem, die nur mit Admin-Rechten zu beheben sind
+    async function osWarnings() {
+      const w = [];
+      try { if ((await run('systemctl', ['is-enabled', 'userconfig.service'], { timeout: 5000 })).trim() === 'enabled') w.push('Der Benutzer-Assistent von Raspberry Pi OS ist noch eingeschaltet und kann nach einem Neustart die Kinderbox verdecken. Einmal per SSH ausführen: sudo systemctl disable userconfig'); } catch {}
+      return w;
+    }
     if (m === 'GET' && p === '/api/system') {
       need(req, authed(req));
       const out = { ai: ai.enabled, tts: tts.enabled, stt: stt.enabled, sttLocal: !!stt.localCmd, sttMode: stt.mode, bt: bt.available, ha: ha.enabled, shareToken: cfg.shareToken ? true : false, spotify: null, ytdlp: null };
       try { const s = await spotify.poll(); out.spotify = { ok: true, user: s?.username || '', device: s?.device_name || '' }; } catch { out.spotify = { ok: false }; }
       try { out.ytdlp = (await run(cfg.ytdlp.bin, ['--version'], { timeout: 10000 })).trim(); } catch { out.ytdlp = ''; }
+      out.warn = await osWarnings();
       try { const mc = fs.readFileSync('/etc/alsa/kinderbox-mic.conf', 'utf8'); out.mic = (mc.match(/CARD=([^,"]+)/) || [])[1] || ''; } catch { out.mic = null; }
       return send(res, 200, out);
     }

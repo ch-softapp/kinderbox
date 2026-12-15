@@ -533,6 +533,7 @@ $('updBack').onclick=async()=>{if(!window.confirm('Zur vorigen Version zurück?'
 
 /* ---------- System ---------- */
 async function loadSys(){try{const j=await api('api/system');const s=$('sys');s.innerHTML='';const row=(k,v)=>s.append(el('div',{className:'item'},el('div',{className:'t',textContent:k}),el('b',{textContent:v})));
+ (j.warn||[]).forEach(w=>s.append(el('p',{className:'note',textContent:'⚠️ '+w,style:'color:#b71c1c;font-weight:700'})));
  row('Spotify (go-librespot)',j.spotify&&j.spotify.ok?'verbunden'+(j.spotify.user?' als '+j.spotify.user:''):'nicht erreichbar – in der Spotify-App das Gerät „Kinderbox“ einmal auswählen');
  row('yt-dlp',j.ytdlp||'nicht gefunden');row('KI',j.ai?'eingerichtet':'kein Schlüssel');row('Sprachausgabe',j.tts?'an':'aus');row('Spracherkennung',j.stt?'an':'aus');row('Home Assistant',j.ha?'eingerichtet':'nicht eingerichtet');row('Mikrofon',j.mic?'erkannt ('+j.mic+')':j.mic===''?'keins eingesteckt':'unbekannt');
  $('aiState').textContent=j.ai?'KI ist eingerichtet.':'Kein KI-Schlüssel: Die Box nutzt eingebaute Geschichten. Den Schlüssel oben unter „KI für Geschichten und Antworten“ eintragen.'}catch(e){$('sys').textContent=e.message}}
