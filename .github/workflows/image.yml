@@ -32,6 +32,7 @@ jobs:
           username: eltern
           password: ${{ secrets.PI_PASSWORD || 'kinderbox' }}
           enable-ssh: 1
+          disable-first-boot-user-rename: 1
           locale: de_DE.UTF-8
           timezone: Europe/Berlin
           keyboard-layout: German
