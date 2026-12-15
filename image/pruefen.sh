@@ -18,12 +18,12 @@ sudo grep -q '^eltern:[$]' $R/etc/shadow && ok "eltern hat ein Passwort" || nein
 # 3) Dienste starten von selbst
 for s in kinderbox kinderbox-kiosk kinderbox-hdmiton ssh; do ls $W/*.wants/$s.service >/dev/null 2>&1 && ok "$s startet automatisch" || nein "$s ist nicht aktiviert"; done
 # 4) Programm und Einrichtung
-[ -L $R/opt/kinderbox/app ] && [ -f $R/opt/kinderbox/app/server/src/app.js ] && ok "Kinderbox-Programm installiert" || nein "Kinderbox-Programm fehlt"
+APP="$R$(readlink $R/opt/kinderbox/app)"; [ -L $R/opt/kinderbox/app ] && [ -f "$APP/server/src/app.js" ] && [ -d "$APP/server/node_modules/ws" ] && ok "Kinderbox-Programm installiert ($(cut -c1-7 "$APP/VERSION" 2>/dev/null))" || nein "Kinderbox-Programm fehlt"
 [ -x $R/usr/bin/cage ] && [ -x $R/usr/bin/chromium ] && ok "Bildschirm-Programme (cage, chromium) da" || nein "cage oder chromium fehlt"
 grep -q 'video=HDMI-A-1:1024x600' $R/boot/firmware/cmdline.txt && ok "Bildschirm fest auf 1024x600" || nein "Auflösung nicht festgelegt"
 [ -x $R/usr/local/sbin/kinderbox-display ] && sudo test -f $R/etc/sudoers.d/kinderbox-display && ok "Auflösung im Elternbereich änderbar" || nein "Helfer für die Auflösung fehlt"
-[ -f $R/etc/polkit-1/rules.d/50-kinderbox-power.rules ] && ok "Ausschalten durch die Box erlaubt" || nein "Polkit-Regel zum Ausschalten fehlt"
+sudo test -f $R/etc/polkit-1/rules.d/50-kinderbox-power.rules && ok "Ausschalten durch die Box erlaubt" || nein "Polkit-Regel zum Ausschalten fehlt"
 grep -q 'gpio-shutdown' $R/boot/firmware/config.txt && ok "Ein/Aus-Taster aktiv" || nein "Ein/Aus-Taster fehlt in config.txt"
-[ -f $R/etc/kinderbox/config.json ] && ok "Grundeinstellungen vorhanden" || nein "/etc/kinderbox/config.json fehlt"
+sudo test -f $R/etc/kinderbox/config.json && ok "Grundeinstellungen vorhanden" || nein "/etc/kinderbox/config.json fehlt"
 echo; [ $FEHLER = 0 ] && echo "Abbild in Ordnung." || echo "Abbild NICHT in Ordnung – wird nicht veröffentlicht."
 exit $FEHLER
