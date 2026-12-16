@@ -418,6 +418,7 @@ export function createApp(cfg, deps = {}) {
     }
 
     // ---- Bibliothek ----
+    if (m === 'POST' && p === '/api/library/reset-pos') { need(req, authed(req)); libStore.data.pos = {}; libStore.save(); return send(res, 200, { ok: true }); }
     if (m === 'GET' && p === '/api/library') return send(res, 200, { items: library.publicList(), pos: libStore.data.pos || {} });
     if (m === 'POST' && p === '/api/library') {
       need(req, authed(req)); const { url: link, title, duration } = await readJson(req);

@@ -147,3 +147,13 @@ test('Aufnahmen hochladen, abrufen, Pfade sind abgesichert', async t => {
   assert.equal((await s.req('/media/rec/..%2F..%2Fstate.json')).status, 404);
   assert.equal((await s.req('/media/../state.json')).status, 404);
 });
+
+test('Eltern: Hörspiel-Stellen zurücksetzen nur mit Anmeldung', async () => {
+  const s = await setup();
+  try {
+    assert.equal((await s.req('/api/library/reset-pos', { method: 'POST', json: {} })).status, 401);
+    await s.login();
+    assert.equal((await s.req('/api/library/reset-pos', { method: 'POST', json: {} })).status, 200);
+    assert.deepEqual((await s.req('/api/library')).body.pos, {});
+  } finally { await s.app.stop(); }
+});

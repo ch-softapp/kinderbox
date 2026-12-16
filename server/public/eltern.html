@@ -169,7 +169,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Wie ging es ihm? (7 Tage)</h2><div id="useMood"></div><p class="note">Aus „Wie geht’s dir?“ in Mein Tag. Ist er wütend, traurig oder ängstlich, bietet die Box eine Atemübung an.</p></div>
   <div class="card"><h2>Lernstand</h2><div id="useLearn"></div></div>
   <div class="card"><h2>↩️ Zurücksetzen</h2><p class="note" id="rsNow"></p>
-    <div class="row" style="flex-wrap:wrap;gap:8px"><button class="b s" data-rs="pet">🐣 Wesen neu (neuer Name, wieder ein Ei)</button><button class="b s" data-rs="alb">📒 Sammelalbum leeren</button><button class="b s" data-rs="stars">⭐ Sterne auf 0</button><button class="b s" data-rs="prog">🎮 Spiel-Stufen auf Anfang</button></div>
+    <div class="row" style="flex-wrap:wrap;gap:8px"><button class="b s" data-rs="pet">🐣 Wesen neu (neuer Name, wieder ein Ei)</button><button class="b s" data-rs="alb">📒 Sammelalbum leeren</button><button class="b s" data-rs="stars">⭐ Sterne auf 0</button><button class="b s" data-rs="prog">🎮 Spiel-Stufen auf Anfang</button><button class="b s" data-rs="all" style="background:#c62828;color:#fff">🧹 Alles auf Anfang</button></div>
     <p class="note">Tipp: Vorher unter System eine Sicherung herunterladen, dann kannst du es rückgängig machen.</p></div>
 </section>
 
@@ -309,8 +309,12 @@ $('wxQ').onkeydown=e=>{if(e.key==='Enter')$('wxFind').click()};
 const RS={pet:['Das Wesen startet neu als Ei und bekommt einen neuen Namen. Gesammelte Sterne bleiben.',()=>({pet:{name:'',color:'#ff8fb1',earned:0,wear:[],greet:''}})],
  alb:['Alle Sticker werden aus dem Album entfernt. Er bekommt 2 neue Tütchen zum Start.',()=>({alb:{own:{},packs:2,prog:0,day:'',today:0,page:'hof'},stick:[],xstick:[]})],
  stars:['Der Sternezähler geht auf 0.',()=>({stars:0})],
- prog:['Alle Spiele beginnen wieder bei Stufe 1 (Rekorde und Freischaltungen in Spaß-Spielen werden auch gelöscht).',()=>({gp:{},prog:{},fun:{}})]};
-document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const r=RS[b.dataset.rs];if(!window.confirm(r[0]+'\n\nWirklich zurücksetzen?'))return;try{await saveState(r[1]());msg('Zurückgesetzt');rsInfo()}catch(e){msg(e.message)}});
+ prog:['Alle Spiele beginnen wieder bei Stufe 1 (Rekorde und Freischaltungen in Spaß-Spielen werden auch gelöscht).',()=>({gp:{},prog:{},fun:{}})],
+ all:['ALLES für dieses Kind auf Anfang: Sterne, Wesen, Album, Spiel-Stufen und Rekorde, Lieblinge, Bilder, Fragen an die KI, gespeicherte KI-Geschichten, Hörspiel-Stellen, Adventskalender, Stimmungen, Bildschirmzeit-Statistik.\n\nEinstellungen (Lautstärke, Zeiten, WLAN, Schlüssel, Name, Wetter-Ort, Schule) bleiben.',
+  ()=>({stars:0,pet:{name:'',color:'#ff8fb1',earned:0,wear:[],greet:''},alb:{own:{},packs:2,prog:0,day:'',today:0,page:'hof'},stick:[],xstick:[],gp:{},prog:{},fun:{},lv:{memory:0,puzzle:0},
+   favs:[],drawings:[],qlog:[],pos:{},usage:{},gameUsed:0,moods:{},rt:null,advent:{y:0,o:[]},adv:{done:[]},series:{world:'',eps:[]},read:{lvl:1,ok:0,total:0},trick:{f:'🐱',bg:'wiese',prog:[]},
+   themes:['std'],theme:'std',songs:{},wrote:{},wimDone:{},wimFips:{},scrDone:{},mzProg:null,roboOwn:[],huntRun:null,huntSeenId:'',ai:{...(S.ai||{}),saved:[]}}),true]};
+document.querySelectorAll('[data-rs]').forEach(b=>b.onclick=async()=>{const r=RS[b.dataset.rs];if(!window.confirm(r[0]+'\n\nWirklich zurücksetzen?'))return;try{if(r[2]&&!window.confirm('Ganz sicher? Das lässt sich nicht rückgängig machen (außer mit einer Sicherung).'))return;await saveState(r[1]());if(r[2])await post('api/library/reset-pos',{});msg('Zurückgesetzt');rsInfo()}catch(e){msg(e.message)}});
 function rsInfo(){const a=S.alb||{},own=Object.keys(a.own||{}).length;$('rsNow').textContent=`Jetzt: ${S.stars||0} Sterne · Wesen: ${S.pet&&S.pet.name?S.pet.name:'noch ohne Namen'} · ${own} Sticker im Album, ${a.packs||0} Tütchen ungeöffnet`}
 const KICO=['🦊','🐻','🐰','🐼','🦁','🐯','🐸','🐵','🦄','🐧','🐨','🐶'];$('kidIco').innerHTML=KICO.map(x=>`<option>${x}</option>`).join('');
 async function loadKids(){try{const j=await api('api/profiles');const box=$('kids');box.innerHTML='';$('kidIco').value=KICO.find(x=>!j.list.some(k=>k.ico===x))||'🐻';
