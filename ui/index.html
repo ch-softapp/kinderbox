@@ -1048,7 +1048,7 @@ let jI=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,1))/864e5)%JOK
 function nights(){const t=new Date();t.setHours(0,0,0,0);let d;
  if(S.cdDate){const [y,m,dd]=S.cdDate.split('-').map(Number);d=new Date(y,m-1,dd)}else{d=new Date(t.getFullYear(),11,24);if(d<t)d.setFullYear(d.getFullYear()+1)}
  return Math.max(0,Math.round((d-t)/864e5))}
-function clothes(){const c=[];if(WX.snow)c.push(['⛄','Schneehose']);if(WX.sun&&WX.t>=18)c.push(['🧴','Sonnencreme']);if(WX.t<8)c.push(['🧥','Winterjacke'],['🧢','Mütze'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke'],...(WX.t<12?[['🧢','Mütze']]:[]));else if(WX.t<20)c.push(['🧶','Pulli']);else c.push(['👕','T-Shirt'],...(WX.sun?[['👒','Sonnenhut']]:[]));
+function clothes(){const c=[];if(WX.snow)c.push(['⛄','Schneehose']);const uvHi=WX.uv!=null?WX.uv>=3:(WX.sun&&WX.t>=18);if(uvHi)c.push(['🧴','Sonnencreme']);if(WX.t<8)c.push(['🧥','Winterjacke'],['🧢','Mütze'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke'],...(WX.t<12?[['🧢','Mütze']]:[]));else if(WX.t<20)c.push(['🧶','Pulli']);else c.push(['👕','T-Shirt']);if(uvHi&&!WX.rain&&WX.t>=12)c.push(['👒','Sonnenhut']);
  if(WX.rain)c.push(...(WX.t<20?[['👖','Matschhose']]:[]),['🥾','Gummistiefel'],['☂️','Schirm']);return c}
 function renderDay(){loadWeather();if(!S.rt||S.rt.day!==today)S.rt={day:today,morgen:{},abend:{}};const done=S.rt[rtMode],n=nights();
  $('dayRout').innerHTML=ROUT[rtMode].map((it,i)=>`<button class="rt${done[i]?' ok':''}" data-i="${i}"><b>${it[0]}</b><span>${it[1]}</span></button>`).join('');
@@ -3159,7 +3159,7 @@ function trackUsage(){if(document.hidden)return;const d=ymd(new Date()),u=S.usag
 /* ---------- Echtes Wetter vom Box-Server ---------- */
 let wxAt=0,wxKey='';
 async function loadWeather(){const k=S.lat+','+S.lon;if(!BOX||(Date.now()-wxAt<20*60e3&&k===wxKey))return;wxAt=Date.now();wxKey=k;
- try{const w=await (await fetch('api/weather')).json();if(w.t==null){wxAt-=18*60e3;return}Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,tmax:w.tmax,rainSum:w.rainSum,wind:w.wind,real:true});try{renderGarden()}catch(e){}
+ try{const w=await (await fetch('api/weather')).json();if(w.t==null){wxAt-=18*60e3;return}Object.assign(WX,{t:w.t,rain:!!w.rain,snow:!!w.snow,sun:!!w.sun,uv:w.uv,tmax:w.tmax,rainSum:w.rainSum,wind:w.wind,real:true});try{renderGarden()}catch(e){}
   const el=$('wxT');if(el)el.textContent=`Heute: ${w.t}°${w.tmax!=null?' (bis '+w.tmax+'°)':''}${w.snow?', Schnee':w.rain?', Regen':w.sun?', Sonne':''}`;renderDay()}catch(e){}}
 
 /* ---------- Abenteuer-Aufträge ---------- */

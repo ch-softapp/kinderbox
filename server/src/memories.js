@@ -79,7 +79,7 @@ export class Weather {
   async get(lat, lon) {
     const key = `${(+lat).toFixed(2)},${(+lon).toFixed(2)}`;
     if (this.cache && this.cache.key === key && Date.now() - this.cache.at < 30 * 60e3) return this.cache.data;
-    const u = `https://api.open-meteo.com/v1/forecast?latitude=${+lat}&longitude=${+lon}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=Europe%2FBerlin&forecast_days=1`;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${+lat}&longitude=${+lon}&current=temperature_2m,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max&timezone=Europe%2FBerlin&forecast_days=1`;
     const r = await this.fetch(u);
     if (!r.ok) throw Object.assign(new Error('Wetter nicht erreichbar'), { status: 502 });
     const j = await r.json();
@@ -89,7 +89,8 @@ export class Weather {
       t: Math.round(c.temperature_2m), tmax: Math.round(d.temperature_2m_max?.[0]), tmin: Math.round(d.temperature_2m_min?.[0]),
       rainProb: d.precipitation_probability_max?.[0] ?? 0, rainSum: d.precipitation_sum?.[0] ?? 0, wind: Math.round(c.wind_speed_10m || 0), code,
       snow: [71, 73, 75, 77, 85, 86].includes(code), rain: (c.precipitation || 0) > 0 || (d.precipitation_probability_max?.[0] ?? 0) >= 60 || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95].includes(code),
-      sun: code <= 1
+      sun: code <= 1,
+      uv: d.uv_index_max?.[0] != null ? Math.round(d.uv_index_max[0]) : null
     };
     this.cache = { key, at: Date.now(), data };
     return data;
