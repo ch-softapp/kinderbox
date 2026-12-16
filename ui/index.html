@@ -994,7 +994,11 @@ function renderPlayer(){if(!cur)return;$('vPlayer').classList.toggle('live',!!cu
  $('plSeek').max=d;$('plSeek').value=p.t;$('plCur').textContent=fmt(p.t);$('plDur').textContent=fmt(d);
  $('plPlay').innerHTML=playing?ICON.pause:ICON.play;$('plPlay').setAttribute('aria-label',playing?'Pause':'Abspielen');
  $('plSleep').textContent=sleepLeft>0?`🌙 Schläft ein in ${fmt(sleepLeft)}`:'';renderMini()}
-function renderMini(){const show_=cur&&!['vPlayer','vGame','vRec'].includes(view)&&on('tab.lib');$('mini').classList.toggle('on',!!show_);if(!show_)return;
+/* Unten-Leiste nur, solange etwas läuft – nach Pause/Ende noch 20 s zum Weiterhören, dann weg */
+let miniWas=false,miniUntil=0,miniT=0;
+function renderMini(){if(playing)miniUntil=0;else if(miniWas)miniUntil=Date.now()+20000;miniWas=!!playing;
+ const live=cur&&(playing||Date.now()<miniUntil);clearTimeout(miniT);if(live&&!playing)miniT=setTimeout(renderMini,miniUntil-Date.now()+50);
+ const show_=live&&!['vPlayer','vGame','vRec'].includes(view)&&on('tab.lib');$('mini').classList.toggle('on',!!show_);if(!show_)return;
  const p=pos(cur.id);$('miniCv').innerHTML=cover(cur);$('miniTxt').textContent=cur.t;
  const sm=document.createElement('small');sm.textContent=cur.radio?'🔴 Live-Radio':`Kapitel ${p.ci+1} · ${fmt(p.t)}`;$('miniTxt').append(sm);$('miniPlay').innerHTML=playing?ICON.pause:ICON.play}
 function chap(i){const p=pos(cur.id);p.ci=Math.max(0,Math.min(cur.ch.length-1,i));p.t=0;if(BOX){boxCmd('chapter',{chapter:p.ci});playing=true}save();renderPlayer();renderLib()}
