@@ -247,7 +247,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
       <p class="prompt" id="rState" style="font-size:22px"></p>
       <p id="rFileW" style="display:none"><label class="pill" style="display:inline-flex;align-items:center;cursor:pointer">Tondatei wählen<input type="file" id="rFile" accept="audio/*" hidden></label></p>
       <div id="rAfter" style="display:none">
-        <div class="fxs"><button class="pill fx" data-f="1">🙂 Normal</button><button class="pill fx" data-f="1.6">🐭 Mäusestimme</button><button class="pill fx" data-f="0.7">🐻 Bärenstimme</button></div>
+        <div class="fxs"><button class="pill vfx" data-f="1">🙂 Normal</button><button class="pill vfx" data-f="1.6">🐭 Mäusestimme</button><button class="pill vfx" data-f="0.7">🐻 Bärenstimme</button></div>
         <div class="ctl"><button class="cb" id="rPlay" aria-label="Anhören"></button><button class="pill" id="rSave">In meine Hörspiele legen</button></div>
       </div>
       <div id="studio" style="margin-top:18px"><p class="note">🎬 Mein Hörspiel: Erst Musik aussuchen, dann aufnehmen. Während du sprichst, tippst du auf Geräusche – alles kommt sauber mit in die Aufnahme.</p><div class="fxs" id="stMood"></div><div class="fxs" id="stFx"></div></div>
@@ -1022,7 +1022,7 @@ function playUrl(url,rate){try{player.pause();player.src=url;player.preservesPit
 function openRec(){recUrl=null;fx=1;bgOn=false;renderStudio();$('rFileW').style.display='none';renderRec();show('vRec')}
 function renderRec(){$('rState').textContent=rec?`Aufnahme läuft … ${fmt(recT)}`:recUrl?'Fertig! Hör es dir an:':'Drück den roten Knopf und erzähl eine Geschichte.';
  $('rBtn').classList.toggle('on',!!rec);$('rAfter').style.display=recUrl&&!rec?'':'none';
- document.querySelectorAll('.fx').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fx))}
+ document.querySelectorAll('.vfx').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.f===fx))}
 $('rBtn').onclick=async()=>{if(rec){rec.stop();return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});recChunks=[];let rs=st,mixD=null;
   if(on('lib.studio')){try{AC();mixD=ac.createMediaStreamDestination();ac.createMediaStreamSource(st).connect(mixD);OUTN().connect(mixD);rs=mixD.stream}catch(e){mixD=null}}
@@ -1033,7 +1033,7 @@ $('rBtn').onclick=async()=>{if(rec){rec.stop();return}
  catch(e){rec=null;$('rState').textContent='Hier gibt es kein Mikrofon. Auf der Box nimmt das USB-Mikro auf – zum Ausprobieren kannst du eine Tondatei wählen.';$('rFileW').style.display=''}};
 $('rFile').onchange=e=>{const f=e.target.files[0];if(f){recBlob=f;recUrl=URL.createObjectURL(f);renderRec()}};
 $('rPlay').onclick=()=>playUrl(recUrl,fx);
-document.querySelector('.fxs').onclick=e=>{const b=e.target.closest('.fx');if(b){fx=+b.dataset.f;renderRec();playUrl(recUrl,fx)}};
+document.querySelector('.fxs').onclick=e=>{const b=e.target.closest('.vfx');if(b){fx=+b.dataset.f;renderRec();playUrl(recUrl,fx)}};
 $('rSave').onclick=()=>{if(BOX&&recBlob){fetch('api/rec?fx='+fx+'&title='+encodeURIComponent('Meine Geschichte '+(RECS.length+1)),{method:'POST',headers:{'content-type':recBlob.type||'audio/webm'},body:recBlob}).then(()=>boxRecs()).catch(()=>{});addStar();show('vLib');return}const n=RECS.length+1;RECS.push({id:'r'+n,t:'Meine Geschichte '+n,url:recUrl,fx,ico:['🦖','🐢','🦄','🐙'][n%4],c:['#7c6cf0','#2e2477']});addStar();renderLib();show('vLib')};
 $('recBack').onclick=()=>{if(rec)rec.stop();show('vLib')};
 
