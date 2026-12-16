@@ -3119,12 +3119,22 @@ async function boxInit(info){BOX=info;{const n=$('simNote');if(n)n.hidden=true}i
  try{onBoxPlayer(await (await fetch('api/player')).json())}catch(e){}}
 function stopMain(){if(playing){playing=false;if(BOX)boxCmd('pause')}}
 let boxRec=null,boxRecChunks=[];
+/* Hört von selbst auf, sobald das Kind fertig gesprochen hat: nach quietMs Stille hinter Sprache.
+   Kommt gar nichts, nach noneMs Schluss; spätestens nach maxMs. */
+function micAutoStop(st,r,{quietMs=1200,noneMs=6000,maxMs=12000}={}){let ac,iv,t0=Date.now(),floor=0,n=0,spoke=false,lastLoud=0;
+ const end=()=>{clearInterval(iv);try{ac&&ac.close()}catch(e){}if(r.state==='recording')r.stop()};
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(st).connect(an);const buf=new Float32Array(an.fftSize);
+  iv=setInterval(()=>{if(r.state!=='recording'){clearInterval(iv);try{ac.close()}catch(e){}return}an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;const rms=Math.sqrt(q/buf.length),now=Date.now();
+   if(now-t0<300){floor=(floor*n+rms)/(++n);return}const thr=Math.max(.015,floor*3);
+   if(rms>thr){if(!spoke)spoke=true;lastLoud=now}
+   if(spoke&&now-lastLoud>quietMs)end();else if(!spoke&&now-t0>noneMs)end();else if(now-t0>maxMs)end()},60)}catch(e){}
+ setTimeout(()=>{if(r.state==='recording')end()},maxMs+200)}
 async function boxMic(){if(boxRec){boxRec.stop();return}
- try{const st=await navigator.mediaDevices.getUserMedia({audio:true});boxRecChunks=[];const r=new MediaRecorder(st);boxRec=r;$('askMic').classList.add('on');$('askQ').textContent='Ich höre zu … tipp nochmal, wenn du fertig bist.';
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});boxRecChunks=[];const r=new MediaRecorder(st);boxRec=r;$('askMic').classList.add('on');$('askQ').textContent='Ich höre zu …';
   r.ondataavailable=e=>boxRecChunks.push(e.data);
   r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());boxRec=null;if($('askMic'))$('askMic').classList.remove('on');if($('askQ'))$('askQ').textContent='Moment …';
    try{const res=await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(boxRecChunks,{type:r.mimeType})});const j=await res.json();if(j.text)askBox(j.text);else if($('askQ'))$('askQ').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){}};
-  r.start();setTimeout(()=>{if(boxRec===r)r.stop()},12000)}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
+  r.start();micAutoStop(st,r,{quietMs:1200,noneMs:6000,maxMs:15000})}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
 
 /* ---------- Nutzung mitzählen (für die Eltern-Seite) ---------- */
 S.usage=S.usage||{};let act='start',lastTouch=Date.now(),usageN=0;
@@ -3255,10 +3265,10 @@ let dictSink=null;
 function readListen(){const btn=$('rdMic');
  if(DICT){if(dOn){DICT.stop().catch(()=>{});return}let heard='';dictSink={partial:t=>{$('rdMsg').textContent=(heard+' '+t).trim()+' …'},final:t=>{heard=(heard+' '+t).trim()},state:st=>{btn.classList.toggle('on',st==='listening');if(st!=='listening'&&heard){const h=heard;heard='';readCheck(h)}}};DICT.start().catch(()=>{});return}
  if(readRec){readRec.stop();return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{readChunks=[];const r=new MediaRecorder(st);readRec=r;btn.classList.add('on');$('rdMsg').textContent='Ich höre zu … tipp nochmal, wenn du fertig bist.';
+ navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{readChunks=[];const r=new MediaRecorder(st);readRec=r;btn.classList.add('on');$('rdMsg').textContent='Ich höre zu …';
   r.ondataavailable=e=>readChunks.push(e.data);r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());readRec=null;btn.classList.remove('on');$('rdMsg').textContent='Moment …';
    try{const j=await (await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(readChunks,{type:r.mimeType})})).json();if(j.text)readCheck(j.text);else $('rdMsg').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){$('rdMsg').textContent='Das hat nicht geklappt.'}};
-  r.start();setTimeout(()=>{if(readRec===r)r.stop()},10000)}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.'})}
+  r.start();micAutoStop(st,r,{quietMs:1800,noneMs:6000,maxMs:12000})}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.'})}
 
 /* ---------- Zusammen spielen (Handy der Eltern als Mitspieler) ---------- */
 let duo={mode:'',players:{},q:null,round:0,scores:{}};
