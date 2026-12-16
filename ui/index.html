@@ -2509,7 +2509,7 @@ PRESET.push(...[["🐍", "Warum häuten sich Schlangen?", "🐍 Die Haut einer S
 let dBuf='',dOn=false;
 function wAsk(){dictSink=null;$('vW').innerHTML=headW('Frag die Box')+`<button class="mic" id="askMic" aria-label="Frage stellen" ${DICT?'':'hidden'}>🎤</button><p class="prompt" id="askQ" style="font-size:22px">${DICT?'Tipp auf das Mikrofon und frag!':'Tipp auf eine Frage:'}</p><div class="qs" id="askP">${freshN('fragen',PRESET.map((q,i)=>i),6).map(i=>[PRESET[i],i]).map(([q,i])=>`<button class="qb" data-q="${i}">${q[0]} ${q[1]}</button>`).join('')}</div><div class="story" id="askA" hidden></div>`;
  $('askP').onclick=e=>{const b=e.target.closest('[data-q]');if(b)askBox(PRESET[+b.dataset.q][1],+b.dataset.q)};
- if(!DICT&&BOX&&BOX.stt){$('askMic').hidden=false;$('askQ').textContent='Tipp auf das Mikrofon und frag!';$('askMic').onclick=boxMic;return}
+ if(!DICT&&BOX&&BOX.stt){$('askMic').hidden=false;$('askQ').textContent='Halt das Mikrofon gedrückt und frag!';holdWire($('askMic'),()=>boxRec,boxMic,()=>{if($('askQ'))$('askQ').textContent='Ich höre zu … lass los, wenn du fertig bist.'});return}
  $('askMic').onclick=()=>{if(!DICT)return;if(dOn){DICT.stop().catch(()=>{});return}dBuf='';DICT.start().catch(()=>{})}}
 function initDict(){DICT.onPartial(({text})=>{if(dictSink){dictSink.partial(text);return}const q=$('askQ');if(q)q.textContent=(dBuf+' '+text).trim()+' …'});
  DICT.onFinal(({text})=>{if(dictSink){dictSink.final(text);return}dBuf=(dBuf+' '+text).trim();const q=$('askQ');if(q)q.textContent=dBuf});
@@ -3128,14 +3128,24 @@ function micAutoStop(st,r,{quietMs=1200,noneMs=6000,maxMs=12000}={}){let ac,iv,t
   iv=setInterval(()=>{if(r.state!=='recording'){clearInterval(iv);try{ac.close()}catch(e){}return}an.getFloatTimeDomainData(buf);let q=0;for(const v of buf)q+=v*v;const rms=Math.sqrt(q/buf.length),now=Date.now();
    if(now-t0<300){floor=(floor*n+rms)/(++n);return}const thr=Math.max(.015,floor*3);
    if(rms>thr){if(!spoke)spoke=true;lastLoud=now}
+   if(r.held||r.tail){if(now-t0>31000)end();return}
    if(spoke&&now-lastLoud>quietMs)end();else if(!spoke&&now-t0>noneMs)end();else if(now-t0>maxMs)end()},60)}catch(e){}
- setTimeout(()=>{if(r.state==='recording')end()},maxMs+200)}
+ const safe=()=>{if(r.state!=='recording')return;if(r.held&&Date.now()-t0<30000){setTimeout(safe,1000);return}end()};setTimeout(safe,maxMs+200)}
+/* Gedrückt halten zum Sprechen: Loslassen = fertig (1 s Nachlauf, damit nichts abgeschnitten wird).
+   Nur kurz getippt? Dann hört die Box automatisch auf, wenn das Kind still ist. */
+function holdWire(btn,cur,start,onHold){let down=false,t0=0,tUp=0,mine=null;btn.onclick=null;btn.oncontextmenu=e=>e.preventDefault();btn.style.touchAction='none';
+ const finish=(r,long)=>{if(!r)return;if(long)r.tail=true;r.held=false;if(long)setTimeout(()=>{if(r.state==='recording')r.stop()},1000)};
+ btn.onpointerdown=async e=>{e.preventDefault();const r=cur();if(r){r.held=false;if(r.state==='recording')r.stop();return}
+  down=true;t0=Date.now();mine=null;try{btn.setPointerCapture(e.pointerId)}catch(x){}const m=await start();mine=m||null;if(!mine)return;
+  if(down){mine.held=true;onHold&&onHold()}else finish(mine,tUp-t0>=400)};
+ const up=()=>{if(!down)return;down=false;tUp=Date.now();if(mine)finish(mine,tUp-t0>=400)};
+ btn.onpointerup=up;btn.onpointercancel=up;btn.onlostpointercapture=up}
 async function boxMic(){if(boxRec){boxRec.stop();return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});boxRecChunks=[];const r=new MediaRecorder(st);boxRec=r;$('askMic').classList.add('on');$('askQ').textContent='Ich höre zu …';
   r.ondataavailable=e=>boxRecChunks.push(e.data);
   r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());boxRec=null;if($('askMic'))$('askMic').classList.remove('on');if($('askQ'))$('askQ').textContent='Moment …';
    try{const res=await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(boxRecChunks,{type:r.mimeType})});const j=await res.json();if(j.text)askBox(j.text);else if($('askQ'))$('askQ').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){}};
-  r.start();micAutoStop(st,r,{quietMs:2000,noneMs:6000,maxMs:15000})}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
+  r.start();micAutoStop(st,r,{quietMs:2000,noneMs:6000,maxMs:15000});return r}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
 
 /* ---------- Nutzung mitzählen (für die Eltern-Seite) ---------- */
 S.usage=S.usage||{};let act='start',lastTouch=Date.now(),usageN=0;
@@ -3254,7 +3264,7 @@ async function wRead(){if(!readItem)await nextRead();const canListen=!!DICT||!!(
  $('rdHelp').onclick=()=>speak(readItem.split(' ').map(w=>w.split('-').join(' - ')).join(' ... ').toLowerCase(),'de',true);
  $('rdSkip').onclick=async()=>{readItem='';await nextRead();wRead()};
  $('rdDone').onclick=()=>readOk(true);
- if($('rdMic'))$('rdMic').onclick=readListen}
+ if($('rdMic')){if(DICT)$('rdMic').onclick=readListen;else holdWire($('rdMic'),()=>readRec,readRecStart,()=>{$('rdMsg').textContent='Ich höre zu … lass los, wenn du fertig bist.'})}}
 function readCheck(heard){const s=similar(heard,readItem);
  if(s>=.72)readOk(false);else{$('rdMsg').textContent=`Fast! Ich habe „${heard}“ gehört. Hör mal:`;speak(readItem.replace(/-/g,'').toLowerCase(),'de',true)}}
 async function readOk(self){S.read.ok++;S.read.total++;$('rdMsg').textContent=pick(['Super gelesen!','Toll!','Klasse, weiter so!','Wow, richtig gut!']);
@@ -3265,11 +3275,12 @@ async function readOk(self){S.read.ok++;S.read.total++;$('rdMsg').textContent=pi
 let dictSink=null;
 function readListen(){const btn=$('rdMic');
  if(DICT){if(dOn){DICT.stop().catch(()=>{});return}let heard='';dictSink={partial:t=>{$('rdMsg').textContent=(heard+' '+t).trim()+' …'},final:t=>{heard=(heard+' '+t).trim()},state:st=>{btn.classList.toggle('on',st==='listening');if(st!=='listening'&&heard){const h=heard;heard='';readCheck(h)}}};DICT.start().catch(()=>{});return}
- if(readRec){readRec.stop();return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{readChunks=[];const r=new MediaRecorder(st);readRec=r;btn.classList.add('on');$('rdMsg').textContent='Ich höre zu …';
+ return readRecStart()}
+function readRecStart(){const btn=$('rdMic');if(readRec){readRec.stop();return null}
+ return navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{readChunks=[];const r=new MediaRecorder(st);readRec=r;btn.classList.add('on');$('rdMsg').textContent='Ich höre zu …';
   r.ondataavailable=e=>readChunks.push(e.data);r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());readRec=null;btn.classList.remove('on');$('rdMsg').textContent='Moment …';
    try{const j=await (await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(readChunks,{type:r.mimeType})})).json();if(j.text)readCheck(j.text);else $('rdMsg').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){$('rdMsg').textContent='Das hat nicht geklappt.'}};
-  r.start();micAutoStop(st,r,{quietMs:2000,noneMs:6000,maxMs:12000})}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.'})}
+  r.start();micAutoStop(st,r,{quietMs:2000,noneMs:6000,maxMs:12000});return r}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.';return null})}
 
 /* ---------- Zusammen spielen (Handy der Eltern als Mitspieler) ---------- */
 let duo={mode:'',players:{},q:null,round:0,scores:{}};
@@ -3444,7 +3455,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
+window.__kb={openWorld:id=>openWorld(id),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
 window.__kb.zgen=zGen;window.__kb.zsim=zSim;window.__kb.zs=()=>ZS;window.__kb.ws=()=>WS;window.__kb.wimgen=wimGen;
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
