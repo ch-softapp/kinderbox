@@ -3134,7 +3134,7 @@ async function boxMic(){if(boxRec){boxRec.stop();return}
   r.ondataavailable=e=>boxRecChunks.push(e.data);
   r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());boxRec=null;if($('askMic'))$('askMic').classList.remove('on');if($('askQ'))$('askQ').textContent='Moment …';
    try{const res=await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(boxRecChunks,{type:r.mimeType})});const j=await res.json();if(j.text)askBox(j.text);else if($('askQ'))$('askQ').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){}};
-  r.start();micAutoStop(st,r,{quietMs:1200,noneMs:6000,maxMs:15000})}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
+  r.start();micAutoStop(st,r,{quietMs:2000,noneMs:6000,maxMs:15000})}catch(e){$('askQ').textContent='Das Mikrofon geht gerade nicht.'}}
 
 /* ---------- Nutzung mitzählen (für die Eltern-Seite) ---------- */
 S.usage=S.usage||{};let act='start',lastTouch=Date.now(),usageN=0;
@@ -3268,7 +3268,7 @@ function readListen(){const btn=$('rdMic');
  navigator.mediaDevices.getUserMedia({audio:true}).then(st=>{readChunks=[];const r=new MediaRecorder(st);readRec=r;btn.classList.add('on');$('rdMsg').textContent='Ich höre zu …';
   r.ondataavailable=e=>readChunks.push(e.data);r.onstop=async()=>{st.getTracks().forEach(t=>t.stop());readRec=null;btn.classList.remove('on');$('rdMsg').textContent='Moment …';
    try{const j=await (await fetch('api/stt',{method:'POST',headers:{'content-type':'audio/webm'},body:new Blob(readChunks,{type:r.mimeType})})).json();if(j.text)readCheck(j.text);else $('rdMsg').textContent='Das habe ich nicht verstanden. Nochmal?'}catch(e){$('rdMsg').textContent='Das hat nicht geklappt.'}};
-  r.start();micAutoStop(st,r,{quietMs:1800,noneMs:6000,maxMs:12000})}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.'})}
+  r.start();micAutoStop(st,r,{quietMs:2000,noneMs:6000,maxMs:12000})}).catch(()=>{$('rdMsg').textContent='Das Mikrofon geht gerade nicht.'})}
 
 /* ---------- Zusammen spielen (Handy der Eltern als Mitspieler) ---------- */
 let duo={mode:'',players:{},q:null,round:0,scores:{}};
