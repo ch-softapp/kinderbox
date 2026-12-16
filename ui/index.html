@@ -1048,7 +1048,7 @@ let jI=Math.floor((Date.now()-new Date(new Date().getFullYear(),0,1))/864e5)%JOK
 function nights(){const t=new Date();t.setHours(0,0,0,0);let d;
  if(S.cdDate){const [y,m,dd]=S.cdDate.split('-').map(Number);d=new Date(y,m-1,dd)}else{d=new Date(t.getFullYear(),11,24);if(d<t)d.setFullYear(d.getFullYear()+1)}
  return Math.max(0,Math.round((d-t)/864e5))}
-function clothes(){const c=[];if(WX.snow)c.push(['⛄','Schneehose']);if(WX.sun&&WX.t>=18)c.push(['🧴','Sonnencreme']);if(WX.t<8)c.push(['🧥','Winterjacke'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke']);else c.push(['👕','T-Shirt'],['🧢','Sonnenhut']);
+function clothes(){const c=[];if(WX.snow)c.push(['⛄','Schneehose']);if(WX.sun&&WX.t>=18)c.push(['🧴','Sonnencreme']);if(WX.t<8)c.push(['🧥','Winterjacke'],['🧢','Mütze'],['🧣','Schal'],['🧤','Handschuhe']);else if(WX.t<16)c.push(['🧥','Jacke'],...(WX.t<12?[['🧢','Mütze']]:[]));else c.push(['👕','T-Shirt'],['🧢','Sonnenhut']);
  if(WX.rain)c.push(['🥾','Gummistiefel'],['☂️','Schirm']);return c}
 function renderDay(){loadWeather();if(!S.rt||S.rt.day!==today)S.rt={day:today,morgen:{},abend:{}};const done=S.rt[rtMode],n=nights();
  $('dayRout').innerHTML=ROUT[rtMode].map((it,i)=>`<button class="rt${done[i]?' ok':''}" data-i="${i}"><b>${it[0]}</b><span>${it[1]}</span></button>`).join('');
