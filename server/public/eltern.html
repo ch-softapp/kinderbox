@@ -21,6 +21,7 @@ label{display:block;font-weight:600;margin:12px 0 5px}
 input,select,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #cfc6d6;border-radius:10px;background:#fff;color:var(--ink)}
 textarea{min-height:90px}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row>.fix{flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips>.b{flex:none;white-space:nowrap}.stack{display:grid;gap:8px}.stack>.b{text-align:left}
 button.b{border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600;background:var(--acc);color:#fff;cursor:pointer;min-height:44px}
 button.s{background:#e4dde9;color:var(--ink)}button.d{background:#fbe3ec;color:var(--red)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7c6cf0;outline-offset:1px}
@@ -69,7 +70,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
     <div class="row"><input id="uplT" placeholder="Titel"><input id="upl" type="file" accept="audio/*"></div>
   </div>
   <div class="card"><h2>📻 Radio</h2><p class="note">Kinder-Radiosender für die Box. Nur Sender, die du hier hinzufügst, erscheinen beim Kind unter Hören → Radio. Die Senderliste kommt aus der offenen Radio-Browser-Datenbank. Radio braucht Internet.</p>
-    <div class="row" style="flex-wrap:wrap;gap:6px"><button class="b s" data-rq="Radio TEDDY">Radio TEDDY</button><button class="b s" data-rq="TEDDY Classics">TEDDY Classics</button><button class="b s" data-rq="TEDDY Kinderhelden">TEDDY Kinderhelden</button><button class="b s" data-rq="Kinderlieder">Kinderlieder</button><button class="b s" data-rq="Hits für Kids">Hits für Kids</button><button class="b s" data-rq="Märchen">Märchen</button><button class="b s" data-rq="MDR Tweens">MDR Tweens</button><button class="b s" data-rq="Maus">Die Maus</button></div>
+    <div class="chips"><button class="b s" data-rq="Radio TEDDY">Radio TEDDY</button><button class="b s" data-rq="TEDDY Classics">TEDDY Classics</button><button class="b s" data-rq="TEDDY Kinderhelden">TEDDY Kinderhelden</button><button class="b s" data-rq="Kinderlieder">Kinderlieder</button><button class="b s" data-rq="Hits für Kids">Hits für Kids</button><button class="b s" data-rq="Märchen">Märchen</button><button class="b s" data-rq="MDR Tweens">MDR Tweens</button><button class="b s" data-rq="Maus">Die Maus</button></div>
     <div class="row" style="margin-top:8px"><input id="rq" placeholder="Sender suchen, z. B. Teddy"><button class="b fix" id="rqBtn">Suchen</button></div>
     <div id="rRes"></div><p class="note">Hinzugefügte Sender stehen unten in der Bibliothek (mit „Radio“ markiert) und lassen sich dort löschen oder sortieren.</p></div>
   <div class="card"><h2>📥 Offline speichern</h2><p class="note">YouTube-Hörspiele können auf die Box geladen werden. Dann laufen sie auch ohne Internet, starten schneller und hängen nicht. Spotify-Hörspiele gehen nur mit Internet, das lässt Spotify nicht anders zu.</p>
@@ -169,7 +170,7 @@ code{background:#efe9f3;padding:2px 6px;border-radius:6px;overflow-wrap:anywhere
   <div class="card"><h2>Wie ging es ihm? (7 Tage)</h2><div id="useMood"></div><p class="note">Aus „Wie geht’s dir?“ in Mein Tag. Ist er wütend, traurig oder ängstlich, bietet die Box eine Atemübung an.</p></div>
   <div class="card"><h2>Lernstand</h2><div id="useLearn"></div></div>
   <div class="card"><h2>↩️ Zurücksetzen</h2><p class="note" id="rsNow"></p>
-    <div class="row" style="flex-wrap:wrap;gap:8px"><button class="b s" data-rs="pet">🐣 Wesen neu (neuer Name, wieder ein Ei)</button><button class="b s" data-rs="alb">📒 Sammelalbum leeren</button><button class="b s" data-rs="stars">⭐ Sterne auf 0</button><button class="b s" data-rs="prog">🎮 Spiel-Stufen auf Anfang</button><button class="b s" data-rs="all" style="background:#c62828;color:#fff">🧹 Alles auf Anfang</button></div>
+    <div class="stack"><button class="b s" data-rs="pet">🐣 Wesen neu (neuer Name, wieder ein Ei)</button><button class="b s" data-rs="alb">📒 Sammelalbum leeren</button><button class="b s" data-rs="stars">⭐ Sterne auf 0</button><button class="b s" data-rs="prog">🎮 Spiel-Stufen auf Anfang</button><button class="b s" data-rs="all" style="background:#c62828;color:#fff">🧹 Alles auf Anfang</button></div>
     <p class="note">Tipp: Vorher unter System eine Sicherung herunterladen, dann kannst du es rückgängig machen.</p></div>
 </section>
 
