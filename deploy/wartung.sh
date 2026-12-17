@@ -33,4 +33,17 @@ if ! command -v wlr-randr >/dev/null 2>&1; then
       sleep 30
     done ) &
 fi
+# 4) Uhr stellen, auch wenn die Zeitsynchronisation im Netz nicht klappt (Pi hat keine Batterie-Uhr)
+if [ -f "$DIR/kinderbox-zeit.sh" ]; then
+  cmp -s "$DIR/kinderbox-zeit.sh" /usr/local/sbin/kinderbox-zeit || install -m 0755 "$DIR/kinderbox-zeit.sh" /usr/local/sbin/kinderbox-zeit
+  if [ ! -f /etc/systemd/system/kinderbox-zeit.timer ]; then
+    printf '[Unit]\nDescription=Kinderbox: Uhr stellen\nWants=network-online.target\nAfter=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/kinderbox-zeit\n' > /etc/systemd/system/kinderbox-zeit.service
+    printf '[Unit]\nDescription=Kinderbox: Uhr regelmaessig pruefen\n[Timer]\nOnBootSec=40s\nOnUnitActiveSec=10min\n[Install]\nWantedBy=timers.target\n' > /etc/systemd/system/kinderbox-zeit.timer
+    systemctl daemon-reload && systemctl enable --now kinderbox-zeit.timer >/dev/null 2>&1 && log "Uhr-Prüfung eingerichtet"
+  fi
+  timedatectl set-ntp true >/dev/null 2>&1
+  [ "$(timedatectl show -p Timezone --value 2>/dev/null)" = "Etc/UTC" ] && timedatectl set-timezone Europe/Berlin >/dev/null 2>&1 && log "Zeitzone auf Europe/Berlin gestellt"
+  # gleich jetzt einmal (wartet kurz aufs Netz)
+  ( i=0; while [ $i -lt 12 ]; do [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" = yes ] && break; /usr/local/sbin/kinderbox-zeit; i=$((i+1)); sleep 10; done ) &
+fi
 wait
