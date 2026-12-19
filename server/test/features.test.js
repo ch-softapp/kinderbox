@@ -133,23 +133,33 @@ test('Ohne Azure und ohne Piper gibt es keine Roboterstimme', async () => {
   await assert.rejects(tts.file('Hallo', 'erzaehler'));
 });
 
-test('Sprachausgabe: bei zu vielen Anfragen wartet die Box auf Azure statt die Pi-Stimme zu nehmen', async () => {
-  const dir = tmpDir(); let n = 0;
-  const f = async () => { n++; return n === 1 ? { ok: false, status: 429, headers: { get: () => '1' } } : { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') }; };
-  const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\ncat >/dev/null\necho "$2" > "$4"\n', { mode: 0o755 });
-  const voices = { erzaehler: path.join(dir, 'thorsten.onnx') }; fs.writeFileSync(voices.erzaehler, 'x');
-  const tts = new TTS({ azure: { key: 'k' }, cmd: ['sh', piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }, dir, { fetchImpl: f });
-  const waits = []; tts.sleep = async ms => { waits.push(ms); };
+const fakePiper = dir => { const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\ncat >/dev/null\necho "$2" > "$4"\n', { mode: 0o755 });
+  const voices = { erzaehler: path.join(dir, 'thorsten.onnx') }; fs.writeFileSync(voices.erzaehler, 'x'); return { cmd: ['sh', piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }; };
+
+test('Sprachausgabe: Azure gesperrt (zu viele Anfragen) – sofort Pi-Stimme, nicht unter dem Azure-Namen gespeichert', async () => {
+  const dir = tmpDir(); let n = 0, ok = false;
+  const f = async () => { n++; return ok ? { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') } : { ok: false, status: 429, headers: { get: () => '5' } }; };
+  const tts = new TTS({ azure: { key: 'k' }, ...fakePiper(dir) }, dir, { fetchImpl: f });
   const a = await tts.file('Hallo Welt');
-  assert.equal(fs.readFileSync(a, 'utf8'), 'RIFFazure'); assert.doesNotMatch(a, /ersatz/); assert.equal(n, 2); assert.ok(waits[0] >= 2000);
+  assert.match(a, /\.ersatz\.wav$/); assert.match(fs.readFileSync(a, 'utf8'), /thorsten/);
+  assert.equal(await tts.file('Hallo Welt'), a); assert.equal(n, 1);   // während der Pause kein neuer Azure-Versuch
+  tts.azPause = 0; ok = true;
+  const b = await tts.file('Hallo Welt'); assert.equal(fs.readFileSync(b, 'utf8'), 'RIFFazure'); // danach wieder Azure
 });
 
-test('Sprachausgabe: höchstens 18 Azure-Anfragen pro Minute, danach wird gewartet', async () => {
+test('Sprachausgabe: höchstens 18 Azure-Anfragen pro Minute, danach sofort Pi-Stimme statt warten', async () => {
   const dir = tmpDir(); let n = 0;
-  const tts = new TTS({ azure: { key: 'k' }, cmd: [], fallbackCmd: [] }, dir, { fetchImpl: async () => { n++; return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFF') }; } });
-  const waits = []; tts.sleep = async ms => { waits.push(ms); tts.azLog = tts.azLog.map(t => t - 61000); };
-  for (let i = 0; i < 19; i++) await tts.file('Satz ' + i);
-  assert.equal(n, 19); assert.equal(waits.length, 1);
+  const tts = new TTS({ azure: { key: 'k' }, ...fakePiper(dir) }, dir, { fetchImpl: async () => { n++; return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFF') }; } });
+  for (let i = 0; i < 18; i++) await tts.file('Satz ' + i);
+  const x = await tts.file('Satz 18');
+  assert.equal(n, 18); assert.match(x, /ersatz/);
+});
+
+test('Sprachausgabe: Menü-Ansagen immer mit der Pi-Stimme, auch wenn Azure eingerichtet ist', async () => {
+  const dir = tmpDir(); let n = 0;
+  const tts = new TTS({ azure: { key: 'k' }, ...fakePiper(dir) }, dir, { fetchImpl: async () => { n++; return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFF') }; } });
+  const m = await tts.file('Spielen', 'menu');
+  assert.equal(n, 0); assert.match(fs.readFileSync(m, 'utf8'), /thorsten/); assert.doesNotMatch(m, /ersatz/);
 });
 
 test('Sprachausgabe: ohne Internet Pi-Stimme, aber nicht unter dem Azure-Namen gespeichert; abgebrochene Anfragen kosten nichts', async () => {

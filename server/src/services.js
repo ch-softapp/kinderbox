@@ -89,7 +89,10 @@ export class TTS {
     text = String(text).replace(/\s+/g, ' ').trim().slice(0, 1500);
     if (!text) throw Object.assign(new Error('Kein Text'), { status: 400 });
     if (voice.startsWith('az:')) { if (!AZURE_VOICES[voice.slice(3)]) voice = 'erzaehler'; }
-    const engine = this.azure ? 'az:' + (voice.startsWith('az:') ? voice.slice(3) : this.azureVoice(voice)) + '|' + (this.cfg.azure.rate || '-8%') : voice;
+    // Menü-Ansagen kommen immer von der Pi-Stimme (spart Azure-Kontingent für die Spiele)
+    const menuPi = voice === 'menu' && this.cfg.cmd?.length && this.modelFor('erzaehler');
+    if (voice === 'menu' && !menuPi) voice = 'erzaehler';
+    const engine = menuPi ? 'menu' : this.azure ? 'az:' + (voice.startsWith('az:') ? voice.slice(3) : this.azureVoice(voice)) + '|' + (this.cfg.azure.rate || '-8%') : voice;
     const key = crypto.createHash('sha1').update(engine + '|' + text).digest('hex');
     const out = path.join(this.dir, key + '.wav');
     if (fs.existsSync(out)) return Promise.resolve(out);
@@ -104,14 +107,12 @@ export class TTS {
     this.queue = job.catch(() => {});
     return job;
   }
-  /** Höchstens azPerMin Azure-Anfragen pro Minute (Gratis-Tarif: 20) – sonst warten, bis wieder Platz ist. */
-  async azSlot() {
-    const lim = this.cfg.azure?.perMin || 18;
-    for (;;) {
-      const now = Date.now(); this.azLog = this.azLog.filter(t => now - t < 60000);
-      if (this.azLog.length < lim) { this.azLog.push(now); return; }
-      await this.sleep(this.azLog[0] + 60000 - now + 50);
-    }
+  /** Höchstens azure.perMin Azure-Anfragen pro Minute (Gratis-Tarif: 20) – false = Kontingent gerade voll. */
+  azSlot() {
+    const lim = this.cfg.azure?.perMin || 18, now = Date.now();
+    this.azLog = this.azLog.filter(t => now - t < 60000);
+    if (this.azLog.length >= lim) return false;
+    this.azLog.push(now); return true;
   }
   async azureMake(text, voice, tmp) {
     const a = this.cfg.azure, name = voice.startsWith('az:') ? voice.slice(3) : this.azureVoice(voice);
@@ -126,28 +127,23 @@ export class TTS {
   async make(text, voice, out, aborted) {
     if (fs.existsSync(out)) return out;
     const tmp = out + '.tmp.wav';
-    if (this.azure) {
-      // Mit Internet IMMER Azure: Der Gratis-Tarif erlaubt nur 20 Sätze pro Minute – dann lieber kurz warten als die Pi-Stimme.
-      // Nur ohne Internet (oder wenn Azure kaputt ist) kommt die Pi-Stimme, und die wird nicht unter dem Azure-Namen gespeichert.
-      if (Date.now() >= this.azPause) {
-        for (let tries = 0; ; tries++) {
-          await this.azSlot();
-          if (aborted?.()) throw Object.assign(new Error('abgebrochen'), { status: 499 });
-          try { await this.azureMake(text, voice, tmp); fs.renameSync(tmp, out); this.prune(); return out; }
-          catch (e) {
-            if (e.status === 429 && tries < 4) { await this.sleep(Math.min(20, Math.max(2, e.retryAfter || 5)) * 1000); continue; }
-            if (e.status === 429) throw e; // Azure bleibt dicht: lieber still als falsche Stimme
-            if (e.status === 401 || e.status === 403) throw e; // Schlüssel falsch – Eltern sehen den Fehler
-            this.azPause = Math.max(this.azPause, Date.now() + 60000); // offline/Zeitüberschreitung: eine Minute lang nicht mehr probieren
-            break;
-          }
+    if (this.azure && voice !== 'menu') {
+      // Azure, solange es geht. Gratis-Tarif: nur 20 Sätze pro Minute – ist das Kontingent voll, kommt SOFORT die Pi-Stimme
+      // (Kinder sollen nicht warten). Die Pi-Stimme wird nicht unter dem Azure-Namen gespeichert, beim nächsten Mal wieder Azure.
+      if (Date.now() >= this.azPause && this.azSlot()) {
+        if (aborted?.()) throw Object.assign(new Error('abgebrochen'), { status: 499 });
+        try { await this.azureMake(text, voice, tmp); fs.renameSync(tmp, out); this.prune(); return out; }
+        catch (e) {
+          if (e.status === 401 || e.status === 403) throw e; // Schlüssel falsch – Eltern sehen den Fehler
+          // 429 = zu viele Anfragen: kurz Pause; sonst offline/Zeitüberschreitung: eine Minute Pause
+          this.azPause = Math.max(this.azPause, Date.now() + (e.status === 429 ? Math.min(60, Math.max(5, e.retryAfter || 15)) : 60) * 1000);
         }
       }
       if (!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length)) throw Object.assign(new Error('Sprachausgabe gerade nicht erreichbar'), { status: 503 });
       out = out.replace(/\.wav$/, '.ersatz.wav');
       if (fs.existsSync(out)) return out;
     }
-    const role = voice.startsWith('az:') ? 'erzaehler' : voice;
+    const role = voice.startsWith('az:') || voice === 'menu' ? 'erzaehler' : voice;
     const model = this.modelFor(role);
     try {
       if (this.cfg.cmd?.length && model && fs.existsSync(model)) await run(this.cfg.cmd[0], fill(this.cfg.cmd.slice(1), { model, out: tmp }), { input: text, timeout: 120000 });

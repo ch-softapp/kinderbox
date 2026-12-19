@@ -2684,7 +2684,7 @@ let armB=null,armT=0;
 let mSaid='',mT=0;
 function menuLabel(b){let t=b.getAttribute('aria-label')||b.getAttribute('title')||'';if(!t){t=(b.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,2).join('. ')}
  return t.replace(/\p{Extended_Pictographic}|️|‍|[‹›▶⏳]/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)}
-function sayMenu(t){if(!t||S.readAlong===false||(S.speech||'wenig')==='aus')return;t=String(t).replace(/\p{Extended_Pictographic}|️|‍|[‹›]/gu,' ').replace(/\s+/g,' ').trim();if(!t||(t===mSaid&&Date.now()-mT<1500))return;mSaid=t;mT=Date.now();speak(t,'de',true)}
+function sayMenu(t){if(!t||S.readAlong===false||(S.speech||'wenig')==='aus')return;t=String(t).replace(/\p{Extended_Pictographic}|️|‍|[‹›]/gu,' ').replace(/\s+/g,' ').trim();if(!t||(t===mSaid&&Date.now()-mT<1500))return;mSaid=t;mT=Date.now();if(!TTS&&BOX&&BOX.tts){sayAwait(t,'menu').catch(()=>{});return}speak(t,'de',true)}
 document.addEventListener('click',e=>{const b=e.target.closest('button,.card,.tile,[role=button],a');if(!b||b.dataset.nosay!=null)return;
  if(b.closest('#vGame')&&!(b.matches('[data-back]')||b.closest('.rb-wrap,.tk-wrap')))return;
  if(b.closest('#parents,#pinOv,#pinBox'))return;
@@ -2723,9 +2723,9 @@ function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)th
 const VMAP={erzaehler:'rounded',held:'airy',freund:'glassy',andere:'buttery',wesen:'glassy'};
 const PMAP={erzaehler:[1,.9],held:[1.05,.92],freund:[1.12,.92],andere:[.97,.9],wesen:[1.1,.92]};
 let boxAudio=null;
-function sayAwait(text,role='erzaehler'){spokeAt=Date.now();return new Promise((res,rej)=>{if((S.speech||'wenig')==='aus'){setTimeout(res,Math.min(6000,String(text).length*60));return}
+function sayAwait(text,role='erzaehler'){if(role!=='menu')spokeAt=Date.now();return new Promise((res,rej)=>{if((S.speech||'wenig')==='aus'){setTimeout(res,Math.min(6000,String(text).length*60));return}
  if(TTS){TTS.speak(String(text).slice(0,1900),{voice:role==='erzaehler'?(S.ai.voice||'rounded'):(S.multiVoice===false?(S.ai.voice||'rounded'):VMAP[role]||'rounded'),language:'de',rate:.9}).then(res,rej);return}
- if(BOX&&BOX.tts){try{if(boxAudio){boxAudio.pause();try{boxAudio.removeAttribute('src');boxAudio.load()}catch(e){}}const au=new Audio('api/tts?voice='+encodeURIComponent(S.multiVoice===false&&role!=='en'?'erzaehler':role)+'&text='+encodeURIComponent(text));boxAudio=au;au.volume=S.vol/10;au.onended=()=>res();au.onerror=()=>res();au.onpause=()=>{if(!au.ended)rej({code:'viewer_stopped'})};au.play().catch(()=>res())}catch(e){res()}return}
+ if(BOX&&BOX.tts){try{if(boxAudio){boxAudio.pause();try{boxAudio.removeAttribute('src');boxAudio.load()}catch(e){}}const au=new Audio('api/tts?voice='+encodeURIComponent(S.multiVoice===false&&role!=='en'&&role!=='menu'?'erzaehler':role)+'&text='+encodeURIComponent(text));boxAudio=au;au.volume=S.vol/10;au.onended=()=>res();au.onerror=()=>res();au.onpause=()=>{if(!au.ended)rej({code:'viewer_stopped'})};au.play().catch(()=>res())}catch(e){res()}return}
  try{const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';const pv=pickVoice('de');if(pv)u.voice=pv;const pm=S.multiVoice===false?[1,.9]:(PMAP[role]||[1,.9]);u.pitch=pm[0];u.rate=pm[1];u.volume=S.vol/10;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
 function stopSpeech(){try{TTS&&TTS.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(boxAudio){boxAudio.pause();try{boxAudio.removeAttribute('src');boxAudio.load()}catch(e){}boxAudio=null}}
 
