@@ -496,6 +496,7 @@ html.kiosk,html.kiosk *{cursor:none!important}
 .chs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .chs>span{font-weight:800;min-width:76px}
 .ch{width:64px;height:64px;border-radius:18px;background:var(--panel);font-size:36px}
+@media (max-height:640px){.chs{gap:6px;margin-bottom:6px}.chs>span{min-width:70px;font-size:15px}.ch{width:56px;height:56px;border-radius:15px;font-size:31px}}
 .ch[aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 3px #fff inset}
 .story{background:#fffdf8;color:#2a2433;border-radius:20px;padding:16px 20px;font-size:19px;line-height:1.45;white-space:pre-wrap;margin-top:12px;max-width:760px;user-select:text}
 .story h3{margin:0 0 8px;font-size:24px}
@@ -1360,7 +1361,7 @@ function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k
  $('vGame').innerHTML=head('Dirigent')+`<p class="prompt"><span class="pt" id="dT">Tipp im Takt auf den Taktstock. Die Kapelle spielt mit!</span></p><div class="band" id="dB"><i>🎺</i><i>🎷</i><i>🥁</i><i>🎺</i><i>🎻</i></div>
   <div class="tempo">🐢<div><i id="dP" style="left:50%"></i></div>🐇</div><button class="baton" id="dS" aria-label="Taktstock">🪄</button>`;
  const pos=()=>{const bpm=60000/iv;$('dP').style.left=Math.max(0,Math.min(100,(bpm-50)/150*100))+'%';return bpm};
- const play=()=>{const n=mel[k%mel.length];tone(XF[n],Math.min(.5,iv/1000*.9),'triangle');if(k%2===0)tone(BASS[(k/2|0)%4],Math.min(.6,iv/1000),'sawtooth');if(k%2===1)snare();else kick();k++;
+ const band=$('dB'),play=()=>{if(!band.isConnected)return;const n=mel[k%mel.length];tone(XF[n],Math.min(.5,iv/1000*.9),'triangle');if(k%2===0)tone(BASS[(k/2|0)%4],Math.min(.6,iv/1000),'sawtooth');if(k%2===1)snare();else kick();k++;
   const bd=$('dB');if(bd){bd.classList.add('beat');setTimeout(()=>bd&&bd.classList.remove('beat'),110)}
   if(Date.now()-last>2600){iv=Math.min(1400,iv*1.12)}if(iv>=1400){$('dT').textContent='Die Kapelle wartet auf dich … tipp im Takt!';return}
   if(task){const b=pos();if(b>=task[1]&&b<=task[2]){ok++;if(ok>=8){cnt.dir++;const up=gain('dirigent');tone(1047,.3,'triangle');speak('Super dirigiert!','de',true);addStar();task=null;ok=0;G.to(()=>{if(up){G.clear();levelUp('dirigent',dirigent)}else newTask()},1500)}}else ok=0}
@@ -3455,7 +3456,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={openWorld:id=>openWorld(id),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
+window.__kb={closeNight:()=>closeNight(),openWorld:id=>openWorld(id),tiles:()=>Object.keys(TILES),tile:k=>TILES[k].go(),games:()=>Object.keys(RUN),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
 window.__kb.zgen=zGen;window.__kb.zsim=zSim;window.__kb.zs=()=>ZS;window.__kb.ws=()=>WS;window.__kb.wimgen=wimGen;
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}

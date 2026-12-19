@@ -157,15 +157,19 @@ export function createApp(cfg, deps = {}) {
   }
   function sendFile(req, res, file, cache = 'no-cache') {
     let st; try { st = fs.statSync(file); } catch { return send(res, 404, { error: 'Nicht gefunden' }); }
+    if (!st.isFile()) return send(res, 404, { error: 'Nicht gefunden' });
+    const pipe = (rs) => { rs.on('error', () => res.destroy()); rs.pipe(res); };
     const type = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
     const range = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
     if (range) {
-      const start = range[1] ? Number(range[1]) : 0, end = range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      let start = range[1] ? Number(range[1]) : 0, end = range[2] ? Math.min(Number(range[2]), st.size - 1) : st.size - 1;
+      if (!range[1] && range[2]) { start = Math.max(0, st.size - Number(range[2])); end = st.size - 1; } // „die letzten n Bytes“
+      if (start > end || start >= st.size) { res.writeHead(416, { 'content-range': `bytes */${st.size}` }); return res.end(); }
       res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${start}-${end}/${st.size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1 });
-      fs.createReadStream(file, { start, end }).pipe(res); return;
+      pipe(fs.createReadStream(file, { start, end })); return;
     }
     res.writeHead(200, { 'content-type': type, 'content-length': st.size, 'accept-ranges': 'bytes', 'cache-control': cache });
-    fs.createReadStream(file).pipe(res);
+    pipe(fs.createReadStream(file));
   }
   const need = (req, ok) => { if (!ok) throw Object.assign(new Error('Bitte zuerst mit der PIN anmelden'), { status: 401 }); };
   const tokenOk = (req, given, expected) => authed(req) || (!!expected && typeof given === 'string' && given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected)));

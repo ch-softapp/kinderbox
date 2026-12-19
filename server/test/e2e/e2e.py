@@ -99,7 +99,7 @@ async def main():
             await k.click('#homeBtn'); await k.click('[data-h="day"]', force=True); await k.click('[data-h="dress"]', force=True); await k.wait_for_timeout(600)
             assert 'Heute: 4°' in await k.text_content('#wxT'); ok.append('Wetter kommt vom Server')
             # Bild behalten -> Erinnerungen
-            await k.click('#homeBtn'); await k.click('[data-h="paint"]', force=True); await k.wait_for_timeout(300)
+            await k.click('#homeBtn'); await k.evaluate("__kb.start('malen')"); await k.wait_for_timeout(300)
             await k.mouse.move(400, 300); await k.mouse.down(); await k.mouse.move(500, 350); await k.mouse.up()
             await k.click('#pCov'); await k.wait_for_timeout(800); await k.click('#alOk')
             # Abenteuer geschafft
@@ -121,10 +121,10 @@ async def main():
             await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True)
             await k.wait_for_function("document.querySelector('.qrbox img') && document.querySelector('.qrbox img').naturalWidth>0"); ok.append('QR-Code für das Handy')
             await ph.goto(B + '/mitspielen'); await ph.wait_for_selector('#st.on'); await k.wait_for_function("document.getElementById('duoP').textContent.includes('Papa')"); ok.append('Handy verbunden')
-            await k.click('#duoJam'); await ph.wait_for_selector('.pad'); await ph.click('.pad >> nth=0')
+            await k.click('#duoG [data-t="jam"]'); await ph.wait_for_selector('.pad'); await ph.click('.pad >> nth=0')
             await k.wait_for_function("document.getElementById('jamWho') && document.getElementById('jamWho').textContent.includes('Papa')"); ok.append('Musik-Jam: Handy trommelt auf der Box')
-            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True); await k.wait_for_timeout(300); await k.click('#duoQuiz')
-            await ph.wait_for_selector('.opts button'); c = await k.evaluate('__kb.duo().q.c'); await ph.click(f'.opts button >> nth={c}')
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True); await k.wait_for_timeout(300); await k.click('#duoG .duok:not([data-t="jam"]):not([data-t="react"]) >> nth=0')
+            await ph.wait_for_selector('.opts button'); await ph.wait_for_timeout(2500); c = await k.evaluate('__kb.duo().q.c'); await ph.click(f'.opts button >> nth={c}')
             await k.wait_for_function("__kb.duo().scores.Papa===1"); ok.append('Quiz-Duell: Papa punktet vom Handy')
             # Sprachausgabe vom Server
             r = urllib.request.urlopen(B + '/api/tts?voice=erzaehler&text=Hallo'); assert r.headers['content-type'] == 'audio/wav'; ok.append('Sprachausgabe (espeak-ng) vom Server')

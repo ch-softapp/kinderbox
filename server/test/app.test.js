@@ -157,3 +157,13 @@ test('Eltern: Hörspiel-Stellen zurücksetzen nur mit Anmeldung', async () => {
     assert.deepEqual((await s.req('/api/library')).body.pos, {});
   } finally { await s.app.stop(); }
 });
+
+test('Dateien: ungültige Byte-Bereiche bekommen 416 statt hängender Verbindung', async () => {
+  const s = await setup();
+  try {
+    const f = '/tiere/airplane-1.ogg';
+    assert.equal((await s.req(f, { headers: { range: 'bytes=999999999-' } })).status, 416);
+    assert.equal((await s.req(f, { headers: { range: 'bytes=50-10' } })).status, 416);
+    assert.equal((await s.req(f, { headers: { range: 'bytes=0-9' } })).status, 206);
+  } finally { await s.app.stop(); }
+});
