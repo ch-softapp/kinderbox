@@ -848,7 +848,11 @@ const HUNT_ALL=['Wo es kalt ist und die Milch wohnt.','Wo du jeden Abend deine Z
  'Wo es nach Seife riecht.','Bei etwas, das tickt oder die Zeit zeigt.','Wo die Spielsachen aufgeräumt werden.','Bei der Pflanze, die gegossen werden will.','In der Nähe von etwas, das Musik macht.',
  'Wo man sich die Hände wäscht.','Wo die Mützen und Schals liegen.','Neben etwas, in dem man sich selbst sehen kann.','Wo ihr die Einkäufe hinstellt.','Unter deinem Kopfkissen.'];
 HUNT_ALL.push(...["Wo die Handtücher hängen.", "Unter einer Decke, die gemütlich ist.", "Wo ihr die Teller aufbewahrt.", "Neben deinem Lieblingskuscheltier.", "Neben deinem Lieblingsbuch.", "Wo Papa oder Mama ihre Schlüssel hinlegen.", "In einem Schuh – aber nicht in deinem.", "Hinter einer Tür, die man auf und zu macht.", "Wo die Stifte wohnen.", "Neben etwas, das leuchtet, wenn man drückt.", "Bei etwas Rundem, mit dem man spielt.", "Wo du dich am liebsten versteckst.", "In einem Korb.", "Wo die Kissen liegen.", "Neben dem Bild, das an der Wand hängt.", "Unter dem Tisch, an dem du malst.", "Wo die Zahnbürsten stehen.", "Neben etwas Grünem, das wächst.", "Wo die Post hingelegt wird.", "Bei deinen Bausteinen.", "In der Nähe der Haustür.", "Wo die Mützen im Winter wohnen.", "Neben etwas, das Musik macht oder klingt.", "Wo das Brot aufbewahrt wird.", "Bei den Gummistiefeln."]);
-const PRAISE=['Richtig!','Super!','Toll!','Genau!','Klasse!','Prima!','Spitze!','Wow!','Bravo!','Stark!'];
+const PRAISE=['Richtig!','Super!','Toll!','Genau!','Klasse!','Prima!','Spitze!','Wow!','Bravo!','Stark!','Sehr gut!','Volltreffer!','Juhu, stimmt!','Das stimmt!','Prima gemacht!'];
+const NOPE=['Nicht ganz.','Hmm, nicht ganz.','Fast!','Knapp daneben.','Oh, das war es nicht.','Schau nochmal.','Hmm, leider nicht.'];
+const lob=()=>fresh('lob',PRAISE),nope=()=>fresh('nope',NOPE);
+/* „Richtig! …“ / „Nicht ganz. …“ am Satzanfang jedes Mal anders sagen – sonst nervt es ab der dritten Frage */
+const varyYes=t=>t?String(t).replace(/^(Richtig|Genau|Super|Toll|Prima)!\s*/,()=>lob()+' '):t,varyNo=t=>t?String(t).replace(/^(Nicht ganz|Leider nicht|Nein)[.!]\s*/,()=>nope()+' '):t;
 PRAISE.push('Juhu!','Wunderbar!','Fantastisch!','Gut gemacht!','Hurra!','Na klar!','Ganz genau!','Super gemacht!','Klasse gemacht!','Treffer!','Jawoll!','Genial!');
 
 /* ---------- Zustand ---------- */
@@ -895,6 +899,8 @@ function speak(t,lang='de',explicit=false){if(!t)return Promise.resolve();spokeA
  let pr;try{pr=parts.length>1?TTS.speak(parts.map(x=>({text:x.slice(0,1900),voice:v,language:lang}))):TTS.speak(parts[0].slice(0,1900),{voice:v,language:lang})}catch(e){return speakLocal(t,lang)}
  return pr.then(()=>{},err=>{const c=err&&err.code;if(c==='not_granted'){TTS=null;return speakLocal(t,lang)}else if(c==='rate_limited')return speakLocal(t,lang)})}
 /* Erst weitermachen, wenn fertig gesprochen ist (mind. minMs) – und nur, wenn das Kind noch auf derselben Seite ist */
+/* Wie afterSpeech, aber nur, wenn das Kind noch im selben Spiel/derselben Ansicht ist */
+function afterSay(p,minMs,fn){const g=game,v=view;afterSpeech(p,minMs,null,()=>{if(game===g&&view===v)fn()})}
 function afterSpeech(p,minMs,el,fn){const t0=Date.now();let done=false;const go=()=>{if(done)return;done=true;if(el&&!el.isConnected)return;fn()};
  Promise.resolve(p).then(()=>setTimeout(go,Math.max(700,minMs-(Date.now()-t0))),()=>setTimeout(go,700));setTimeout(go,Math.max(minMs,45000))}
 
@@ -1234,7 +1240,8 @@ const CATG=[['obst','Obst','zum Obst',[['🍎','Apfel'],['🍌','Banane'],['🍐
 const CSUP={obst:'essen',gemuese:'essen',suess:'essen',tiere:'tier',meer:'tier',voegel:'tier',spiel:'ding',haus:'ding',sport:'ding'};
 function passtnicht(){const l=lvl('passtnicht'),c=fresh('passtnicht',CATG,x=>x[0]),n=l>=3?5:l>=1?4:3,inn=shuffle(c[3]).slice(0,n);
  const near=CATG.filter(x=>x!==c&&CSUP[x[0]]&&CSUP[x[0]]===CSUP[c[0]]),others=l>=2&&near.length&&Math.random()<.5?near:CATG.filter(x=>x!==c&&(!CSUP[x[0]]||CSUP[x[0]]!==CSUP[c[0]])),oc=pick(others),odd=pick(oc[3]);
- round('passtnicht','Was passt nicht?','Was passt nicht dazu?','Was passt nicht dazu?',
+ const pq=fresh('pnq',['Was passt nicht dazu?','Eins gehört nicht dazu. Welches?','Welches ist anders als die anderen?','Finde das, was nicht passt!']);
+ round('passtnicht','Was passt nicht?',pq,pq,
   shuffle([...inn,odd]).map(x=>({h:`<b class="emo">${x[0]}</b>`,ok:x===odd,s:x[1],w:`${x[1]} gehört ${c[2]}.`,yes:`Richtig! ${odd[1]} gehört nicht ${c[2]}.`})),passtnicht)}
 
 const MSET=[[['🔴','rot'],['🔵','blau'],['🟡','gelb'],['🟢','grün']],[['⭐','Stern'],['❤️','Herz'],['🌙','Mond'],['☀️','Sonne']],[['🐶','Hund'],['🐱','Katze'],['🐭','Maus'],['🐰','Hase']],
@@ -1279,7 +1286,7 @@ function buchstabe(){const l=lvl('buchstabe'),L=fresh('buchstabe',ABC),mixed=l>=
  const rd=()=>readAlong([[$('vGame').querySelector('.pt'),`Finde alle ${L}. ${L} wie ${w?w[0]:L}.`]]);G.to(rd,250);$('say').onclick=rd;
   $('vGame').querySelector('.ltg').onclick=e=>{const b=e.target.closest('.lt');if(!b||b.disabled)return;stopRead();
   if(b.dataset.l===L){b.classList.add('ok');b.disabled=true;found++;tone(700+found*90,.15,'triangle');left();
-   if(found===n){cnt.buchstabe++;const up=gain('buchstabe',2);speak(`Super! Du hast alle ${L} gefunden.`,'de',true);G.to(()=>{if(up)levelUp('buchstabe',buchstabe);else if(cnt.buchstabe%4===0){addStar();win('Toll gesucht!',`${cnt.buchstabe} Buchstaben gefunden.`,buchstabe,'Weiter')}else buchstabe()},1800)}}
+   if(found===n){cnt.buchstabe++;const up=gain('buchstabe',2);afterSay(speak(`${lob()} Du hast alle ${L} gefunden.`,'de',true),1800,()=>{if(up)levelUp('buchstabe',buchstabe);else if(cnt.buchstabe%4===0){addStar();win('Toll gesucht!',`${cnt.buchstabe} Buchstaben gefunden.`,buchstabe,'Weiter')}else buchstabe()})}}
   else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.25,'square');miss('buchstabe');{const fw=firstWord(b.dataset.l),t=`Das ist ein ${b.dataset.l}${fw?' wie '+fw[0]:''}. Du suchst ${L}${w?' wie '+w[0]:''}.`;whyShow(t);speak(t,'de',true)}}}}
 
 function schreiben(){const sl=lvl('schreiben'),tCase=sl>=2?'klein':'gross',guide=sl===0||sl===2;const name=(S.kidName||'').toUpperCase().replace(/[^A-ZÄÖÜ]/g,'');S.wrote=S.wrote||{};
@@ -1326,7 +1333,7 @@ function anlauttabelle(){const l=lvl('anlauttabelle'),free=anlFree;let goal=null
  $('vGame').querySelector('.anl').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;stopRead();const a=ANL.find(x=>x[0]===b.dataset.a);
   if(free){if(typed.length<12){typed.push(a[0]);tone(520+typed.length*40,.1,'triangle');speak(a[0]+' wie '+a[2].replace(/\s*\(.*\)/,''),'de',true)}render();return}
   if(a[0]===parts[typed.length]){typed.push(a[0]);mis=0;tone(700+typed.length*90,.15,'triangle');render();
-   if(typed.length===parts.length){const up=gain('anlauttabelle',2);speak(`Super! Da steht ${goal[0][0]+goal[0].slice(1).toLowerCase()}.`,'de',true);G.to(()=>up?levelUp('anlauttabelle',anlauttabelle):anlauttabelle(),2200)}
+   if(typed.length===parts.length){const up=gain('anlauttabelle',2);afterSay(speak(`${lob()} Da steht ${goal[0][0]+goal[0].slice(1).toLowerCase()}.`,'de',true),2200,()=>up?levelUp('anlauttabelle',anlauttabelle):anlauttabelle())}
    else speak(a[0].toLowerCase(),'de',true)}
   else{mis++;miss('anlauttabelle');tone(180,.25,'square');speak(`Das ist ${a[0]} wie ${a[2].replace(/\s*\(.*\)/,'')}. Hör nochmal: ${parts.map(p=>p.toLowerCase()).join(' - ')}.`,'de',true);render()}}}
 
@@ -1354,7 +1361,7 @@ const WAY=[['🚦🔴🧍','Die Fußgänger-Ampel ist rot. Was machst du?',[['�
  ['🌧️🌫️','Es regnet und ist neblig. Was ist wichtig?',[['🦺','Helle Kleidung und gut aufpassen',1],['🧥','Kapuze tief ins Gesicht und rennen',0]],'Bei Regen und Nebel sieht man schlecht. Helle Kleidung hilft, und du musst besonders gut aufpassen.'],
  ['🏫👋','Wer darf dich von der Schule abholen?',[['👨‍👩‍👦','Wer mit Mama und Papa abgesprochen ist',1],['🙂','Jeder, der nett ist',0]],'Nur wer mit Mama und Papa abgesprochen ist, darf dich abholen – auch wenn jemand anderes nett ist.']];
 function schulweg(){const q=fresh('schulweg',WAY,x=>x[1]),l=lvl('schulweg');
- round('schulweg','Sicher zur Schule',`<span class="big">${q[0]}</span>${q[1]}`,q[1],shuffle(q[2].slice(0,l>=1?4:3)).map(o=>({h:`<b class="emo">${o[0]}</b><span>${o[1]}</span>`,s:o[1],ok:!!o[2],w:o[2]?'':'Nein, das ist nicht sicher. '+q[3],yes:'Richtig! '+q[2].find(x=>x[2])[1]+'. So bist du sicher.'})),schulweg)}
+ round('schulweg','Sicher zur Schule',`<span class="big">${q[0]}</span>${q[1]}`,q[1],shuffle(q[2].slice(0,l>=1?4:3)).map(o=>({h:`<b class="emo">${o[0]}</b><span>${o[1]}</span>`,s:o[1],ok:!!o[2],w:o[2]?'':fresh('unsicher',['Nein, das ist nicht sicher.','Lieber nicht, das ist gefährlich.','Pass auf, das wäre gefährlich.','Hmm, das ist zu gefährlich.'])+' '+q[3],yes:'Richtig! '+q[3]})),schulweg)}
 
 /* ---------- Dirigent: die Kapelle spielt so schnell, wie du den Takt gibst ---------- */
 function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k=0,iv=520,beat=null,task=null,ok=0,last=Date.now(),tbpm=0;cnt.dir=cnt.dir||0;
@@ -1365,7 +1372,7 @@ function dirigent(){const mel=SONGS.freude[1],BASS=[131,98,110,98];let taps=[],k
  const band=$('dB'),play=()=>{if(!band.isConnected)return;const n=mel[k%mel.length];tone(XF[n],Math.min(.5,iv/1000*.9),'triangle');if(k%2===0)tone(BASS[(k/2|0)%4],Math.min(.6,iv/1000),'sawtooth');if(k%2===1)snare();else kick();k++;
   const bd=$('dB');if(bd){bd.classList.add('beat');setTimeout(()=>bd&&bd.classList.remove('beat'),110)}
   if(Date.now()-last>2600){iv=Math.min(1400,iv*1.12)}if(iv>=1400){$('dT').textContent='Die Kapelle wartet auf dich … tipp im Takt!';return}
-  if(task){const b=pos();if(b>=task[1]&&b<=task[2]){ok++;if(ok>=8){cnt.dir++;const up=gain('dirigent');tone(1047,.3,'triangle');speak('Super dirigiert!','de',true);addStar();task=null;ok=0;G.to(()=>{if(up){G.clear();levelUp('dirigent',dirigent)}else newTask()},1500)}}else ok=0}
+  if(task){const b=pos();if(b>=task[1]&&b<=task[2]){ok++;if(ok>=8){cnt.dir++;const up=gain('dirigent');tone(1047,.3,'triangle');speak(fresh('dirig',['Super dirigiert!','Bravo, Maestro!','Die Kapelle hat toll gespielt!','Wunderbar dirigiert!','Applaus für dich!']),'de',true);addStar();task=null;ok=0;G.to(()=>{if(up){G.clear();levelUp('dirigent',dirigent)}else newTask()},1500)}}else ok=0}
   beat=setTimeout(play,iv)};
  const newTask=()=>{task=pick(tasks.filter(t=>t!==task));ok=0;$('dT').textContent=task[3]+' Dirigier die Kapelle so.';speak(task[3].replace(/\p{Extended_Pictographic}/gu,'')+' Dirigier die Kapelle so.','de',true)};
  $('dS').onpointerdown=()=>{const t=Date.now();taps.push(t);taps=taps.slice(-4);last=t;if(taps.length>=2){const d=(taps[taps.length-1]-taps[0])/(taps.length-1);if(d>250&&d<1400)iv=d}
@@ -1589,12 +1596,12 @@ async function roboRun(){const B=RB;if(B.run)return;if(!B.prog.length){speak('Ti
    B.pos=[nx,ny];roboPlace();tone(420+i*30,.07,'triangle');await wait(420);
    const it=B.items.findIndex(t=>rkey(t)===rkey(B.pos));if(it>=0&&!got.has(it)){got.add(it);tone(1200,.12,'triangle');const c=document.querySelector(`.rb-c[data-k="${rkey(B.pos)}"]`);if(c){c.classList.add('got');c.textContent='✨'}}}}}
  blks.forEach(b=>b.classList.remove('now'));fblks.forEach(b=>b.classList.remove('now'));B.run=false;
- if(rkey(B.pos)===rkey(B.g)&&got.size===B.items.length&&B.own){fanfare();speak(pick(['Geschafft, Papa! Gut programmiert!','Papa hat dein Level gelöst!']),'de',true);setTimeout(()=>{if(RB===B)roboBuild()},2200);return}
+ if(rkey(B.pos)===rkey(B.g)&&got.size===B.items.length&&B.own){fanfare();afterSay(speak(pick(['Geschafft, Papa! Gut programmiert!','Papa hat dein Level gelöst!']),'de',true),2200,()=>{if(RB===B)roboBuild()});return}
  if(rkey(B.pos)===rkey(B.g)&&got.size===B.items.length){const F=fun('robo');F.solved=(F.solved||0)+1;const nb=RBOTS.find(b=>b[2]===F.solved);save();
   const up=gain('robo');fanfare();
   if(nb){win(`Neuer Roboter: ${nb[0]}`,`${nb[1]} ist freigeschaltet!`,robo,'Weiter');speak(`Geschafft! Du hast einen neuen Roboter: ${nb[1]}!`,'de',true);return}
   if(up)return levelUp('robo',robo);
-  speak(pick(['Geschafft! Super programmiert!','Juhu, angekommen!','Toll! Dein Programm hat funktioniert!']),'de',true);setTimeout(()=>{if(RB===B)robo()},1800)}
+  afterSay(speak(pick(['Geschafft! Super programmiert!','Juhu, angekommen!','Toll! Dein Programm hat funktioniert!','Klasse, der Roboter ist da!','Perfekt programmiert!']),'de',true),1800,()=>{if(RB===B)robo()})}
  else{if(!B.own)miss('robo');speak(got.size<B.items.length?'Fast! Es fehlen noch Diamanten.':'Fast! Der Roboter ist noch nicht am Ziel. Mach weiter oder lösche etwas.','de',true);setTimeout(()=>{if(RB===B&&!B.run){B.pos=[...B.s];roboPlace()}},900)}}
 
 
@@ -1665,8 +1672,8 @@ async function mzRun(){const M=MZS;if(M.run)return;if(!M.prog.length){speak('Bau
   else{const x=M.pos[0]+MDIR[M.dir][0],y=M.pos[1]+MDIR[M.dir][1];if(M.g[y][x]===1){$('mzMe').classList.add('bump');tone(120,.2,'square');await wait(400);$('mzMe').classList.remove('bump');miss('robo');speak('Bumm, eine Wand! Prüf deine Wenn-Blöcke.','de',true);M.run=false;return}M.pos=[x,y]}
   mzPlace();tone(a==='fwd'?440:660,.04,'triangle');await wait(a==='fwd'?110:80)}
  M.run=false;
- if(st.goal){M.round++;fanfare();const F=fun('robo');if(M.round<3){speak(`Geschafft! Jetzt ein neues ${M.l===6?'Weg':'Labyrinth'} – klappt dein Programm hier auch?`,'de',true);setTimeout(()=>{if(MZS!==M)return;Object.assign(M,mazeMake(M.l===6));mzDraw();setTimeout(mzRun,900)},1800)}
-  else{F.solved=(F.solved||0)+1;save();const up=gain('robo',2);speak('Wahnsinn! Dein Programm löst jedes Labyrinth. Du bist ein echter Programmierer!','de',true);if(up)return levelUp('robo',robo);setTimeout(()=>{if(MZS===M)robo()},2500)}}
+ if(st.goal){M.round++;fanfare();const F=fun('robo');if(M.round<3){afterSay(speak(`Geschafft! Jetzt ein neues ${M.l===6?'Weg':'Labyrinth'} – klappt dein Programm hier auch?`,'de',true),1800,()=>{if(MZS!==M)return;Object.assign(M,mazeMake(M.l===6));mzDraw();setTimeout(mzRun,900)})}
+  else{F.solved=(F.solved||0)+1;save();const up=gain('robo',2);const wsp=speak('Wahnsinn! Dein Programm löst jedes Labyrinth. Du bist ein echter Programmierer!','de',true);if(up)return afterSay(wsp,2500,()=>levelUp('robo',robo));afterSay(wsp,2500,()=>{if(MZS===M)robo()})}}
  else{miss('robo');speak(st.stuck?'Dein Roboter dreht sich im Kreis, ohne weiterzukommen. Fehlt ein Vorwärts?':st.n>700?'Das dauert zu lange – der Roboter läuft im Kreis. Probier die Wand-Regel!':'Das Programm ist zu Ende, aber das Ziel ist noch nicht erreicht. Nimm Wiederhole bis zum Ziel!','de',true)}}
 
 /* ---------- Aufgabe für Papa: das Kind baut ein Roboter-Level ---------- */
@@ -1760,9 +1767,9 @@ function wiegenAsk(A,B,x,why,trick,light){cnt.wiegen=cnt.wiegen||0;const q=light
  const heavySide=light?-x:x;
  $('vGame').querySelector('.opts').onclick=e=>{const bt=e.target.closest('.wop');if(!bt||bt.disabled)return;stopRead();const k=+bt.dataset.k;
   $('wsc').innerHTML=scaleSvg(heavySide);
-  if(k===x){bt.classList.add('ok');tone(880,.25,'triangle');whyShow(why);speak('Richtig! '+why,'de',true);cnt.wiegen++;const up=gain('wiegen');$('vGame').querySelectorAll('.wop').forEach(b=>b.disabled=true);
+  if(k===x){bt.classList.add('ok');tone(880,.25,'triangle');whyShow(why);speak(lob()+' '+why,'de',true);cnt.wiegen++;const up=gain('wiegen');$('vGame').querySelectorAll('.wop').forEach(b=>b.disabled=true);
    G.to(()=>{if(up)levelUp('wiegen',wiegen);else if(cnt.wiegen%8===0){addStar();win('Klasse!',`${cnt.wiegen} richtig gewogen.`,wiegen,'Weiter')}else wiegen()},Math.max(3200,why.length*75))}
-  else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('wiegen');whyShow('Nicht ganz. '+why);speak('Nicht ganz. '+why,'de',true)}}}
+  else{bt.classList.remove('no');void bt.offsetWidth;bt.classList.add('no');tone(180,.3,'square');miss('wiegen');const nw=nope()+' '+why;whyShow(nw);speak(nw,'de',true)}}}
 
 /* ---------- Hör-Detektiv: echte Geräusche (ESC-50) erraten ---------- */
 // [Datei, Name, Emoji, Gruppe, Erklärung]
@@ -1786,12 +1793,12 @@ function hoeren(){const l=lvl('hoeren'),pool=sndPool(l);const goal={...fresh('ho
  `<div class="prompt"><span class="pt">Was hörst du?</span></div><div style="text-align:center"><button class="sndbig" id="sndBig" aria-label="Nochmal hören">👂<small>🔊 Nochmal hören</small></button></div>
  <div class="opts" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(o=>`<button class="op sop" data-k="${o[0]}" aria-label="${o[1]}"><b class="emo">${o[2]}</b><span>${o[1]}</span></button>`).join('')}</div>`;
  $('sndMy').onclick=sndMine;
- G.to(()=>{speak('Hör genau hin! Was ist das?','de',true);G.to(()=>sndPlay(goal,cut),1700)},250);$('sndBig').onclick=()=>sndPlay(goal,cut);
+ G.to(()=>{speak(fresh('hoerq',['Hör genau hin! Was ist das?','Spitz die Ohren! Was hörst du?','Was könnte das sein?','Hör mal! Was ist das für ein Geräusch?']),'de',true);G.to(()=>sndPlay(goal,cut),1700)},250);$('sndBig').onclick=()=>sndPlay(goal,cut);
  $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.sop');if(!b||b.disabled)return;
-  if(b.dataset.k===goal[0]){try{SA.pause()}catch(x){}b.classList.add('ok');tone(880,.2,'triangle');cnt.hoeren++;const up=gain('hoeren');whyShow(goal[4]);speak('Richtig! '+goal[4],'de',true);$('vGame').querySelectorAll('.sop').forEach(x=>x.disabled=true);
+  if(b.dataset.k===goal[0]){try{SA.pause()}catch(x){}b.classList.add('ok');tone(880,.2,'triangle');cnt.hoeren++;const up=gain('hoeren');whyShow(goal[4]);speak(lob()+' '+goal[4],'de',true);$('vGame').querySelectorAll('.sop').forEach(x=>x.disabled=true);
    G.to(()=>{if(up)levelUp('hoeren',hoeren);else if(cnt.hoeren%8===0){addStar();win('Super Ohren!',`${cnt.hoeren} Geräusche erkannt.`,hoeren,'Weiter')}else hoeren()},Math.max(3000,goal[4].length*80))}
   else{const o=SND.find(x=>x[0]===b.dataset.k);b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss('hoeren');
-   const t=`Nicht ganz. Hör nochmal hin! ${o[1]} klingt anders.`;whyShow(t);speak(t,'de',true);G.to(()=>sndPlay(goal,cut),2600)}}}
+   const t=`${nope()} Hör nochmal hin! ${o[1]} klingt anders.`;whyShow(t);speak(t,'de',true);G.to(()=>sndPlay(goal,cut),2600)}}}
 /* Eigenes Geräusch aufnehmen – Papa muss raten */
 async function sndMine(){let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){alertShow('🎤','Kein Mikrofon','Die Box findet gerade kein Mikrofon.');return}
  $('vGame').innerHTML=head('Rätsel für Papa')+`<p class="prompt"><span class="pt">Mach ein Geräusch! Papa muss raten, was es ist.</span></p><div style="text-align:center"><button class="sndbig rec" id="mRec" aria-label="Aufnehmen">🎤<small>Drück und mach ein Geräusch</small></button></div><div id="mOut"></div>`;
@@ -1896,7 +1903,7 @@ function wimPlay(k){const l=lvl('wimmel');const th=WIM[k];
    const rest=T.n-T.f;wimBar();
    if(WS.tasks.every(t=>t.f>=t.n)){wimDone();return}
    if(rest>0)speak(rest===1?`Gefunden! Noch ${T.x[3]==='f'?'eine':'ein'}${T.x[3]==='m'?'en':''}.`:`Gefunden! Noch ${rest}.`,'de',true);
-   else{speak(WS.l>=4?'Richtig! Nächstes Rätsel:':'Super, alle '+T.x[2]+'!','de',true);G.to(()=>wimSayTask(),1400)}}
+   else{afterSay(speak(WS.l>=4?lob()+' Nächstes Rätsel:':lob()+' Alle '+T.x[2]+'!','de',true),1400,()=>wimSayTask())}}
   else{tone(260,.12);sp.classList.remove('nope');void sp.offsetWidth;sp.classList.add('nope');if(o.x_)speak('Das ist '+wimEin(o.x_)+'.','de',true)}};
  G.iv(()=>{if(WS&&Date.now()-WS.hintAt>25000&&$('wimHint'))$('wimHint').classList.add('wiggle')},3000)}
 function gainSoft(){buddy('yay')}
@@ -2075,13 +2082,13 @@ const readOn=()=>S.readAlong!==false;
 function readRound(say,lang){const v=$('vGame').querySelector('.prompt .pt'),steps=[[v,say]];
  if(readOn())$('vGame').querySelectorAll('.op').forEach(b=>{if(b.dataset.s)steps.push([b,b.dataset.s])});readAlong(steps,lang)}
 function round(id,title,promptHtml,say,opts,next,extra='',lang='de'){cnt[id]=cnt[id]||0;
- $('vGame').innerHTML=head(title,extra+`<span class="score">✔ ${cnt[id]}</span>`)+`<div class="prompt"><span class="pt">${promptHtml}</span> <button class="pill" id="say" aria-label="Nochmal vorlesen">🔊 Nochmal</button></div><div class="opts">${opts.map((o,i)=>`<button class="op" data-i="${i}"${o.s?` data-s="${esc(o.s)}" aria-label="${esc(o.s)}"`:''}>${o.h}</button>`).join('')}</div>`;
+ $('vGame').innerHTML=head(title,extra+`<span class="score">✔ ${cnt[id]}</span>`)+`<div class="prompt"><span class="pt">${promptHtml}</span> <button class="pill" id="say" aria-label="Nochmal vorlesen">🔊 Nochmal</button></div><div class="opts">${opts.map((o,i)=>`<button class="op" data-i="${i}"${window.__kbTest&&o.ok?' data-ok="1"':''}${o.s?` data-s="${esc(o.s)}" aria-label="${esc(o.s)}"`:''}>${o.h}</button>`).join('')}</div>`;
  if(say)G.to(()=>readRound(say,lang),250);$('say').onclick=()=>readRound(say,lang);
  $('vGame').querySelector('.opts').onclick=e=>{const b=e.target.closest('.op');if(!b||b.disabled)return;const o=opts[b.dataset.i];stopRead();
-  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');const sp=speak(o.yes||fresh('lob',PRAISE),lang,!!o.yes);cnt[id]++;const bs=id.split('-')[0],up=gain(bs);
+  if(o.ok){b.classList.add('ok');tone(880,.25,'triangle');const yT=varyYes(o.yes);const sp=speak(yT||lob(),lang,!!o.yes);cnt[id]++;const bs=id.split('-')[0],up=gain(bs);
    $('vGame').querySelectorAll('.op').forEach(x=>x.disabled=true);
-   if(o.yes&&o.yes.length>60)whyShow(o.yes);afterSpeech(sp,o.yes?2400:1000,b,()=>{if(up)levelUp(bs,next);else if(cnt[id]%8===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()})}
-  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss(id.split('-')[0]);if(o.w){whyShow(o.w);speak(o.w,lang,true)}}}}
+   if(yT&&yT.length>60)whyShow(yT);afterSpeech(sp,o.yes?2400:1000,b,()=>{if(up)levelUp(bs,next);else if(cnt[id]%8===0){addStar();win('Klasse!',`${cnt[id]} richtige Antworten.`,next,'Weiter')}else next()})}
+  else{b.classList.remove('no');void b.offsetWidth;b.classList.add('no');tone(180,.3,'square');miss(id.split('-')[0]);if(o.w){const wT=varyNo(o.w);whyShow(wT);speak(wT,lang,true)}}}}
 function whyShow(t){let w=$('vGame').querySelector('.why');if(!w){w=document.createElement('div');w.className='why';const pr=$('vGame').querySelector('.prompt');(pr||$('vGame')).after(w)}w.textContent='💡 '+t;w.classList.remove('pop');void w.offsetWidth;w.classList.add('pop')}
 
 /* Memory */
@@ -2184,7 +2191,7 @@ const SYL=[['Ba-na-ne','🍌'],['Hund','🐶'],['Ap-fel','🍎'],['E-le-fant','�
  ['Ka-ka-du','🦜'],['Pa-pa-gei','🦜'],['Kän-gu-ru','🦘'],['Ok-to-pus','🐙'],['Scho-ko-la-de','🍫'],['Lö-we','🦁'],['Ti-ger','🐯'],['Zug','🚂'],['Ro-bo-ter','🤖'],['Ge-burts-tag','🎂'],['Schnee-mann','⛄'],['Mond','🌙'],['Ster-ne','⭐']];
 SYL.push(...[["Kat-ze", "🐱"], ["Maus", "🐭"], ["Ha-se", "🐰"], ["Schild-krö-te", "🐢"], ["Pin-sel", "🖌️"], ["Ba-by", "👶"], ["Eich-hörn-chen", "🐿️"], ["Ein-horn", "🦄"], ["Was-ser-me-lo-ne", "🍉"], ["Fe-der", "🪶"], ["Ko-a-la", "🐨"], ["Ze-bra", "🦓"], ["Gi-tar-re", "🎸"], ["Ka-mel", "🐫"], ["Pfer-de", "🐴"], ["Hub-schrau-ber", "🚁"], ["Feu-er-wehr", "🚒"], ["Pi-rat", "🏴‍☠️"], ["Bas-ket-ball", "🏀"], ["Re-gen-schirm", "☂️"], ["Bie-ne", "🐝"], ["Frosch", "🐸"], ["Wal", "🐋"], ["Kür-bis", "🎃"], ["Tan-nen-baum", "🎄"], ["Ge-schenk", "🎁"], ["Bril-le", "👓"], ["Kro-ne", "👑"], ["Löf-fel", "🥄"], ["Zir-kus", "🎪"], ["Tram-po-lin", "🤸"], ["Fla-min-go", "🦩"], ["Pa-pri-ka", "🫑"], ["Brok-ko-li", "🥦"], ["Kar-tof-fel", "🥔"], ["Mar-me-la-de", "🍯"]]);
 function silben(){const l=lvl('silben'),mx=[3,4,9][l],w=fresh('silben',SYL.filter(x=>x[0].split('-').length<=mx)),parts=w[0].split('-'),n=parts.length,word=parts.join('');
- round('silben','Silben klatschen',`<span class="big">${w[1]}</span>Wie oft klatschst du bei „${word}“?`,`${word}. Wie oft klatschst du?`,
+ round('silben','Silben klatschen',`<span class="big">${w[1]}</span>Wie oft klatschst du bei „${word}“?`,`${word}. `+fresh('silq',['Wie oft klatschst du?','Wie viele Silben hörst du?','Klatsch mit! Wie oft?','Wie oft musst du klatschen?']),
   [1,2,3,4,5].slice(0,Math.max(3,Math.min(5,mx))).map(k=>({h:`<b class="num">${k}</b><span>${'👏'.repeat(k)}</span>`,ok:k===n,w:parts.join(' - '),s:String(k)})),silben,'<button class="pill" id="sSay">In Silben vorlesen</button>');
  $('sSay').onclick=()=>{parts.forEach((p,i)=>G.to(()=>{speak(p,'de',true);tone(600,.05)},i*700))}}
 
@@ -2565,14 +2572,14 @@ function wHunt(){const P=S.huntPlan,R=S.huntRun;if(!P||!R||R.id!==P.id)return wH
  if(wordStep){const L=[...P.st.slice(0,P.word.length).map(s=>s.l)],pool=shuffle(L.map((l,i)=>({l,i})));let got='';
   const draw=()=>{$('hWord').innerHTML=`<div class="hwd">${[...P.word].map((c,i)=>`<span class="hl${i<got.length?' ok':''}">${i<got.length?got[i]:'_'}</span>`).join('')}</div><div class="hwd">${pool.map((x,k)=>`<button class="hl b" data-k="${k}"${x.used?' disabled':''}>${x.l}</button>`).join('')}</div>`;
    $('hWord').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const x=pool[+b.dataset.k];if(x.l===P.word[got.length]){x.used=1;got+=x.l;tone(660+got.length*80,.12,'triangle');
-    if(got===P.word){fanfare();burst(innerWidth/2,innerHeight/2,24);R.wordOk=1;save();speak('Das Lösungswort heißt '+P.word.split('').join(' ')+'! '+P.word+'! Super! Jetzt das letzte Rätsel.','de',true);G.to(wHunt,4200);return}draw()}else{tone(200,.2,'square');speak('Nicht dieser Buchstabe. Welcher kommt als Nächstes?','de',true)}})};draw();return}
+    if(got===P.word){fanfare();burst(innerWidth/2,innerHeight/2,24);R.wordOk=1;save();afterSay(speak('Das Lösungswort heißt '+P.word.split('').join(' ')+'! '+P.word+'! Super! Jetzt das letzte Rätsel.','de',true),4200,wHunt);return}draw()}else{tone(200,.2,'square');speak('Nicht dieser Buchstabe. Welcher kommt als Nächstes?','de',true)}})};draw();return}
  $('hFound').onclick=()=>{if(step===n){R.step=n+1;R.done=Date.now();save();addStar(5);fanfare();burst(innerWidth/2,innerHeight/2,40);
    speak(`Juhu! Du hast den Schatz gefunden! Du bist ein echter Schatzsucher! ${on('pet')&&S.pet.name?S.pet.name+' ist ganz stolz auf dich!':''}`,'de',true);win('Schatz gefunden!','Du bist ein echter Schatzsucher. 5 Sterne für dich!',wHunt,'Zur Karte');return}
   const opts=shuffle([cur.sym,...shuffle(HSYM_ALL.filter(x=>x!==cur.sym)).slice(0,7)]);
   $('hWord').innerHTML=`<p class="prompt"><span class="pt">Welches Bild ist auf deiner Karte?</span></p><div class="hsyms">${opts.map(o=>`<button class="hsy" data-s="${o}" aria-label="${o}">${o}</button>`).join('')}</div>`;
   speak('Welches Bild ist auf deiner Karte? Tipp es an!','de',true);
   $('hWord').querySelectorAll('.hsy').forEach(b=>b.onclick=()=>{if(b.dataset.s===cur.sym){b.classList.add('ok');R.step=step+1;save();addStar();fanfare();burst(innerWidth/2,innerHeight/2,20);
-    speak(pick(['Richtig! Das ist die richtige Karte!','Super, gefunden!','Volltreffer, Matrose!'])+(cur.l?` Auf deiner Karte steht der Buchstabe ${cur.l}. Merk ihn dir!`:''),'de',true);G.to(wHunt,cur.l?4200:2600)}
+    afterSay(speak(pick(['Richtig! Das ist die richtige Karte!','Super, gefunden!','Volltreffer, Matrose!','Ahoi, das stimmt!','Genau die!'])+(cur.l?` Auf deiner Karte steht der Buchstabe ${cur.l}. Merk ihn dir!`:''),'de',true),cur.l?4200:2600,wHunt)}
    else{b.classList.add('no');tone(200,.2,'square');speak('Hmm, dieses Bild ist nicht auf der Karte. Schau nochmal genau hin!','de',true)}})}}
 function wHuntQuick(){const hints=S.hunt?S.hunt.split('\n').map(x=>x.trim()).filter(Boolean):freshN('hunt',HUNT_ALL,5);let i=-1;
  $('vW').innerHTML=headW('Schatzsuche')+`<div class="chest" id="hChest">🧰</div><p class="prompt" id="hTxt">Bereit für die Schatzsuche?</p><div class="hprog" id="hProg">${hints.map(()=>'<i></i>').join('')}</div><div class="ctl"><button class="pill" id="hGo" style="background:var(--red)">Los geht’s!</button><button class="pill" id="hSay" hidden>🔊 Hinweis nochmal</button><button class="pill" id="hFound" hidden style="background:var(--mint);color:#06301e">📡 Gefunden! (Anhänger scannen)</button></div><p class="note" style="text-align:center;margin-top:12px">Auf der Box hält er den gefundenen NFC-Anhänger ans Lesegerät. Im Prototyp tippst du auf „Gefunden“.</p>`;
