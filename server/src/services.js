@@ -133,7 +133,9 @@ export class TTS {
       if (fs.existsSync(out)) return out;
     }
     const role = voice.startsWith('az:') ? 'erzaehler' : voice;
-    const model = ersatz && role === 'erzaehler' && this.cfg.voices?.held ? this.modelFor('held') : this.modelFor(role);
+    // Ersatz für Azure: Rollen ohne eigene Pi-Stimme (Erzählerin, Wesen) bekommen die Frauenstimme statt Thorsten
+    const female = ersatz && role !== 'en' && role !== 'andere' && (role === 'erzaehler' || !this.cfg.voices?.[role]) && this.cfg.voices?.held;
+    const model = female ? this.modelFor('held') : this.modelFor(role);
     try {
       if (this.cfg.cmd?.length && model && fs.existsSync(model)) await run(this.cfg.cmd[0], fill(this.cfg.cmd.slice(1), { model, out: tmp }), { input: text, timeout: 120000 });
       else throw new Error('Piper-Stimme fehlt');

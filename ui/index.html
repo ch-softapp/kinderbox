@@ -2052,7 +2052,7 @@ function lvPick(id){if(!LVDEF[id])return false;const p=gp(id),top=Math.max(p.top
  setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))speak(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`,'de',true)},250);
  $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]();gameIntro(id)};return true}
 const INTRO={memory:'Finde die Paare! Dreh immer zwei Karten um.',puzzle:'Setz das Bild zusammen! Zieh die Teile an den richtigen Platz.',maulwurf:'Hau die Maulwürfe, bevor sie wieder verschwinden! Drück auf Los.',
- simon:'Merk dir die Farben und tipp sie nach!',mixer:'Tipp auf die Knöpfe und mach lustige Geräusche!',malen:'Mal ein schönes Bild!',rhythmus:'Hör gut zu und klopf den Rhythmus nach!',quiz:'Zu welchem Hörspiel willst du Fragen? Tipp auf ein Hörspiel.'};
+ simon:'Merk dir die Farben und tipp sie nach!',mixer:'Tipp auf die Knöpfe und mach lustige Geräusche!',malen:'Mal ein schönes Bild!',rhythmus:'Hör gut zu und klopf den Rhythmus nach!',quiz:'Zu welchem Hörspiel willst du Fragen? Tipp auf ein Hörspiel.',ballons:'Ballon-Party! Tipp die Ballons an, damit sie platzen.'};
 /* Liest die Aufgabe vor, wenn das Spiel selbst nichts sagt (z. B. Dino-Lauf, Memory) */
 function gameIntro(id){const t0=Date.now();setTimeout(()=>{if(game!==id||spokeAt>=t0||!$('vGame').classList.contains('on'))return;
  const pt=$('vGame').querySelector('.prompt .pt'),t=INTRO[id]||(pt&&pt.textContent.trim());if(t)speak(t.replace(/\p{Extended_Pictographic}/gu,''),'de',true)},700)}
@@ -2432,7 +2432,11 @@ function renderWorld(){const ws=WORLD.filter(w=>on('w.'+w.id));
  $('worldGrid').innerHTML=ws.map(w=>`<button class="card" data-w="${w.id}" aria-label="${w.t}">${cover(w)}<span class="ttl">${w.t}</span></button>`).join('')||'<p class="note">Im Elternbereich ist hier gerade nichts eingeschaltet.</p>';
  $('worldNote').textContent=hasAI()?'Geschichten und Antworten erfindet die KI live.':'Ohne KI-Verbindung nutzt die Box eingebaute Geschichten und Antworten.'}
 $('worldGrid').onclick=e=>{const b=e.target.closest('[data-w]');if(b&&armed(b))openWorld(b.dataset.w)};
-function openWorld(id){show('vW');act='entdecken:'+id;({adv:wAdv,read:wRead,duo:wDuo,story:wStory,ask:wAsk,journey:wJourney,hunt:wHunt,move:wMove,sky:wSky,serie:wSerie,wand:wWand})[id]()}
+const WINTRO={move:'Mach mit! Fünf Tier-Übungen. Drück auf Los, wenn du bereit bist.',hunt:'Bereit für die Schatzsuche? Drück auf Los gehts.',read:'Lies laut vor! Wenn du nicht weiterweißt, tipp auf Hilf mir.',
+ journey:'Die Lernreise! Tipp auf die Insel, die offen ist.',serie:'Wo soll deine Serie spielen? Tipp auf einen Ort.',story:'Such dir aus: wer, wo und mit wem. Dann tipp auf Geschichte erfinden.',
+ wand:'Das Zauberbuch! Tipp auf einen Zauber und probier ihn aus.',duo:'Zusammen spielen! Papa oder Mama scannen den Code mit dem Handy.',sky:'Was ist heute am Himmel los? Tipp auf Vorlesen.'};
+function openWorld(id){show('vW');act='entdecken:'+id;const t0=Date.now();({adv:wAdv,read:wRead,duo:wDuo,story:wStory,ask:wAsk,journey:wJourney,hunt:wHunt,move:wMove,sky:wSky,serie:wSerie,wand:wWand})[id]();
+ setTimeout(()=>{if(view!=='vW'||spokeAt>=t0||act!=='entdecken:'+id)return;const t=id==='ask'?($('askQ')&&$('askQ').textContent):WINTRO[id];if(t)speak(t,'de',true)},700)}
 
 /* Geschichten-Erfinder */
 const HEROES=[['🦖','ein kleiner Dinosaurier','der kleine Dinosaurier'],['🧚','eine Fee','die Fee'],['🤖','ein Roboter','der Roboter'],['🦸','ein Superheld','der Superheld'],['🐉','ein Drache','der Drache'],['👦','ein mutiger Junge','der mutige Junge']];
@@ -3462,7 +3466,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={closeNight:()=>closeNight(),openWorld:id=>openWorld(id),tiles:()=>Object.keys(TILES),tile:k=>TILES[k].go(),games:()=>Object.keys(RUN),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
+window.__kb={spoke:()=>spokeAt,closeNight:()=>closeNight(),openWorld:id=>openWorld(id),tiles:()=>Object.keys(TILES),tile:k=>TILES[k].go(),games:()=>Object.keys(RUN),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
 window.__kb.zgen=zGen;window.__kb.zsim=zSim;window.__kb.zs=()=>ZS;window.__kb.ws=()=>WS;window.__kb.wimgen=wimGen;
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}

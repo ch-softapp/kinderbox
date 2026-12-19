@@ -156,3 +156,13 @@ test('Sprachausgabe: alter Zwischenspeicher mit falscher Stimme wird einmalig au
   new TTS({ azure: { key: 'k' }, cmd: [], fallbackCmd: [] }, dir, {});
   assert.ok(!fs.existsSync(path.join(c, 'alt.wav'))); assert.ok(fs.existsSync(path.join(c, 'gut.wav')));
 });
+
+test('Sprachausgabe: Ersatz für das Wesen ist ebenfalls eine Frauenstimme', async () => {
+  const dir = tmpDir();
+  const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\necho "$2" > "$4"\n', { mode: 0o755 });
+  const voices = { erzaehler: path.join(dir, 'thorsten.onnx'), held: path.join(dir, 'kerstin.onnx'), andere: path.join(dir, 'karlsson.onnx') };
+  for (const v of Object.values(voices)) fs.writeFileSync(v, 'x');
+  const tts = new TTS({ azure: { key: 'k' }, cmd: [piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }, dir, { fetchImpl: async () => { throw new Error('offline'); } });
+  assert.match(fs.readFileSync(await tts.file('Hallo', 'wesen'), 'utf8'), /kerstin/);
+  assert.match(fs.readFileSync(await tts.file('Hallo', 'andere'), 'utf8'), /karlsson/); // Nebenfiguren bleiben wie gewählt
+});
