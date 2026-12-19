@@ -1098,7 +1098,7 @@ function renderGames(){const out=S.gameLim&&S.gameUsed>=S.gameLim*60;
  const gs=(S.gTab==='woche'||S.weekOnly?weekGames():pool.filter(id=>(GAMES.find(g=>g.id===id)||{}).cat===S.gTab)).map(id=>GAMES.find(g=>g.id===id)).filter(Boolean);
  const html=gs.length?`<div class="home${gs.length>6?' n4':''}">${gs.map(g=>`<button class="card" data-g="${g.id}" ${out?'disabled style="opacity:.4"':''} aria-label="${g.t}">${cover(g)}${LVDEF[g.id]?`<span class="lvc">Stufe ${lvl(g.id)+1}</span>`:''}<span class="ttl">${g.t}</span></button>`).join('')}</div>`:'';
  $('gameGrid').innerHTML=html||'<p class="note">Im Elternbereich sind gerade keine Spiele eingeschaltet.</p>'}
-$('gameTabs').onclick=e=>{const b=e.target.closest('[data-gt]');if(!b)return;S.gTab=b.dataset.gt;save();renderGames();speak(b.textContent.replace(/\p{Extended_Pictographic}/gu,'').trim(),'de',true)};
+$('gameTabs').onclick=e=>{const b=e.target.closest('[data-gt]');if(!b)return;S.gTab=b.dataset.gt;save();renderGames();sayM(b.textContent.replace(/\p{Extended_Pictographic}/gu,'').trim())};
 $('gameGrid').onclick=e=>{const b=e.target.closest('[data-g]');if(b&&!b.disabled&&armed(b))startGame(b.dataset.g)};
 
 
@@ -2049,7 +2049,7 @@ let backTo=null;
 function lvPick(id){if(!LVDEF[id])return false;const p=gp(id),top=Math.max(p.top||0,lvl(id));p.top=top;if(top<1)return false;
  const g=GAMES.find(x=>x.id===id)||{t:'',ico:''};game=id;setScene(id);
  $('vGame').innerHTML=head(g.t)+`<p class="prompt"><span class="pt">Wie willst du spielen?</span></p><div class="lvp">${LVDEF[id].slice(0,top+1).map((n,i)=>`<button class="lvk${i===lvl(id)?' cur':''}" data-l="${i}" aria-label="${i===lvl(id)?'Weiter auf ':''}Stufe ${i+1}: ${esc(n)}"><b>${i===lvl(id)?'▶ Weiter':'Stufe '+(i+1)}</b><span>${'⭐'.repeat(Math.min(i+1,5))}</span><small>${i===lvl(id)?'Stufe '+(i+1)+' · ':''}${esc(n)}</small></button>`).join('')}</div>`;
- setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))speak(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`,'de',true)},250);
+ setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))sayM(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`)},250);
  $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]();gameIntro(id)};return true}
 const INTRO={memory:'Finde die Paare! Dreh immer zwei Karten um.',puzzle:'Setz das Bild zusammen! Zieh die Teile an den richtigen Platz.',maulwurf:'Hau die Maulwürfe, bevor sie wieder verschwinden! Drück auf Los.',
  simon:'Merk dir die Farben und tipp sie nach!',mixer:'Tipp auf die Knöpfe und mach lustige Geräusche!',malen:'Mal ein schönes Bild!',rhythmus:'Hör gut zu und klopf den Rhythmus nach!',quiz:'Zu welchem Hörspiel willst du Fragen? Tipp auf ein Hörspiel.',ballons:'Ballon-Party! Tipp die Ballons an, damit sie platzen.'};
@@ -2684,7 +2684,9 @@ let armB=null,armT=0;
 let mSaid='',mT=0;
 function menuLabel(b){let t=b.getAttribute('aria-label')||b.getAttribute('title')||'';if(!t){t=(b.innerText||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,2).join('. ')}
  return t.replace(/\p{Extended_Pictographic}|️|‍|[‹›▶⏳]/gu,' ').replace(/\s+/g,' ').trim().slice(0,80)}
-function sayMenu(t){if(!t||S.readAlong===false||(S.speech||'wenig')==='aus')return;t=String(t).replace(/\p{Extended_Pictographic}|️|‍|[‹›]/gu,' ').replace(/\s+/g,' ').trim();if(!t||(t===mSaid&&Date.now()-mT<1500))return;mSaid=t;mT=Date.now();if(!TTS&&BOX&&BOX.tts){sayAwait(t,'menu').catch(()=>{});return}speak(t,'de',true)}
+/* Menü und Untermenüs: immer die Pi-Stimme (Azure bleibt für die Spiele) */
+function sayM(t){if(!t)return Promise.resolve();if(!TTS&&BOX&&BOX.tts)return sayAwait(t,'menu').catch(()=>{});return speak(t,'de',true)}
+function sayMenu(t){if(!t||S.readAlong===false||(S.speech||'wenig')==='aus')return;t=String(t).replace(/\p{Extended_Pictographic}|️|‍|[‹›]/gu,' ').replace(/\s+/g,' ').trim();if(!t||(t===mSaid&&Date.now()-mT<1500))return;mSaid=t;mT=Date.now();sayM(t)}
 document.addEventListener('click',e=>{const b=e.target.closest('button,.card,.tile,[role=button],a');if(!b||b.dataset.nosay!=null)return;
  if(b.closest('#vGame')&&!(b.matches('[data-back]')||b.closest('.rb-wrap,.tk-wrap')))return;
  if(b.closest('#parents,#pinOv,#pinBox'))return;
@@ -2945,12 +2947,12 @@ const favKey=b=>b.dataset.g?'g:'+b.dataset.g:b.dataset.s?'s:'+b.dataset.s:b.data
 function renderFav(){const fs=(S.favs||[]).map(k=>[k,favItem(k)]).filter(x=>x[1]);
  $('favGrid').innerHTML=fs.map(([k,x])=>`<button class="card fav" data-fk="${k}" aria-label="${esc(x.t)}">${cover(x.o)}${x.live?'<span class="badge" style="background:#ff3b5c">🔴 Live</span>':''}<span class="ttl">${esc(x.t)}</span></button>`).join('');
  const tip='Halte deinen Finger lange auf ein Spiel oder Hörspiel. Dann kommt es hierher zu deinen Lieblingen.';
- $('favNote').textContent=fs.length?'Lange drücken nimmt etwas wieder heraus.':'💡 '+tip;if(!fs.length)speak(tip,'de',true)}
+ $('favNote').textContent=fs.length?'Lange drücken nimmt etwas wieder heraus.':'💡 '+tip;if(!fs.length)sayM(tip)}
 $('favGrid').onclick=e=>{const b=e.target.closest('[data-fk]');if(b&&armed(b)){const x=favItem(b.dataset.fk);if(x)x.go()}};
 function favToggle(b){const k=favKey(b);if(!k)return;S.favs=S.favs||[];const i=S.favs.indexOf(k),name=b.getAttribute('aria-label')||'';
- if(i>=0){S.favs.splice(i,1);tone(330,.12);speak(name+' ist nicht mehr bei deinen Lieblingen.','de',true)}
- else{if(S.favs.length>=FAVMAX){tone(220,.2);speak('Du hast schon '+FAVMAX+' Lieblinge. Nimm erst einen heraus.','de',true);return}
-  S.favs.push(k);tone(880,.08);setTimeout(()=>tone(1175,.1),90);speak(name+' ist jetzt bei deinen Lieblingen!','de',true);
+ if(i>=0){S.favs.splice(i,1);tone(330,.12);sayM(name+' ist nicht mehr bei deinen Lieblingen.')}
+ else{if(S.favs.length>=FAVMAX){tone(220,.2);sayM('Du hast schon '+FAVMAX+' Lieblinge. Nimm erst einen heraus.');return}
+  S.favs.push(k);tone(880,.08);setTimeout(()=>tone(1175,.1),90);sayM(name+' ist jetzt bei deinen Lieblingen!');
   const r=b.getBoundingClientRect(),h=document.createElement('div');h.className='favpop';h.textContent='❤️';h.style.left=(r.left+r.width/2)+'px';h.style.top=(r.top+r.height/2)+'px';document.body.append(h);setTimeout(()=>h.remove(),900)}
  save();favMark();if(view==='vFav')renderFav()}
 const FAVSEL='#gameGrid [data-g],#libGrid [data-s],#worldGrid [data-w],#hubGrid [data-h],#favGrid [data-fk]';
