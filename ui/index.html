@@ -2069,7 +2069,7 @@ function stopRead(){RD++;stopSpeech();document.querySelectorAll('.rd').forEach(e
 async function readAlong(steps,lang='de'){const tok=++RD;stopSpeech();document.querySelectorAll('.rd').forEach(e=>e.classList.remove('rd'));
  if((S.speech||'wenig')==='aus')return;
  for(const [el,t] of steps){if(tok!==RD)return;if(!t)continue;if(el)el.classList.add('rd');
-  try{await Promise.race([sayAwait(t,lang==='en'?'en':'erzaehler'),new Promise(r=>setTimeout(r,2500+String(t).length*110))])}catch(e){}
+  try{await Promise.race([sayAwait(t,lang==='en'?'en':'erzaehler'),new Promise(r=>setTimeout(r,(BOX&&BOX.tts?12000:2500)+String(t).length*110))])}catch(e){}
   if(el)el.classList.remove('rd');if(tok!==RD)return;await new Promise(r=>setTimeout(r,220))}}
 const readOn=()=>S.readAlong!==false;
 function readRound(say,lang){const v=$('vGame').querySelector('.prompt .pt'),steps=[[v,say]];
@@ -2725,9 +2725,9 @@ const PMAP={erzaehler:[1,.9],held:[1.05,.92],freund:[1.12,.92],andere:[.97,.9],w
 let boxAudio=null;
 function sayAwait(text,role='erzaehler'){spokeAt=Date.now();return new Promise((res,rej)=>{if((S.speech||'wenig')==='aus'){setTimeout(res,Math.min(6000,String(text).length*60));return}
  if(TTS){TTS.speak(String(text).slice(0,1900),{voice:role==='erzaehler'?(S.ai.voice||'rounded'):(S.multiVoice===false?(S.ai.voice||'rounded'):VMAP[role]||'rounded'),language:'de',rate:.9}).then(res,rej);return}
- if(BOX&&BOX.tts){try{if(boxAudio)boxAudio.pause();const au=new Audio('api/tts?voice='+encodeURIComponent(S.multiVoice===false&&role!=='en'?'erzaehler':role)+'&text='+encodeURIComponent(text));boxAudio=au;au.volume=S.vol/10;au.onended=()=>res();au.onerror=()=>res();au.onpause=()=>{if(!au.ended)rej({code:'viewer_stopped'})};au.play().catch(()=>res())}catch(e){res()}return}
+ if(BOX&&BOX.tts){try{if(boxAudio){boxAudio.pause();try{boxAudio.removeAttribute('src');boxAudio.load()}catch(e){}}const au=new Audio('api/tts?voice='+encodeURIComponent(S.multiVoice===false&&role!=='en'?'erzaehler':role)+'&text='+encodeURIComponent(text));boxAudio=au;au.volume=S.vol/10;au.onended=()=>res();au.onerror=()=>res();au.onpause=()=>{if(!au.ended)rej({code:'viewer_stopped'})};au.play().catch(()=>res())}catch(e){res()}return}
  try{const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';const pv=pickVoice('de');if(pv)u.voice=pv;const pm=S.multiVoice===false?[1,.9]:(PMAP[role]||[1,.9]);u.pitch=pm[0];u.rate=pm[1];u.volume=S.vol/10;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
-function stopSpeech(){try{TTS&&TTS.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(boxAudio){boxAudio.pause();boxAudio=null}}
+function stopSpeech(){try{TTS&&TTS.stop()}catch(e){}try{speechSynthesis.cancel()}catch(e){}if(boxAudio){boxAudio.pause();try{boxAudio.removeAttribute('src');boxAudio.load()}catch(e){}boxAudio=null}}
 
 /* ---------- Box-Wesen ---------- */
 S.pet=Object.assign({name:'',color:'#ff8fb1',earned:0,wear:[],greet:''},S.pet||{});if(!S.pet.earned&&S.stars)S.pet.earned=S.stars;

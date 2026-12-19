@@ -133,20 +133,35 @@ test('Ohne Azure und ohne Piper gibt es keine Roboterstimme', async () => {
   await assert.rejects(tts.file('Hallo', 'erzaehler'));
 });
 
-test('Sprachausgabe: Azure-Pause bei zu vielen Anfragen – Ersatzstimme wird nicht unter dem Azure-Namen gespeichert', async () => {
-  const dir = tmpDir(); let n = 0, ok = false;
-  const f = async () => { n++; return ok ? { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') } : { ok: false, status: 429, headers: { get: () => '5' } }; };
+test('Sprachausgabe: bei zu vielen Anfragen wartet die Box auf Azure statt die Pi-Stimme zu nehmen', async () => {
+  const dir = tmpDir(); let n = 0;
+  const f = async () => { n++; return n === 1 ? { ok: false, status: 429, headers: { get: () => '1' } } : { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') }; };
   const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\ncat >/dev/null\necho "$2" > "$4"\n', { mode: 0o755 });
-  const voices = { erzaehler: path.join(dir, 'thorsten.onnx'), held: path.join(dir, 'kerstin.onnx') };
-  for (const v of Object.values(voices)) fs.writeFileSync(v, 'x');
+  const voices = { erzaehler: path.join(dir, 'thorsten.onnx') }; fs.writeFileSync(voices.erzaehler, 'x');
   const tts = new TTS({ azure: { key: 'k' }, cmd: ['sh', piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }, dir, { fetchImpl: f });
+  const waits = []; tts.sleep = async ms => { waits.push(ms); };
   const a = await tts.file('Hallo Welt');
-  assert.match(a, /\.ersatz\.wav$/);                                  // Ersatz, nicht unter dem Azure-Namen
-  assert.match(fs.readFileSync(a, 'utf8'), /kerstin/);                // Frauenstimme statt Thorsten
-  assert.equal(await tts.file('Hallo Welt'), a); assert.equal(n, 1);  // während der Pause kein neuer Azure-Versuch
-  tts.azPause = 0; ok = true;
-  const b = await tts.file('Hallo Welt');                             // nach der Pause wieder Azure
-  assert.doesNotMatch(b, /ersatz/); assert.equal(fs.readFileSync(b, 'utf8'), 'RIFFazure');
+  assert.equal(fs.readFileSync(a, 'utf8'), 'RIFFazure'); assert.doesNotMatch(a, /ersatz/); assert.equal(n, 2); assert.ok(waits[0] >= 2000);
+});
+
+test('Sprachausgabe: höchstens 18 Azure-Anfragen pro Minute, danach wird gewartet', async () => {
+  const dir = tmpDir(); let n = 0;
+  const tts = new TTS({ azure: { key: 'k' }, cmd: [], fallbackCmd: [] }, dir, { fetchImpl: async () => { n++; return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFF') }; } });
+  const waits = []; tts.sleep = async ms => { waits.push(ms); tts.azLog = tts.azLog.map(t => t - 61000); };
+  for (let i = 0; i < 19; i++) await tts.file('Satz ' + i);
+  assert.equal(n, 19); assert.equal(waits.length, 1);
+});
+
+test('Sprachausgabe: ohne Internet Pi-Stimme, aber nicht unter dem Azure-Namen gespeichert; abgebrochene Anfragen kosten nichts', async () => {
+  const dir = tmpDir(); let n = 0, online = false;
+  const f = async () => { n++; if (!online) throw new Error('offline'); return { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') }; };
+  const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\ncat >/dev/null\necho "$2" > "$4"\n', { mode: 0o755 });
+  const voices = { erzaehler: path.join(dir, 'thorsten.onnx') }; fs.writeFileSync(voices.erzaehler, 'x');
+  const tts = new TTS({ azure: { key: 'k' }, cmd: ['sh', piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }, dir, { fetchImpl: f });
+  const a = await tts.file('Hallo'); assert.match(a, /\.ersatz\.wav$/);
+  online = true; tts.azPause = 0;
+  assert.equal(fs.readFileSync(await tts.file('Hallo'), 'utf8'), 'RIFFazure');
+  const before = n; await assert.rejects(tts.file('Schon weiter', 'erzaehler', { aborted: () => true })); assert.equal(n, before);
 });
 
 test('Sprachausgabe: alter Zwischenspeicher mit falscher Stimme wird einmalig aufgeräumt', () => {
@@ -155,14 +170,4 @@ test('Sprachausgabe: alter Zwischenspeicher mit falscher Stimme wird einmalig au
   fs.writeFileSync(path.join(c, 'alt.wav'), wav(22050)); fs.writeFileSync(path.join(c, 'gut.wav'), wav(24000));
   new TTS({ azure: { key: 'k' }, cmd: [], fallbackCmd: [] }, dir, {});
   assert.ok(!fs.existsSync(path.join(c, 'alt.wav'))); assert.ok(fs.existsSync(path.join(c, 'gut.wav')));
-});
-
-test('Sprachausgabe: Ersatz für das Wesen ist ebenfalls eine Frauenstimme', async () => {
-  const dir = tmpDir();
-  const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\ncat >/dev/null\necho "$2" > "$4"\n', { mode: 0o755 });
-  const voices = { erzaehler: path.join(dir, 'thorsten.onnx'), held: path.join(dir, 'kerstin.onnx'), andere: path.join(dir, 'karlsson.onnx') };
-  for (const v of Object.values(voices)) fs.writeFileSync(v, 'x');
-  const tts = new TTS({ azure: { key: 'k' }, cmd: ['sh', piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }, dir, { fetchImpl: async () => { throw new Error('offline'); } });
-  assert.match(fs.readFileSync(await tts.file('Hallo', 'wesen'), 'utf8'), /kerstin/);
-  assert.match(fs.readFileSync(await tts.file('Hallo', 'andere'), 'utf8'), /karlsson/); // Nebenfiguren bleiben wie gewählt
 });

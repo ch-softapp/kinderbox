@@ -60,7 +60,7 @@ const xml = s => String(s).replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;',
 export class TTS {
   constructor(cfg, dataDir, { fetchImpl = fetch, voicesFor = () => ({}) } = {}) {
     this.cfg = cfg; this.dir = path.join(dataDir, 'tts-cache'); fs.mkdirSync(this.dir, { recursive: true });
-    this.queue = Promise.resolve(); this.fetch = fetchImpl; this.voicesFor = voicesFor; this.azPause = 0;
+    this.queue = Promise.resolve(); this.fetch = fetchImpl; this.voicesFor = voicesFor; this.azPause = 0; this.azLog = []; this.sleep = ms => new Promise(r => setTimeout(r, ms));
     this.cleanOnce();
   }
   /** Früher landete der Piper-Ersatz (Männerstimme) dauerhaft unter dem Azure-Namen im Zwischenspeicher.
@@ -85,7 +85,7 @@ export class TTS {
     return m;
   }
   azureVoice(role) { const chosen = this.voicesFor() || {}; return chosen[role] || this.cfg.azure?.voices?.[role] || AZURE_DEFAULT[role] || AZURE_DEFAULT.erzaehler; }
-  file(text, voice = 'erzaehler') {
+  file(text, voice = 'erzaehler', { aborted } = {}) {
     text = String(text).replace(/\s+/g, ' ').trim().slice(0, 1500);
     if (!text) throw Object.assign(new Error('Kein Text'), { status: 400 });
     if (voice.startsWith('az:')) { if (!AZURE_VOICES[voice.slice(3)]) voice = 'erzaehler'; }
@@ -95,10 +95,23 @@ export class TTS {
     if (fs.existsSync(out)) return Promise.resolve(out);
     const fb = out.replace(/\.wav$/, '.ersatz.wav');
     if (this.azure && Date.now() < this.azPause && fs.existsSync(fb)) return Promise.resolve(fb);
-    // nacheinander erzeugen, damit der Pi nicht überlastet
-    const job = this.queue.then(() => this.make(text, voice, out));
+    // nacheinander erzeugen, damit der Pi nicht überlastet (und Azure nicht zu viele Anfragen auf einmal bekommt)
+    const job = this.queue.then(() => {
+      // Das Kind ist schon weiter (Anfrage abgebrochen)? Dann kein Azure-Kontingent dafür verbrauchen.
+      if (aborted?.() && !fs.existsSync(out)) throw Object.assign(new Error('abgebrochen'), { status: 499 });
+      return this.make(text, voice, out, aborted);
+    });
     this.queue = job.catch(() => {});
     return job;
+  }
+  /** Höchstens azPerMin Azure-Anfragen pro Minute (Gratis-Tarif: 20) – sonst warten, bis wieder Platz ist. */
+  async azSlot() {
+    const lim = this.cfg.azure?.perMin || 18;
+    for (;;) {
+      const now = Date.now(); this.azLog = this.azLog.filter(t => now - t < 60000);
+      if (this.azLog.length < lim) { this.azLog.push(now); return; }
+      await this.sleep(this.azLog[0] + 60000 - now + 50);
+    }
   }
   async azureMake(text, voice, tmp) {
     const a = this.cfg.azure, name = voice.startsWith('az:') ? voice.slice(3) : this.azureVoice(voice);
@@ -107,35 +120,35 @@ export class TTS {
     const r = await this.fetch(`https://${a.region || 'westeurope'}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: 'POST', signal: AbortSignal.timeout(8000), headers: { 'Ocp-Apim-Subscription-Key': a.key, 'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm', 'User-Agent': 'kinderbox' }, body: ssml
     });
-    if (!r.ok) {
-      // Kostenloser Azure-Tarif: höchstens 20 Sätze pro Minute – kurz Pause machen statt dauernd anzuklopfen
-      if (r.status === 429) { const ra = Number(r.headers?.get?.('retry-after')) || 15; this.azPause = Date.now() + Math.min(60, Math.max(5, ra)) * 1000; }
-      throw Object.assign(new Error('Azure-Sprachausgabe: ' + r.status), { status: r.status });
-    }
+    if (!r.ok) throw Object.assign(new Error('Azure-Sprachausgabe: ' + r.status), { status: r.status, retryAfter: Number(r.headers?.get?.('retry-after')) || 0 });
     fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer()));
   }
-  async make(text, voice, out) {
+  async make(text, voice, out, aborted) {
     if (fs.existsSync(out)) return out;
     const tmp = out + '.tmp.wav';
-    let ersatz = false;
     if (this.azure) {
+      // Mit Internet IMMER Azure: Der Gratis-Tarif erlaubt nur 20 Sätze pro Minute – dann lieber kurz warten als die Pi-Stimme.
+      // Nur ohne Internet (oder wenn Azure kaputt ist) kommt die Pi-Stimme, und die wird nicht unter dem Azure-Namen gespeichert.
       if (Date.now() >= this.azPause) {
-        try { await this.azureMake(text, voice, tmp); fs.renameSync(tmp, out); this.prune(); return out; }
-        catch (e) {
-          // offline oder Azure hängt: eine Minute lang nicht mehr probieren, sonst wartet jedes Wort auf die Zeitüberschreitung
-          if (e.status !== 429 && !(e.status >= 400 && e.status < 429)) this.azPause = Math.max(this.azPause, Date.now() + 60000);
-          if (!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length)) throw e;
+        for (let tries = 0; ; tries++) {
+          await this.azSlot();
+          if (aborted?.()) throw Object.assign(new Error('abgebrochen'), { status: 499 });
+          try { await this.azureMake(text, voice, tmp); fs.renameSync(tmp, out); this.prune(); return out; }
+          catch (e) {
+            if (e.status === 429 && tries < 4) { await this.sleep(Math.min(20, Math.max(2, e.retryAfter || 5)) * 1000); continue; }
+            if (e.status === 429) throw e; // Azure bleibt dicht: lieber still als falsche Stimme
+            if (e.status === 401 || e.status === 403) throw e; // Schlüssel falsch – Eltern sehen den Fehler
+            this.azPause = Math.max(this.azPause, Date.now() + 60000); // offline/Zeitüberschreitung: eine Minute lang nicht mehr probieren
+            break;
+          }
         }
-      } else if (!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length)) throw Object.assign(new Error('Azure-Sprachausgabe: kurz zu viele Anfragen'), { status: 429 });
-      // Ersatz (offline oder Azure-Pause): Piper – aber NICHT unter dem Azure-Namen speichern, beim nächsten Mal wieder Azure.
-      // Und eine Frauenstimme, damit es zur gewählten Azure-Stimme passt.
-      ersatz = true; out = out.replace(/\.wav$/, '.ersatz.wav');
+      }
+      if (!(this.cfg.cmd?.length || this.cfg.fallbackCmd?.length)) throw Object.assign(new Error('Sprachausgabe gerade nicht erreichbar'), { status: 503 });
+      out = out.replace(/\.wav$/, '.ersatz.wav');
       if (fs.existsSync(out)) return out;
     }
     const role = voice.startsWith('az:') ? 'erzaehler' : voice;
-    // Ersatz für Azure: Rollen ohne eigene Pi-Stimme (Erzählerin, Wesen) bekommen die Frauenstimme statt Thorsten
-    const female = ersatz && role !== 'en' && role !== 'andere' && (role === 'erzaehler' || !this.cfg.voices?.[role]) && this.cfg.voices?.held;
-    const model = female ? this.modelFor('held') : this.modelFor(role);
+    const model = this.modelFor(role);
     try {
       if (this.cfg.cmd?.length && model && fs.existsSync(model)) await run(this.cfg.cmd[0], fill(this.cfg.cmd.slice(1), { model, out: tmp }), { input: text, timeout: 120000 });
       else throw new Error('Piper-Stimme fehlt');

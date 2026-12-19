@@ -487,7 +487,8 @@ export function createApp(cfg, deps = {}) {
     // ---- KI, Sprache, Haus ----
     if (m === 'POST' && p === '/api/ai') { need(req, local || authed(req)); const { prompt } = await readJson(req, 1e5); return send(res, 200, { text: await ai.text(String(prompt || '')) }); }
     if (m === 'GET' && p === '/api/tts') {
-      const f = await tts.file(url.searchParams.get('text') || '', url.searchParams.get('voice') || 'erzaehler');
+      let gone = false; res.on('close', () => { if (!res.writableEnded) gone = true; });
+      const f = await tts.file(url.searchParams.get('text') || '', url.searchParams.get('voice') || 'erzaehler', { aborted: () => gone });
       return sendFile(req, res, f, 'max-age=604800');
     }
     if (p === '/api/keys' && m === 'GET') { need(req, authed(req)); return send(res, 200, keyInfo()); }
