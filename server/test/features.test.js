@@ -8,6 +8,7 @@ import { createApp } from '../src/app.js';
 import { Updater } from '../src/updater.js';
 import { Weather } from '../src/memories.js';
 import { tmpDir, testConfig, FakeMpv, fakeFetch } from './helpers.js';
+import { TTS } from '../src/services.js';
 
 function releaseTarball(dir, marker) {
   const src = path.join(dir, 'src-' + marker, 'ch-softapp-kinderbox-abc');
@@ -130,4 +131,28 @@ test('Ohne Azure und ohne Piper gibt es keine Roboterstimme', async () => {
   const { TTS } = await import('../src/services.js');
   const tts = new TTS({ cmd: ['gibt-es-nicht'], voices: {}, fallbackCmd: [] }, tmpDir());
   await assert.rejects(tts.file('Hallo', 'erzaehler'));
+});
+
+test('Sprachausgabe: Azure-Pause bei zu vielen Anfragen – Ersatzstimme wird nicht unter dem Azure-Namen gespeichert', async () => {
+  const dir = tmpDir(); let n = 0, ok = false;
+  const f = async () => { n++; return ok ? { ok: true, status: 200, arrayBuffer: async () => Buffer.from('RIFFazure') } : { ok: false, status: 429, headers: { get: () => '5' } }; };
+  const piper = path.join(dir, 'piper.sh'); fs.writeFileSync(piper, '#!/bin/sh\necho "$2" > "$4"\n', { mode: 0o755 });
+  const voices = { erzaehler: path.join(dir, 'thorsten.onnx'), held: path.join(dir, 'kerstin.onnx') };
+  for (const v of Object.values(voices)) fs.writeFileSync(v, 'x');
+  const tts = new TTS({ azure: { key: 'k' }, cmd: [piper, '-m', '{model}', '-f', '{out}'], voices, fallbackCmd: [] }, dir, { fetchImpl: f });
+  const a = await tts.file('Hallo Welt');
+  assert.match(a, /\.ersatz\.wav$/);                                  // Ersatz, nicht unter dem Azure-Namen
+  assert.match(fs.readFileSync(a, 'utf8'), /kerstin/);                // Frauenstimme statt Thorsten
+  assert.equal(await tts.file('Hallo Welt'), a); assert.equal(n, 1);  // während der Pause kein neuer Azure-Versuch
+  tts.azPause = 0; ok = true;
+  const b = await tts.file('Hallo Welt');                             // nach der Pause wieder Azure
+  assert.doesNotMatch(b, /ersatz/); assert.equal(fs.readFileSync(b, 'utf8'), 'RIFFazure');
+});
+
+test('Sprachausgabe: alter Zwischenspeicher mit falscher Stimme wird einmalig aufgeräumt', () => {
+  const dir = tmpDir(), c = path.join(dir, 'tts-cache'); fs.mkdirSync(c);
+  const wav = rate => { const b = Buffer.alloc(44); b.write('RIFF', 0); b.writeUInt32LE(rate, 24); return b; };
+  fs.writeFileSync(path.join(c, 'alt.wav'), wav(22050)); fs.writeFileSync(path.join(c, 'gut.wav'), wav(24000));
+  new TTS({ azure: { key: 'k' }, cmd: [], fallbackCmd: [] }, dir, {});
+  assert.ok(!fs.existsSync(path.join(c, 'alt.wav'))); assert.ok(fs.existsSync(path.join(c, 'gut.wav')));
 });

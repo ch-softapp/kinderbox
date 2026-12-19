@@ -889,7 +889,8 @@ function pickVoice(lang){try{const vs=speechSynthesis.getVoices().filter(v=>v.la
  const ok=vs.filter(v=>!bad.test(v.name));const pref=/anna|helena|petra|katja|vicki|marlene|hedda|female|premium|enhanced|natural/i;
  return ok.find(v=>pref.test(v.name)&&/premium|enhanced|natural/i.test(v.name))||ok.find(v=>pref.test(v.name))||ok[0]||vs[0]}catch(e){return null}}
 function speakLocal(t,lang){return new Promise(res=>{try{const u=new SpeechSynthesisUtterance(t);u.lang=lang==='en'?'en-US':'de-DE';const v=pickVoice(lang);if(v)u.voice=v;u.rate=.9;u.pitch=1;u.volume=Math.min(1,S.vol/10);u.onend=u.onerror=()=>res();speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){res()}})}
-function speak(t,lang='de',explicit=false){if(!t)return Promise.resolve();if(window.__speakHook)return window.__speakHook(t);const sm=S.speech||'wenig';if(sm==='aus')return Promise.resolve();if(sm==='wenig'&&!explicit)return Promise.resolve();if(!TTS){if(BOX&&BOX.tts)return sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return speakLocal(t,lang)}
+let spokeAt=0;
+function speak(t,lang='de',explicit=false){if(!t)return Promise.resolve();spokeAt=Date.now();if(window.__speakHook)return window.__speakHook(t);const sm=S.speech||'wenig';if(sm==='aus')return Promise.resolve();if(sm==='wenig'&&!explicit)return Promise.resolve();if(!TTS){if(BOX&&BOX.tts)return sayAwait(t,lang==='en'?'en':'erzaehler').catch(()=>{});return speakLocal(t,lang)}
  const parts=String(t).split(/\n+/).map(x=>x.trim()).filter(Boolean),v=(S.ai&&S.ai.voice)||'rounded';
  let pr;try{pr=parts.length>1?TTS.speak(parts.map(x=>({text:x.slice(0,1900),voice:v,language:lang}))):TTS.speak(parts[0].slice(0,1900),{voice:v,language:lang})}catch(e){return speakLocal(t,lang)}
  return pr.then(()=>{},err=>{const c=err&&err.code;if(c==='not_granted'){TTS=null;return speakLocal(t,lang)}else if(c==='rate_limited')return speakLocal(t,lang)})}
@@ -2049,8 +2050,13 @@ function lvPick(id){if(!LVDEF[id])return false;const p=gp(id),top=Math.max(p.top
  const g=GAMES.find(x=>x.id===id)||{t:'',ico:''};game=id;setScene(id);
  $('vGame').innerHTML=head(g.t)+`<p class="prompt"><span class="pt">Wie willst du spielen?</span></p><div class="lvp">${LVDEF[id].slice(0,top+1).map((n,i)=>`<button class="lvk${i===lvl(id)?' cur':''}" data-l="${i}" aria-label="${i===lvl(id)?'Weiter auf ':''}Stufe ${i+1}: ${esc(n)}"><b>${i===lvl(id)?'▶ Weiter':'Stufe '+(i+1)}</b><span>${'⭐'.repeat(Math.min(i+1,5))}</span><small>${i===lvl(id)?'Stufe '+(i+1)+' · ':''}${esc(n)}</small></button>`).join('')}</div>`;
  setTimeout(()=>{if(game===id&&$('vGame').querySelector('.lvp'))speak(`Wie willst du spielen? Weiter auf Stufe ${lvl(id)+1}, oder eine leichtere Stufe?`,'de',true)},250);
- $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]()};return true}
-function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;if(!fromJ&&lvPick(id))return;game=id;setScene(id);act='spiel:'+id;RUN[id]()}
+ $('vGame').querySelector('.lvp').onclick=e=>{const b=e.target.closest('[data-l]');if(!b)return;const l=+b.dataset.l;if(l!==lvl(id)){p.lv=l;p.xp=0;save()}act='spiel:'+id;RUN[id]();gameIntro(id)};return true}
+const INTRO={memory:'Finde die Paare! Dreh immer zwei Karten um.',puzzle:'Setz das Bild zusammen! Zieh die Teile an den richtigen Platz.',maulwurf:'Hau die Maulwürfe, bevor sie wieder verschwinden! Drück auf Los.',
+ simon:'Merk dir die Farben und tipp sie nach!',mixer:'Tipp auf die Knöpfe und mach lustige Geräusche!',malen:'Mal ein schönes Bild!',rhythmus:'Hör gut zu und klopf den Rhythmus nach!',quiz:'Zu welchem Hörspiel willst du Fragen? Tipp auf ein Hörspiel.'};
+/* Liest die Aufgabe vor, wenn das Spiel selbst nichts sagt (z. B. Dino-Lauf, Memory) */
+function gameIntro(id){const t0=Date.now();setTimeout(()=>{if(game!==id||spokeAt>=t0||!$('vGame').classList.contains('on'))return;
+ const pt=$('vGame').querySelector('.prompt .pt'),t=INTRO[id]||(pt&&pt.textContent.trim());if(t)speak(t.replace(/\p{Extended_Pictographic}/gu,''),'de',true)},700)}
+function startGame(id,fromJ){if(id!=='malen'&&gameLeft()<=0){gameLocked();return}backTo=fromJ?'journey':null;show('vGame');$('vGame').onclick=null;if(!fromJ&&lvPick(id))return;game=id;setScene(id);act='spiel:'+id;RUN[id]();gameIntro(id)}
 const head=(t,extra='')=>`<button class="back" data-back>‹ Alle Spiele</button><div class="ghead"><h2>${t}</h2>${game?lvBadge(game):''}${S.gameLim&&game!=='malen'?`<span class="lvb" id="sandG">⏳ ${Math.ceil(gameLeft()/60)} Min</span>`:''}${extra}</div>${game&&SCENE[game]&&!['malen','mixer','musik','dirigent','anlauttabelle','ballons','korb','dino','rakete','monster','robo','trickfilm','scratch','wimmel','zahnrad'].includes(game)?buddyHtml():''}`;
 let winCb=null;
 function win(t,s,cb,btn='Nochmal'){$('winBtn').textContent=btn;$('winT').innerHTML=`<span class="wt">${/Stufe/.test(t)?'🏅':/Rekord|komplett/i.test(t+s)?'🏆':pick(['🎉','🌟','🥳','🏆'])}</span>`+esc(t);setTimeout(()=>{burst(innerWidth/2,innerHeight/2-60,36)},120);$('winS').textContent=s;winCb=cb;$('win').classList.add('on');fanfare()}
@@ -2713,7 +2719,7 @@ function parseJSON(t){const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)th
 const VMAP={erzaehler:'rounded',held:'airy',freund:'glassy',andere:'buttery',wesen:'glassy'};
 const PMAP={erzaehler:[1,.9],held:[1.05,.92],freund:[1.12,.92],andere:[.97,.9],wesen:[1.1,.92]};
 let boxAudio=null;
-function sayAwait(text,role='erzaehler'){return new Promise((res,rej)=>{if((S.speech||'wenig')==='aus'){setTimeout(res,Math.min(6000,String(text).length*60));return}
+function sayAwait(text,role='erzaehler'){spokeAt=Date.now();return new Promise((res,rej)=>{if((S.speech||'wenig')==='aus'){setTimeout(res,Math.min(6000,String(text).length*60));return}
  if(TTS){TTS.speak(String(text).slice(0,1900),{voice:role==='erzaehler'?(S.ai.voice||'rounded'):(S.multiVoice===false?(S.ai.voice||'rounded'):VMAP[role]||'rounded'),language:'de',rate:.9}).then(res,rej);return}
  if(BOX&&BOX.tts){try{if(boxAudio)boxAudio.pause();const au=new Audio('api/tts?voice='+encodeURIComponent(S.multiVoice===false&&role!=='en'?'erzaehler':role)+'&text='+encodeURIComponent(text));boxAudio=au;au.volume=S.vol/10;au.onended=()=>res();au.onerror=()=>res();au.onpause=()=>{if(!au.ended)rej({code:'viewer_stopped'})};au.play().catch(()=>res())}catch(e){res()}return}
  try{const u=new SpeechSynthesisUtterance(text);u.lang='de-DE';const pv=pickVoice('de');if(pv)u.voice=pv;const pm=S.multiVoice===false?[1,.9]:(PMAP[role]||[1,.9]);u.pitch=pm[0];u.rate=pm[1];u.volume=S.vol/10;u.onend=()=>res();u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}

@@ -120,7 +120,7 @@ test('Sprachausgabe erzeugt und speichert WAV', async t => {
   const s = await setup(); t.after(() => s.app.stop());
   const r = await s.req('/api/tts?voice=held&text=' + encodeURIComponent('Hallo Welt'));
   assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/wav'); assert.equal(r.body, 'RIFFHallo Welt');
-  const files = fs.readdirSync(path.join(s.cfg.dataDir, 'tts-cache'));
+  const files = fs.readdirSync(path.join(s.cfg.dataDir, 'tts-cache')).filter(f => f.endsWith('.wav'));
   assert.equal(files.length, 1);
   assert.equal((await s.req('/api/tts?text=')).status, 400);
 });
