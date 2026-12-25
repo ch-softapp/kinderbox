@@ -357,7 +357,8 @@ export function createApp(cfg, deps = {}) {
       return send(res, 200, { id: d.id, url: `media/drawings/${d.file}` });
     }
     if ((mm0 = p.match(/^\/api\/drawings\/([a-f0-9]{10})$/)) && m === 'DELETE') {
-      need(req, authed(req)); const i = recStore.data.drawings.findIndex(d => d.id === mm0[1]);
+      need(req, local || authed(req)); // das Kind darf an der Box seine eigenen Bilder löschen
+      const i = recStore.data.drawings.findIndex(d => d.id === mm0[1]);
       if (i >= 0) { const [d] = recStore.data.drawings.splice(i, 1); fs.rm(path.join(dataDir, 'media', 'drawings', d.file), () => {}); recStore.save(); }
       return send(res, 200, { ok: true });
     }

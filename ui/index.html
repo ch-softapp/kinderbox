@@ -672,7 +672,10 @@ html.kiosk,html.kiosk *{cursor:none!important}
 .wimit{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));line-height:1;padding:2px;cursor:pointer;user-select:none;transition:transform .2s}
 .wimit i{display:block}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow-y:auto;max-height:calc(100vh - 150px);padding:2px}.galp{padding:0;border-radius:14px;overflow:hidden;background:#fffdf8;aspect-ratio:1;box-shadow:0 3px 0 rgba(0,0,0,.25)}.galp img{width:100%;height:100%;object-fit:cover;display:block}
-.galbig{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center}.galbig img{max-width:94vw;max-height:88vh;border-radius:14px;background:#fffdf8}.galbig span{position:absolute;top:14px;right:18px;font-size:34px;color:#fff}.wimit i svg{width:100%;height:100%}
+.galbig{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center}.galbig img{max-width:94vw;max-height:88vh;border-radius:14px;background:#fffdf8}.galbig{flex-direction:column;gap:12px}.galbig img{max-height:78vh}.galbar{display:flex;gap:10px;align-items:center}.galdel{background:var(--red)!important;color:#fff}.galask{font-weight:800;font-size:18px;color:#fff}
+.stpick{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center}.stbox{background:var(--panel,#2f2a3a);border-radius:20px;padding:12px;width:min(94vw,900px);max-height:90vh;display:flex;flex-direction:column;gap:10px}
+.sttabs{display:flex;gap:8px;flex-wrap:wrap}.sttabs .on{background:#ffc93c;color:#1c1822}.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;overflow-y:auto}.stgrid button{font-size:40px;height:64px;border-radius:14px;background:#3a3245}
+.sw.stmore{font-size:22px}.wimit i svg{width:100%;height:100%}
 .wimit.got{animation:wimgot .6s forwards}.wimit.nope{animation:wimno .4s}
 @keyframes wimgot{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.6);filter:drop-shadow(0 0 10px #ffe066)}100%{transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 0 6px #3ddc97);opacity:.55}}
 @keyframes wimno{0%,100%{transform:translate(-50%,-50%) rotate(var(--r))}30%{transform:translate(-56%,-50%) rotate(var(--r))}70%{transform:translate(-44%,-50%) rotate(var(--r))}}
@@ -2275,16 +2278,28 @@ function mixer(){$('vGame').innerHTML=head('Geräusche-Mixer')+`<div class="mix"
  $('vGame').querySelector('.mix').onpointerdown=e=>{const b=e.target.closest('.pad');if(b)SOUNDS[b.dataset.s][3]()}}
 
 /* Malen & Stempeln */
-/* Meine Bilder: alle gespeicherten Bilder aus „Malen“ ansehen */
-async function malGallery(){let list=[];try{if(BOX){const j=await(await fetch('api/drawings')).json();list=(j.items||[]).map(x=>x.url).reverse()}}catch(e){}
- if(!list.length)list=(S.drawings||[]).filter(d=>/^(data:image\/|media\/drawings\/)/.test(d));
- $('vGame').innerHTML=head('🖼️ Meine Bilder','<button class="pill" id="gPaint">🎨 Malen</button>')+(list.length?`<div class="gal">${list.map((u,i)=>`<button class="galp" data-i="${i}"><img src="${esc(u)}" alt="Bild ${i+1}" loading="lazy"></button>`).join('')}</div>`:'<p class="prompt"><span class="pt">Noch keine Bilder. Mal etwas und tipp auf „Behalten“!</span></p>');
+/* Meine Bilder: alle gespeicherten Bilder aus „Malen“ ansehen und löschen */
+async function malGallery(){let list=[];try{if(BOX){const j=await(await fetch('api/drawings')).json();list=(j.items||[]).map(x=>({u:x.url,id:x.id})).reverse()}}catch(e){}
+ if(!list.length)list=(S.drawings||[]).filter(d=>/^(data:image\/|media\/drawings\/)/.test(d)).map(u=>({u}));
+ $('vGame').innerHTML=head('🖼️ Meine Bilder','<button class="pill" id="gPaint">🎨 Malen</button>')+(list.length?`<div class="gal">${list.map((x,i)=>`<button class="galp" data-i="${i}"><img src="${esc(x.u)}" alt="Bild ${i+1}" loading="lazy"></button>`).join('')}</div>`:'<p class="prompt"><span class="pt">Noch keine Bilder. Mal etwas und tipp auf „Behalten“!</span></p>');
  sayM(list.length?(list.length===1?'Hier ist dein Bild.':`Hier sind deine ${list.length} Bilder.`):'Noch keine Bilder. Mal etwas und tipp auf Behalten!');
  $('gPaint').onclick=malen;const g=$('vGame').querySelector('.gal');
- if(g)g.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const ov=document.createElement('div');ov.className='galbig';ov.innerHTML=`<img src="${esc(list[+b.dataset.i])}" alt=""><span>✕</span>`;ov.onclick=()=>ov.remove();$('vGame').append(ov)}}
+ if(g)g.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const x=list[+b.dataset.i];const ov=document.createElement('div');ov.className='galbig';
+  ov.innerHTML=`<img src="${esc(x.u)}" alt=""><div class="galbar"><button class="pill" data-a="back">◀ Zurück</button><button class="pill galdel" data-a="del">🗑️ Löschen</button></div>`;
+  ov.onclick=async ev=>{const a=ev.target.closest('[data-a]');if(!a){if(ev.target===ov)ov.remove();return}
+   if(a.dataset.a==='back'){ov.remove();return}
+   if(a.dataset.a==='del'){a.outerHTML='<span class="galask">Wirklich wegwerfen?</span><button class="pill galdel" data-a="yes">Ja, weg damit</button><button class="pill" data-a="back">Nein</button>';sayM('Willst du das Bild wirklich wegwerfen?');return}
+   if(a.dataset.a==='yes'){try{if(x.id)await fetch('api/drawings/'+x.id,{method:'DELETE'})}catch(e){}
+    S.drawings=(S.drawings||[]).filter(d=>d!==x.u&&!(x.id&&String(d).includes(x.id)));save();sweep(900,300,.25);sayM('Weg ist es!');ov.remove();malGallery()}};
+  $('vGame').append(ov)}}
 function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0','#ff8fb1','#6b4a2b','#1c1822','#fffdf8'],stamps=['⭐','❤️','🌸','🐶','🦋','🌈'];let col=colors[0],size=14,stamp=null;
+ const STAMPS={'Tiere':['🐶','🐱','🐭','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦆','🦉','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐢','🐍','🦖','🐙','🐠','🐬','🐳','🦈','🦀'],
+  'Natur':['🌸','🌻','🌷','🌹','🌼','🍀','🌳','🌲','🌴','🌵','🍄','🍁','🌈','☀️','🌙','⭐','🌟','☁️','❄️','⛄','🔥','💧','🌊','⛰️'],
+  'Essen':['🍎','🍐','🍊','🍋','🍌','🍉','🍇','🍓','🍒','🥕','🌽','🥨','🍕','🍔','🍟','🌭','🍦','🍩','🍪','🎂','🍭','🍫'],
+  'Sachen':['🚗','🚓','🚒','🚑','🚜','🚂','✈️','🚀','🚁','⛵','🚲','🏠','🏰','⚽','🏀','🎈','🎁','👑','🎸','🥁','✏️','📚','⏰','💎'],
+  'Gesichter':['😀','😂','😍','😎','🤪','😴','😮','😢','😡','🥳','🤠','👻','👽','🤖','💩','👍','👋','❤️','💛','💚','💙','💜']};
  $('vGame').innerHTML=head('Malen & Stempeln','<button class="pill" id="pSize">Dicker Pinsel</button><button class="pill" id="pClr">Neues Blatt</button>'+'<button class="pill" id="pCov">💾 Behalten</button><button class="pill" id="pGal">🖼️ Meine Bilder</button>'+(on('fam.send')?'<button class="pill" id="pSend" style="background:var(--red)">📨 An Oma</button>':''))+
-  `<div class="paint"><div class="pal">${colors.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="${i===8?'Radierer':'Farbe'}"></button>`).join('')}${stamps.map(s=>`<button class="sw" data-st="${s}" style="background:#3a3245" aria-label="Stempel">${s}</button>`).join('')}</div><canvas id="cv"></canvas></div>`;
+  `<div class="paint"><div class="pal">${colors.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="${i===8?'Radierer':'Farbe'}"></button>`).join('')}${stamps.map(s=>`<button class="sw" data-st="${s}" style="background:#3a3245" aria-label="Stempel">${s}</button>`).join('')}<button class="sw stmore" id="pStamp" style="background:#5b3fa6" aria-label="Mehr Stempel">➕</button></div><canvas id="cv"></canvas></div>`;
  const cv=$('cv'),cx=cv.getContext('2d'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);cx.lineCap=cx.lineJoin='round';
  let last=null;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);const p=pt(e);
@@ -2292,7 +2307,15 @@ function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0'
   last=p;cx.fillStyle=col;cx.beginPath();cx.arc(p[0],p[1],size/2,0,7);cx.fill()};
  cv.onpointermove=e=>{if(!last)return;const p=pt(e);cx.strokeStyle=col;cx.lineWidth=size;cx.beginPath();cx.moveTo(...last);cx.lineTo(...p);cx.stroke();last=p};
  cv.onpointerup=cv.onpointercancel=()=>last=null;
- $('vGame').querySelector('.pal').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;if(b.dataset.st){stamp=b.dataset.st}else{stamp=null;col=b.dataset.c}
+ const stampPick=()=>{const ov=document.createElement('div');ov.className='stpick';let cat=Object.keys(STAMPS)[0];
+  const draw=()=>{ov.innerHTML=`<div class="stbox"><div class="sttabs">${Object.keys(STAMPS).map(c=>`<button class="pill${c===cat?' on':''}" data-cat="${c}">${c}</button>`).join('')}<button class="pill" data-x="1">✕</button></div><div class="stgrid">${STAMPS[cat].map(e=>`<button data-e="${e}">${e}</button>`).join('')}</div></div>`};
+  draw();sayM('Such dir einen Stempel aus!');
+  ov.onclick=e=>{const c=e.target.closest('[data-cat]'),x=e.target.closest('[data-e]');
+   if(c){cat=c.dataset.cat;draw();sayM(cat);return}
+   if(x){stamp=x.dataset.e;const pb=$('pStamp');pb.textContent=stamp;pb.dataset.st=stamp;$('vGame').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===pb));tone(700,.08);ov.remove();return}
+   if(e.target===ov||e.target.closest('[data-x]'))ov.remove()};
+  $('vGame').append(ov)};
+ $('vGame').querySelector('.pal').onclick=e=>{const b=e.target.closest('.sw');if(!b)return;if(b.id==='pStamp'&&!e.target.closest('.sw').dataset.st){stampPick();return}if(b.id==='pStamp'&&b.classList.contains('on')){stampPick();return}if(b.dataset.st){stamp=b.dataset.st}else{stamp=null;col=b.dataset.c}
   $('vGame').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b));tone(600,.08)};
  $('pSize').onclick=e=>{size=size===14?30:size===30?6:14;e.target.textContent=size===14?'Dicker Pinsel':size===30?'Dünner Pinsel':'Normaler Pinsel'};
  $('pClr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sweep(400,900,.2)};
