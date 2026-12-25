@@ -670,7 +670,9 @@ html.kiosk,html.kiosk *{cursor:none!important}
 .wimvp{overflow-x:auto;overflow-y:hidden;border-radius:16px;touch-action:pan-x;-webkit-overflow-scrolling:touch;box-shadow:inset 0 0 0 3px rgba(255,255,255,.15)}
 .wimin{position:relative;border-radius:16px;overflow:hidden}
 .wimit{position:absolute;transform:translate(-50%,-50%) rotate(var(--r));line-height:1;padding:2px;cursor:pointer;user-select:none;transition:transform .2s}
-.wimit i{display:block}.wimit i svg{width:100%;height:100%}
+.wimit i{display:block}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;overflow-y:auto;max-height:calc(100vh - 150px);padding:2px}.galp{padding:0;border-radius:14px;overflow:hidden;background:#fffdf8;aspect-ratio:1;box-shadow:0 3px 0 rgba(0,0,0,.25)}.galp img{width:100%;height:100%;object-fit:cover;display:block}
+.galbig{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center}.galbig img{max-width:94vw;max-height:88vh;border-radius:14px;background:#fffdf8}.galbig span{position:absolute;top:14px;right:18px;font-size:34px;color:#fff}.wimit i svg{width:100%;height:100%}
 .wimit.got{animation:wimgot .6s forwards}.wimit.nope{animation:wimno .4s}
 @keyframes wimgot{0%{transform:translate(-50%,-50%) scale(1)}40%{transform:translate(-50%,-50%) scale(1.6);filter:drop-shadow(0 0 10px #ffe066)}100%{transform:translate(-50%,-50%) scale(1.15);filter:drop-shadow(0 0 6px #3ddc97);opacity:.55}}
 @keyframes wimno{0%,100%{transform:translate(-50%,-50%) rotate(var(--r))}30%{transform:translate(-56%,-50%) rotate(var(--r))}70%{transform:translate(-44%,-50%) rotate(var(--r))}}
@@ -1864,7 +1866,7 @@ function wimmel(){const l=lvl('wimmel');S.wimFips=S.wimFips||{};S.wimDone=S.wimD
  $('vGame').querySelector('.wimpick').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;wimPlay(b.dataset.w==='?'?pick(WIMK):b.dataset.w)}}
 const fipsName=()=>(S.pet&&S.pet.name)||'Fips';
 function wimGen(k,l,vw=Math.min(innerWidth-24,1000),vh=Math.max(260,innerHeight-260)){const th=WIM[k];
- const W=l>=2?Math.round(vw*1.9):vw,H=vh,SZ=[[54,66],[46,58],[40,52],[38,48],[40,50]][l],nDec=[9,16,38,42,36][l],nCov=[0,3,9,11,9][l];
+ const wf=[1,1.6,2.1,2.5,2.4][l],W=Math.round(vw*wf),H=vh,SZ=[[50,62],[40,54],[34,48],[32,44],[33,46]][l],nDec=Math.round([16,30,40,46,42][l]*wf),nCov=Math.round([2,4,5,6,6][l]*wf);
  const items=[],tasks=[];const kinds=shuffle(th.it);
  if(l<=3){const nk=[1,2,3,3][l];for(const x of kinds.slice(0,nk))tasks.push({x,n:l===0?3:2+(Math.random()*(l>=2?3:2)|0),f:0})}
  else{for(const r of shuffle(th.rid).slice(0,4)){const x=th.it.find(i=>i[0]===r[0]);if(x)tasks.push({x,n:1,f:0,rid:r[1]})}}
@@ -1873,14 +1875,16 @@ function wimGen(k,l,vw=Math.min(innerWidth-24,1000),vh=Math.max(260,innerHeight-
    if(items.every(o=>Math.hypot(o.x-x,o.y-y)>(o.s+size)/2*1.02)){const o={e:emo,x,y,s:size,r:(Math.random()*30-15)|0,...extra};items.push(o);return o}}return null};
  const sz=()=>SZ[0]+Math.random()*(SZ[1]-SZ[0]);
  tasks.forEach((t,i)=>{for(let j=0;j<t.n;j++)place(t.x[0],sz(),{t:i,x_:t.x})});
- if(l===3)tasks.forEach(t=>{const s=th.sim[t.x[0]];if(s)for(let j=0;j<2+(Math.random()*2|0);j++)place(s[0],sz(),{x_:s})});
+ if(l>=2&&l<=3)tasks.forEach(t=>{const s=th.sim[t.x[0]];if(s)for(let j=0;j<(l===3?3:2)+(Math.random()*2|0);j++)place(s[0],sz(),{x_:s})});
  for(let i=0;i<nDec&&dec.length;i++)place(pick(dec)[0],sz(),{});
  items.forEach(o=>{if(!o.x_){o.x_=th.it.find(i=>i[0]===o.e)||Object.values(th.sim).find(s=>s[0]===o.e)}});
  let fips=null;if(on('pet')&&l>=1&&Math.random()<.85)fips=place('fips',l>=3?40:46,{fips:1});
  const covers=[];const imp=items.filter(o=>o.t!=null||o.fips);
  for(let i=0;i<nCov;i++){for(let tries=0;tries<200;tries++){const s=90+Math.random()*70,x=Math.random()*W,y=s*.3+Math.random()*(H-s*.3);
-  // Ziel-Dinge höchstens zur Hälfte verdecken
-  if(imp.every(o=>Math.hypot(o.x-x,o.y-y)>s*.42+o.s*.1)&&covers.every(c=>Math.hypot(c.x-x,c.y-y)>(c.s+s)*.45)){covers.push({e:pick(th.cov),x,y,s});break}}}
+  // Ziel-Dinge (und Fips) höchstens zu gut einem Drittel verdecken – über alle Verdeck-Bilder zusammen.
+  // Ein Emoji ist so hoch wie die Schriftgröße und ca. 1,25-mal so breit.
+  const ov=(o,c)=>{const ox=Math.max(0,Math.min(o.x+o.s*.62,c.x+c.s*.68)-Math.max(o.x-o.s*.62,c.x-c.s*.68)),oy=Math.max(0,Math.min(o.y+o.s*.5,c.y+c.s*.6)-Math.max(o.y-o.s*.5,c.y-c.s*.6));return ox*oy/(o.s*1.25*o.s)};
+  if(imp.every(o=>covers.reduce((a,c)=>a+ov(o,c),0)+ov(o,{x,y,s})<=.35)&&covers.every(c=>Math.hypot(c.x-x,c.y-y)>(c.s+s)*.45)){covers.push({e:pick(th.cov),x,y,s});break}}}
  return{k,l,W,H,items,tasks,covers,fips,found:0,hintAt:Date.now()}}
 function wimPlay(k){const l=lvl('wimmel');const th=WIM[k];
  $('vGame').innerHTML=head(th.ico+' '+th.t)+'<div class="wimbar"><span class="wimt">…</span></div><div class="wimvp" id="wimVp"></div>';const vp=$('wimVp'),vh=Math.max(240,innerHeight-vp.getBoundingClientRect().top-8);WS=wimGen(k,l,vp.clientWidth,vh);
@@ -2271,8 +2275,15 @@ function mixer(){$('vGame').innerHTML=head('Geräusche-Mixer')+`<div class="mix"
  $('vGame').querySelector('.mix').onpointerdown=e=>{const b=e.target.closest('.pad');if(b)SOUNDS[b.dataset.s][3]()}}
 
 /* Malen & Stempeln */
+/* Meine Bilder: alle gespeicherten Bilder aus „Malen“ ansehen */
+async function malGallery(){let list=[];try{if(BOX){const j=await(await fetch('api/drawings')).json();list=(j.items||[]).map(x=>x.url).reverse()}}catch(e){}
+ if(!list.length)list=(S.drawings||[]).filter(d=>/^(data:image\/|media\/drawings\/)/.test(d));
+ $('vGame').innerHTML=head('🖼️ Meine Bilder','<button class="pill" id="gPaint">🎨 Malen</button>')+(list.length?`<div class="gal">${list.map((u,i)=>`<button class="galp" data-i="${i}"><img src="${esc(u)}" alt="Bild ${i+1}" loading="lazy"></button>`).join('')}</div>`:'<p class="prompt"><span class="pt">Noch keine Bilder. Mal etwas und tipp auf „Behalten“!</span></p>');
+ sayM(list.length?(list.length===1?'Hier ist dein Bild.':`Hier sind deine ${list.length} Bilder.`):'Noch keine Bilder. Mal etwas und tipp auf Behalten!');
+ $('gPaint').onclick=malen;const g=$('vGame').querySelector('.gal');
+ if(g)g.onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const ov=document.createElement('div');ov.className='galbig';ov.innerHTML=`<img src="${esc(list[+b.dataset.i])}" alt=""><span>✕</span>`;ov.onclick=()=>ov.remove();$('vGame').append(ov)}}
 function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0','#ff8fb1','#6b4a2b','#1c1822','#fffdf8'],stamps=['⭐','❤️','🌸','🐶','🦋','🌈'];let col=colors[0],size=14,stamp=null;
- $('vGame').innerHTML=head('Malen & Stempeln','<button class="pill" id="pSize">Dicker Pinsel</button><button class="pill" id="pClr">Neues Blatt</button>'+'<button class="pill" id="pCov">💾 Behalten</button>'+(on('fam.send')?'<button class="pill" id="pSend" style="background:var(--red)">📨 An Oma</button>':''))+
+ $('vGame').innerHTML=head('Malen & Stempeln','<button class="pill" id="pSize">Dicker Pinsel</button><button class="pill" id="pClr">Neues Blatt</button>'+'<button class="pill" id="pCov">💾 Behalten</button><button class="pill" id="pGal">🖼️ Meine Bilder</button>'+(on('fam.send')?'<button class="pill" id="pSend" style="background:var(--red)">📨 An Oma</button>':''))+
   `<div class="paint"><div class="pal">${colors.map((c,i)=>`<button class="sw${i?'':' on'}" data-c="${c}" style="background:${c}" aria-label="${i===8?'Radierer':'Farbe'}"></button>`).join('')}${stamps.map(s=>`<button class="sw" data-st="${s}" style="background:#3a3245" aria-label="Stempel">${s}</button>`).join('')}</div><canvas id="cv"></canvas></div>`;
  const cv=$('cv'),cx=cv.getContext('2d'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;cx.scale(dpr,dpr);cx.lineCap=cx.lineJoin='round';
  let last=null;const pt=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
@@ -2285,8 +2296,8 @@ function malen(){const colors=['#ff5a4e','#ffc93c','#3ddc97','#4cb6ff','#7c6cf0'
   $('vGame').querySelectorAll('.sw').forEach(s=>s.classList.toggle('on',s===b));tone(600,.08)};
  $('pSize').onclick=e=>{size=size===14?30:size===30?6:14;e.target.textContent=size===14?'Dicker Pinsel':size===30?'Dünner Pinsel':'Normaler Pinsel'};
  $('pClr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sweep(400,900,.2)};
- if($('pCov'))$('pCov').onclick=()=>{const t=document.createElement('canvas');t.width=t.height=240;const x=t.getContext('2d');x.fillStyle='#fffdf8';x.fillRect(0,0,240,240);const w=cv.width,h=cv.height,m=Math.min(w,h);x.drawImage(cv,(w-m)/2,(h-m)/2,m,m,0,0,240,240);
-  const done=u=>{S.drawings.unshift(u);S.drawings=S.drawings.slice(0,12);save();fanfare();alertShow('🖼️','Gespeichert!','Dein Bild ist jetzt in deiner Schatzkiste und kann Cover einer Hörspiel-Folge werden.')};
+ if($('pCov'))$('pGal').onclick=malGallery;$('pCov').onclick=()=>{const t=document.createElement('canvas');t.width=t.height=240;const x=t.getContext('2d');x.fillStyle='#fffdf8';x.fillRect(0,0,240,240);const w=cv.width,h=cv.height,m=Math.min(w,h);x.drawImage(cv,(w-m)/2,(h-m)/2,m,m,0,0,240,240);
+  const done=u=>{S.drawings.unshift(u);S.drawings=S.drawings.slice(0,12);save();fanfare();alertShow('🖼️','Gespeichert!','Dein Bild ist jetzt bei „Meine Bilder“ und kann Cover einer Hörspiel-Folge werden.')};
   if(BOX){const big=document.createElement('canvas');big.width=cv.width;big.height=cv.height;const bx=big.getContext('2d');bx.fillStyle='#fffdf8';bx.fillRect(0,0,big.width,big.height);bx.drawImage(cv,0,0);
    big.toBlob(b=>fetch('api/drawings',{method:'POST',headers:{'content-type':'image/png'},body:b}).then(r=>r.json()).then(j=>done(j.url)).catch(()=>done(t.toDataURL('image/jpeg',.8))),'image/png')}
   else done(t.toDataURL('image/jpeg',.8))};
@@ -3475,7 +3486,7 @@ if(window.claude&&typeof window.claude.use==='function'){
  window.claude.use('tts').then(x=>{TTS=x}).catch(()=>{})}
 $('rPlay').innerHTML=ICON.play;
 clk();renderVol();applyMods();
-window.__kb={spoke:()=>spokeAt,closeNight:()=>closeNight(),openWorld:id=>openWorld(id),tiles:()=>Object.keys(TILES),tile:k=>TILES[k].go(),games:()=>Object.keys(RUN),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
+window.__kb={wimKeys:()=>WIMK,wimState:()=>WS,wimPlay:(k,l)=>{gp('wimmel').lv=l;game='wimmel';show('vGame');wimPlay(k)},spoke:()=>spokeAt,closeNight:()=>closeNight(),openWorld:id=>openWorld(id),tiles:()=>Object.keys(TILES),tile:k=>TILES[k].go(),games:()=>Object.keys(RUN),robo:()=>({W:RB.W,H:RB.H,s:RB.s,g:RB.g,items:RB.items,walls:[...RB.walls],maxB:RB.maxB}),S:()=>S,duo:()=>duo,start:startGame,LVDEF:()=>LVDEF,data:()=>({JOKES,SPN,PUZ,HUNT_ALL,WORDS,SYL,ANIM,ITEMS,EN,PRESET,MOVES,HEROES,PLACES,FRIENDS,SWORLDS,STICKERS,ADV,PET_MORE,PRAISE,READ,QUIZ,DUOQ,WISSEN})}; // für Tests und Fehlersuche
 window.__kb.zgen=zGen;window.__kb.zsim=zSim;window.__kb.zs=()=>ZS;window.__kb.ws=()=>WS;window.__kb.wimgen=wimGen;
 {let n=0;const rep=m=>{if(++n>30||!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;try{let w='';try{w=game||view||''}catch(e){}fetch('api/clientlog',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({msg:`${w}: ${m}`})})}catch(e){}};
  addEventListener('error',e=>rep(`${e.message} @${(e.filename||'').split('/').pop()}:${e.lineno}:${e.colno}`));addEventListener('unhandledrejection',e=>rep('Promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason)))}
