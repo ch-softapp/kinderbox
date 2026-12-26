@@ -274,6 +274,7 @@ input[type=range]{width:100%;accent-color:var(--sun);height:32px}
 .op svg{width:100%;max-width:190px;display:block}
 .op .emo{font-size:clamp(48px,9vw,72px);line-height:1}
 .op .num{font-size:60px;line-height:1}
+.op .txt{font-size:clamp(20px,2.8vw,28px);line-height:1.2;text-align:center;overflow-wrap:anywhere;hyphens:auto;padding:0 4px}
 .home.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.home.n4 .card{aspect-ratio:1.05}.home.n5{grid-template-columns:repeat(5,minmax(0,1fr))}.home.n5 .card{aspect-ratio:.85}
 .home.n4 .cv,.home.n5 .cv{font-size:clamp(44px,7vw,72px)}.home.n5 .ttl{font-size:16px}
 .feel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:720px;margin:0 auto}
@@ -3344,7 +3345,7 @@ async function wDuo(){duo.mode='';const url=BOX&&/^(localhost|127\.)/.test(locat
  $('vW').innerHTML=headW('Zusammen spielen')+(BOX?`<div class="duo"><div class="qrbox"><img src="api/qr?text=${encodeURIComponent(url)}" alt="QR-Code"><small>${esc(url.replace(/^https?:\/\//,''))}</small></div>
   <div><p class="prompt" style="text-align:left;margin:0 0 8px">Papa oder Mama scannen den Code mit dem Handy.</p><div class="qs" id="duoP" style="justify-content:flex-start"></div>
   <div class="duog" id="duoG">${DUOT.map(t=>`<button class="duok" data-t="${t[0]}" style="background:${t[3]}" aria-label="${t[2]}"><span>${t[1]}</span>${t[2]}</button>`).join('')}</div>
-  <div class="ctl" style="justify-content:flex-start;margin-top:8px"><span class="note" style="margin-right:6px">Vorsprung fürs Kind:</span>${[0,2,4].map(w=>`<button class="pill" data-w="${w}" aria-pressed="${S.duoWait===w}">${w?w+' Sek.':'keiner'}</button>`).join('')}</div></div></div>`
+  <div class="ctl" style="justify-content:flex-start;margin-top:8px"><span class="note" style="margin-right:6px">Vorsprung fürs Kind im Quiz:</span>${[0,2,4].map(w=>`<button class="pill" data-w="${w}" aria-pressed="${S.duoWait===w}">${w?w+' Sek.':'keiner'}</button>`).join('')}</div></div></div>`
   :'<p class="prompt">Das geht nur auf der echten Box: Dort spielt Papa oder Mama mit dem Handy mit.</p>');
  if(!BOX)return;duoPlayers();duoSend({act:'who'});duoSend({act:'mode',mode:''});
  $('duoG').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;if(t==='jam')duoJam();else if(t==='react')duoReact();else duoQuiz(t)};
@@ -3366,7 +3367,7 @@ function duoQuiz(t){duo.topic=typeof t==='string'?t:(duo.topic||'mix');duo.mode=
 function duoNext(){if(duo.mode!=='quiz')return;if(duo.round>=7){const best=Object.entries(duo.scores).sort((a,b)=>b[1]-a[1]);const txt=best[0][1]===(best[1]||[0,-1])[1]?'Unentschieden!':best[0][0]+' gewinnt!';
   duoSend({act:'end',text:txt,scores:duo.scores});fanfare();addStar();win(txt,Object.entries(duo.scores).map(([n,s])=>n+': '+s).join(' · '),duoQuiz,'Nochmal');return}
  duo.round++;const q=DUOQ(duo.topic);q.id=Date.now()+'';q.done=false;duo.q=q;duoSend({act:'q',id:q.id,text:q.text,opts:q.opts,wait:(S.duoWait||0)*1000});
- $('vW').innerHTML=headW('Quiz-Duell',`<span class="score">Frage ${duo.round}/7</span>`)+`<div class="score2" id="duoS"></div><p class="prompt"><span class="pt">${esc(q.text)}</span> <button class="pill" id="duoSay" aria-label="Nochmal vorlesen">🔊 Nochmal</button></p><div class="opts" id="duoO">${q.opts.map((o,i)=>`<button class="op" data-i="${i}"><b class="${/^\d+$/.test(o)?'num':'emo'}">${esc(o)}</b></button>`).join('')}</div>`;duoScore();
+ $('vW').innerHTML=headW('Quiz-Duell',`<span class="score">Frage ${duo.round}/7</span>`)+`<div class="score2" id="duoS"></div><p class="prompt"><span class="pt">${esc(q.text)}</span> <button class="pill" id="duoSay" aria-label="Nochmal vorlesen">🔊 Nochmal</button></p><div class="opts" id="duoO">${q.opts.map((o,i)=>`<button class="op" data-i="${i}"><b class="${/^\d+$/.test(o)?'num':/\p{L}{2,}/u.test(o)?'txt':'emo'}">${esc(o)}</b></button>`).join('')}</div>`;duoScore();
  const duoRead=()=>{const st=[[$('vW').querySelector('.prompt .pt'),q.say||q.text.replace(/[^\p{L}\p{N}?„“ ]/gu,'')]];if(readOn()&&q.names)[...$('duoO').children].forEach((b,i)=>st.push([b,q.names[i]]));readAlong(st)};
  G.to(duoRead,300);$('duoSay').onclick=duoRead;
  $('duoO').onclick=e=>{const b=e.target.closest('.op');if(b)duoAnswer(S.kidName||'Ich',+b.dataset.i,b)}}
@@ -3377,13 +3378,18 @@ function duoRNext(){if(duo.mode!=='react')return;if(duo.round>=5){const best=Obj
  duo.round++;const id=Date.now()+'';duo.r={id,go:false,done:false};
  $('vW').innerHTML=headW('Wer ist schneller?',`<span class="score">Runde ${duo.round}/5</span>`)+`<div class="score2" id="duoS"></div><button class="react" id="rct" data-nosay aria-label="Tippen, wenn es grün wird"><span>✋</span>Warte …</button>`;duoScore();
  duoSend({act:'react',id,go:false});speak('Warte, bis es grün wird!','de',true);
- const go=()=>{if(duo.r.id!==id||duo.mode!=='react')return;duo.r.go=true;duo.r.at=performance.now();const b=$('rct');if(b){b.classList.add('go');b.innerHTML='<span>👆</span>JETZT!'}tone(1200,.15,'square');duoSend({act:'react',id,go:true,wait:(S.duoWait||0)*500})};
+ const go=()=>{if(duo.r.id!==id||duo.mode!=='react')return;duo.r.go=true;duo.r.at=performance.now();const b=$('rct');if(b){b.classList.add('go');b.innerHTML='<span>👆</span>JETZT!'}tone(1200,.15,'square');duoSend({act:'react',id,go:true,wait:0})};
  G.to(go,1800+Math.random()*3200);
  $('rct').onpointerdown=()=>duoTap(S.kidName||'Ich',id)}
-function duoTap(who,id){const r=duo.r;if(!r||r.id!==id||r.done)return;r.done=true;
- if(!r.go){const oth=Object.keys(duo.scores).filter(n=>n!==who);oth.forEach(n=>duo.scores[n]++);const b=$('rct');if(b){b.classList.add('early');b.innerHTML=`<span>🙈</span>${esc(who)}: zu früh!`}tone(160,.3,'square');speak(who+' war zu früh!','de',true);duoSend({act:'result',winner:'',text:who+' war zu früh!'})}
- else{duo.scores[who]=(duo.scores[who]||0)+1;const b=$('rct');if(b)b.innerHTML=`<span>🏆</span>${esc(who)}!`;fanfare();speak(who+' war schneller!','de',true);duoSend({act:'result',winner:who})}
+/* Fair ohne Vorsprung: jedes Gerät misst seine eigene Reaktionszeit ab „JETZT!“ (das Handy ab Empfang), die kürzeste gewinnt.
+   So zählt die WLAN-Verzögerung nicht. Nach dem ersten Tipp noch kurz auf die anderen warten. */
+function duoTap(who,id,rt){const r=duo.r;if(!r||r.id!==id||r.done)return;
+ if(r.go&&rt!==-1){if(rt==null||rt<0)rt=performance.now()-r.at;r.taps=r.taps||[];if(r.taps.some(t=>t.who===who))return;r.taps.push({who,rt});
+  if(r.taps.length===1)setTimeout(()=>{if(duo.r!==r||r.done)return;r.done=true;const w=r.taps.slice().sort((a,b)=>a.rt-b.rt)[0];duoTapWin(w.who,w.rt)},450);return}
+ r.done=true; // zu früh: vor Grün getippt (auch wenn das Handy Grün noch gar nicht gezeigt hatte)
+ if(true){const oth=Object.keys(duo.scores).filter(n=>n!==who);oth.forEach(n=>duo.scores[n]++);const b=$('rct');if(b){b.classList.add('early');b.innerHTML=`<span>🙈</span>${esc(who)}: zu früh!`}tone(160,.3,'square');speak(who+' war zu früh!','de',true);duoSend({act:'result',winner:'',text:who+' war zu früh!'})}
  duoScore();setTimeout(duoRNext,2300)}
+function duoTapWin(who,rt){duo.scores[who]=(duo.scores[who]||0)+1;const b=$('rct');if(b)b.innerHTML=`<span>🏆</span>${esc(who)}! <small>${(rt/1000).toFixed(2).replace('.',',')} s</small>`;fanfare();speak(who+' war schneller!','de',true);duoSend({act:'result',winner:who});duoScore();setTimeout(duoRNext,2300)}
 function duoScore(){const el=$('duoS');if(el)el.textContent=Object.entries(duo.scores).map(([n,s])=>`${n}: ${s}`).join('   ·   ')}
 function duoAnswer(who,i,btn){const q=duo.q;if(!q||q.done)return;if(btn)stopRead();
  if(i===q.c){q.done=true;duo.scores[who]=(duo.scores[who]||0)+1;if(btn)btn.classList.add('ok');else{const b=$('duoO')&&$('duoO').children[q.c];if(b)b.classList.add('ok')}
@@ -3393,7 +3399,7 @@ function duoMsg(m){if(m.act==='hello'&&m.name){duo.players[String(m.name).slice(
  else if(m.act==='jam'&&duo.mode==='jam'){if(m.inst==='drum')[kick,snare,hat,tom][m.k|0]?.();else{tone(XF[m.k|0]||440,.6,'triangle');const b=$('jamXy')&&$('jamXy').children[m.k|0];if(b){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),150)}}
   if($('jamWho'))$('jamWho').textContent='📱 '+String(m.name||'').slice(0,20)+' spielt mit'}
  else if(m.act==='ans'&&duo.mode==='quiz'&&duo.q&&m.id===duo.q.id)duoAnswer(String(m.name||'Papa').slice(0,20),m.i|0,null);
- else if(m.act==='tap'&&duo.mode==='react')duoTap(String(m.name||'Papa').slice(0,20),m.id);
+ else if(m.act==='tap'&&duo.mode==='react')duoTap(String(m.name||'Papa').slice(0,20),m.id,typeof m.rt==='number'&&m.rt>=-1&&m.rt<10000?m.rt:null);
  else if(m.act==='robodone'&&m.id===duo.roboId){const who=String(m.name||'Papa').slice(0,20);duo.roboId=null;fanfare();burst(innerWidth/2,innerHeight/2,24);alertShow('🏆',`${esc(who)} hat dein Level gelöst!`,`Mit ${m.blocks|0} Befehlen.`);speak(`${who} hat dein Level gelöst, mit ${m.blocks|0} Befehlen!`,'de',true)}}
 
 /* ---------- Takt ---------- */

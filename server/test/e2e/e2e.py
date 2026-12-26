@@ -126,6 +126,18 @@ async def main():
             await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True); await k.wait_for_timeout(300); await k.click('#duoG .duok:not([data-t="jam"]):not([data-t="react"]) >> nth=0')
             await ph.wait_for_selector('.opts button'); await ph.wait_for_timeout(2500); c = await k.evaluate('__kb.duo().q.c'); await ph.click(f'.opts button >> nth={c}')
             await k.wait_for_function("__kb.duo().scores.Papa===1"); ok.append('Quiz-Duell: Papa punktet vom Handy')
+            # Wissens-Duell: lange Antworten dürfen nicht aus den Feldern laufen (Box und Handy)
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True); await k.wait_for_timeout(300); await k.click('#duoG [data-t="wissen"]')
+            await ph.wait_for_selector('.opts button'); await k.wait_for_selector('#duoO .op'); await k.wait_for_timeout(400)
+            ovf = "()=>[...document.querySelectorAll(SEL)].filter(b=>b.scrollWidth>b.clientWidth+2||b.scrollHeight>b.clientHeight+2||[...b.querySelectorAll('*')].some(c=>{const r=c.getBoundingClientRect(),q=b.getBoundingClientRect();return r.right>q.right+2||r.left<q.left-2})).length"
+            assert await k.evaluate(ovf.replace('SEL', "'#duoO .op'")) == 0, 'Box: Antworttext läuft aus dem Feld'
+            assert await ph.evaluate(ovf.replace('SEL', "'.opts button'")) == 0, 'Handy: Antworttext läuft aus dem Feld'
+            await k.screenshot(path='/tmp/duo_box.png'); await ph.screenshot(path='/tmp/duo_handy.png'); ok.append('Wissens-Duell: Antworten passen in die Felder')
+            # Wer ist schneller: kein Vorsprung mehr, schnellere Reaktionszeit gewinnt (Handy misst selbst)
+            await k.click('#homeBtn'); await k.click('[data-h="explore"]', force=True); await k.click('[data-w="duo"]', force=True); await k.wait_for_timeout(300); await k.click('#duoG [data-t="react"]')
+            await k.wait_for_selector('#rct.go', timeout=15000); await ph.wait_for_function("document.getElementById('rb')&&document.getElementById('rb').textContent.includes('JETZT')")
+            await ph.wait_for_timeout(80); await ph.click('#rb'); await k.wait_for_timeout(250); await k.click('#rct')
+            await k.wait_for_function("__kb.duo().scores.Papa===1", timeout=5000); ok.append('Wer ist schneller: ohne Vorsprung, Handy gewinnt mit schnellerer Reaktion')
             # Sprachausgabe vom Server
             r = urllib.request.urlopen(B + '/api/tts?voice=erzaehler&text=Hallo'); assert r.headers['content-type'] == 'audio/wav'; ok.append('Sprachausgabe (espeak-ng) vom Server')
             await b.close()

@@ -18,6 +18,7 @@ main{flex:1;padding:0 16px 20px;display:flex;flex-direction:column;gap:14px}
 .pad:active{transform:scale(.95)}
 .xy{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;height:150px;align-items:end}.xy button{border:0;border-radius:8px;color:#fff;font-weight:800}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}.opts button{border:0;border-radius:22px;background:var(--panel);font-size:56px;aspect-ratio:1.3;color:inherit}
+.opts button.tx{font-size:clamp(16px,4.6vw,22px);aspect-ratio:auto;min-height:96px;padding:10px 8px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
 .opts button.ok{background:var(--mint)}.opts button.no{background:#5a2633}
 .score{display:flex;justify-content:center;gap:24px;font-size:22px}
 </style>
@@ -64,10 +65,10 @@ function showRobo(m){const L=m.lvl,v=$('view'),D={u:[0,-1,'⬆️'],r:[1,0,'➡�
 let rq=null;
 function showReact(m){const v=$('view');v.onpointerdown=null;rq=m;
  v.innerHTML=`<button id="rb" style="width:100%;height:60vh;border:0;border-radius:24px;font-size:40px;font-weight:800;color:#fff;background:${m.go?'#2fbf71':'#d93a3a'}">${m.go?'JETZT!':'Warte …'}</button>`;
- const b=$('rb');let ok=!m.go||!m.wait;if(m.go&&m.wait){b.style.opacity=.5;b.textContent='⏳ Vorsprung fürs Kind …';setTimeout(()=>{ok=true;b.style.opacity=1;b.textContent='JETZT!'},m.wait)}
- b.onpointerdown=()=>{if(!rq||rq.sent||!ok)return;rq.sent=true;send({act:'tap',id:m.id,name:me});b.style.outline='6px solid #fff';if(navigator.vibrate)navigator.vibrate(30)}}
+ const b=$('rb'),t0=performance.now(); // Reaktionszeit ab Empfang von „JETZT!“ – fair, egal wie langsam das WLAN ist
+ b.onpointerdown=()=>{if(!rq||rq.sent)return;rq.sent=true;send({act:'tap',id:m.id,name:me,rt:m.go?Math.round(performance.now()-t0):-1});b.style.outline='6px solid #fff';if(navigator.vibrate)navigator.vibrate(30)}}
 function showQ(m){curQ=m;const v=$('view');v.onpointerdown=null;
- v.innerHTML=`<p class="msg" style="padding:8px">${m.text.replace(/[<>&]/g,'')}</p><div class="opts">${m.opts.map((o,i)=>`<button data-i="${i}">${String(o).replace(/[<>&]/g,'')}</button>`).join('')}</div>`;
+ v.innerHTML=`<p class="msg" style="padding:8px">${m.text.replace(/[<>&]/g,'')}</p><div class="opts">${m.opts.map((o,i)=>`<button data-i="${i}"${/\p{L}{2,}/u.test(String(o))?' class="tx"':''}>${String(o).replace(/[<>&]/g,'')}</button>`).join('')}</div>`;
  const bs=v.querySelectorAll('.opts button');if(m.wait){curQ.lock=true;bs.forEach(b=>b.style.opacity=.4);const hint=document.createElement('p');hint.className='msg';hint.textContent='⏳ Das Kind hat '+Math.round(m.wait/1000)+' Sekunden Vorsprung …';v.append(hint);setTimeout(()=>{if(curQ===m){curQ.lock=false;bs.forEach(b=>b.style.opacity=1);hint.remove()}},m.wait)}
  v.querySelector('.opts').onclick=e=>{const b=e.target.closest('[data-i]');if(!b||!curQ||curQ.done||curQ.lock)return;curQ.done=true;send({act:'ans',id:curQ.id,i:+b.dataset.i,name:me});b.style.outline='4px solid #fff'}}
 function showRes(m){const v=$('view').querySelector('.opts');if(v){const bs=v.querySelectorAll('button');if(bs[m.correct])bs[m.correct].classList.add('ok')}
